@@ -20,7 +20,7 @@ function loadCesium(){
 // modèle représentatif pour les avions des autres compagnies
 const REP_MODEL={prop:'AT76', rj:'CRJ9', nb:'A20N', wb:'B789', quad:'B748', conc:'CONC'};
 // livrée d'un avion + nom de la compagnie peint sur le fuselage (vol libre : couleurs et nom de sa compagnie)
-const liveryOf=ac=>{ const b=(ac&&ac.expo&&ac.livery)||S.livery||S.company.color, t=ac&&ac.expo?ac.expo.cname:S.company.name; return b&&typeof b==='object'?{...b,title:t}:{tail:b,stripe:b,title:t}; };
+const liveryOf=ac=>{ const b=(ac&&ac.expo&&ac.livery)||S.livery||(typeof lvHomeCD==='function'&&lvHomeCD()&&typeof LV_RDC!=='undefined'?{...LV_RDC}:null)||S.company.color, t=ac&&ac.expo?ac.expo.cname:S.company.name; return b&&typeof b==='object'?{...b,title:t}:{tail:b,stripe:b,title:t}; };
 function modelInfo(m,color,lite){ return AC3D.uri(m,color,lite); }
 // téléphone (hors qualité Haute) : modèles légers pour les avions des autres compagnies (un modèle par couleur de compagnie = beaucoup de mémoire graphique)
 const acLite=()=>typeof GQ!=='undefined'&&GQ.mob&&!GQ.hq;

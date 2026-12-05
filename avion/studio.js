@@ -5,9 +5,12 @@
 function toHex(c){ if(!c) return '#1e5ba8'; if(c[0]==='#') return c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c.slice(0,7);
   const m=c.match(/[\d.]+/g); if(!m) return '#1e5ba8'; const [h,s,l]=[m[0]/360,m[1]/100,m[2]/100], q=l<.5?l*(1+s):l+s-l*s, p=2*l-q;
   const f=t=>{ t=(t+1)%1; return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }; return '#'+[f(h+1/3),f(h),f(h-1/3)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join(''); }
-function defaultLivery(){ const c=toHex(S.company.color); return {body:'#ffffff', tail:c, stripe:c, engine:'#e5e7eb', style:'classique'}; }
+const LV_RDC={body:'#ffffff',tail:'#1d6fd1',stripe:'#3aa0e6',engine:'#1d6fd1',style:'rdc'};   /* avion congolais : nez bleu ciel, bande jaune et rouge, étoile sur la dérive */
+const lvHomeCD=()=>{ try{ return AP(S.company.hub).cc==='CD'; }catch(e){ return false; } };
+function defaultLivery(){ if(lvHomeCD()) return {...LV_RDC}; const c=toHex(S.company.color); return {body:'#ffffff', tail:c, stripe:c, engine:'#e5e7eb', style:'classique'}; }
 function currentLivery(){ return S.livery||defaultLivery(); }
 const LV_PRESETS=[
+  ['RDC 🇨🇩', ()=>({...LV_RDC})],
   ['Classique', l=>({body:'#ffffff',tail:l.tail,stripe:l.tail,engine:'#e5e7eb',style:'classique'})],
   ['Congo', ()=>({body:'#ffffff',tail:'#007fff',stripe:'#f7d618',engine:'#ce1021',style:'double'})],
   ['Ciel', ()=>({body:'#eaf4ff',tail:'#0ea5e9',stripe:'#0369a1',engine:'#ffffff',style:'ventre'})],
@@ -17,18 +20,19 @@ const LV_PRESETS=[
   ['Rouge vif', ()=>({body:'#ffffff',tail:'#dc2626',stripe:'#dc2626',engine:'#dc2626',style:'double'})],
   ['Épuré', l=>({body:'#ffffff',tail:l.tail,stripe:l.tail,engine:'#f1f5f9',style:'sans'})],
 ];
-const LV_STYLES=[['classique','Bande latérale'],['double','Double liseré'],['ventre','Ventre coloré'],['queue','Arrière coloré'],['sans','Épuré']];
+const LV_STYLES=[['rdc','RDC (nez bleu, bande jaune et rouge)'],['classique','Bande latérale'],['double','Double liseré'],['ventre','Ventre coloré'],['queue','Arrière coloré'],['sans','Épuré']];
 function liverySvg(l){
   const st=l.style, b=l.body, t=l.tail, s=l.stripe, e=l.engine;
   return `<svg viewBox="0 0 320 120" class="lv-svg"><defs><linearGradient id="lvsh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
     <clipPath id="lvbody"><path d="M18 62 Q22 44 52 42 L262 42 Q282 42 298 56 Q302 62 296 66 Q282 78 262 78 L52 78 Q22 78 18 62 Z"/></clipPath></defs>
-    <path d="M232 44 L262 6 L282 6 L276 44 Z" fill="${t}"/>
+    <path d="M232 44 L262 6 L282 6 L276 44 Z" fill="${st==='rdc'?'#f8fafc':t}" ${st==='rdc'?'stroke="#cbd5e1" stroke-width=".8"':''}/>${st==='rdc'?`<circle cx="266" cy="24" r="8.5" fill="${t}"/><path d="M266 17.5 L267.9 22 L272.7 22.3 L269 25.3 L270.2 30 L266 27.4 L261.8 30 L263 25.3 L259.3 22.3 L264.1 22 Z" fill="#f7d618"/>`:''}
     <path d="M250 50 L300 40 L304 46 L262 58 Z" fill="${t}" opacity=".9"/>
     <g clip-path="url(#lvbody)"><rect x="0" y="40" width="320" height="40" fill="${b}"/>
       ${st==='classique'?`<rect x="0" y="63" width="320" height="5" fill="${s}"/>`:''}
       ${st==='double'?`<rect x="0" y="62" width="320" height="4" fill="${s}"/><rect x="0" y="56" width="320" height="2" fill="${t}"/>`:''}
       ${st==='ventre'?`<rect x="0" y="64" width="320" height="16" fill="${s}"/>`:''}
       ${st==='queue'?`<path d="M200 40 L320 40 L320 80 L240 80 Z" fill="${s}"/>`:''}
+      ${st==='rdc'?`<path d="M0 40 L124 40 L144 80 L0 80 Z" fill="${s}"/><path d="M124 40 L130 40 L150 80 L144 80 Z" fill="#f7d618"/><path d="M130 40 L140 40 L160 80 L150 80 Z" fill="#ce1021"/><path d="M140 40 L146 40 L166 80 L160 80 Z" fill="#f7d618"/>`:''}
       ${[...Array(24)].map((_,i)=>`<rect x="${64+i*8}" y="52" width="4" height="5" rx="1.5" fill="#1e293b" opacity=".85"/>`).join('')}
       <path d="M22 54 Q30 48 44 48 L46 54 Z" fill="#0f172a"/>
       <rect x="0" y="40" width="320" height="40" fill="url(#lvsh)"/></g>
