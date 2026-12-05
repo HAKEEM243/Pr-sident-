@@ -277,6 +277,18 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     const ib=await p.evaluate(()=>{ const T0=S.time, o={}; let n=0; for(const code of ['FIH','ADD','CDG']){ let bad=0; for(let t=T0;t<T0+2*HOUR;t+=20*MIN){ S.time=t; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const L=TM.L; let topY=1e9; for(const q of L.poi) topY=Math.min(topY,q.y0);
         for(let t2=t;t2<t+20*MIN;t2+=30000){ for(const d of [...L.deps,...(L.taxi||[])]){ const q=tmDepPlane(d,t2); if(q){ n++; if(q.y>topY+20) bad++; } } for(const a of L.arrs){ const q=tmArrPlane(a,t2); if(q){ n++; if(q.y>topY+20) bad++; } } } } o[code]=bad; } S.time=T0; return {n,...o}; });
     ok(ib.FIH===0&&ib.ADD===0&&ib.CDG===0,'Aucun avion ne traverse le bâtiment de l’aérogare',JSON.stringify(ib));
+    // avions congolais : livrée RDC (nez bleu ciel, bande jaune et rouge, étoile) par défaut à Kinshasa, en 3D, dans l'atelier et dans l'aérogare
+    const lv=await p.evaluate(()=>{ const o={}; o.def=defaultLivery().style; try{ o.m3d=!!modelInfo(getModel('A20N'),{...LV_RDC}); }catch(e){ o.err=e.message; } o.preset=LV_PRESETS.some(x=>/RDC/.test(x[0])); o.svg=liverySvg({...LV_RDC}).includes('#ce1021');
+      TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const own=TM.L.deps.find(d=>!d.f.riv); o.own=own?tmRdc(own.f):true; return o; });
+    ok(lv.def==='rdc'&&lv.m3d&&lv.preset&&lv.svg&&lv.own&&!lv.err,'Avions congolais : livrée RDC (nez bleu, bande jaune et rouge, étoile) en 3D, atelier et aérogare',JSON.stringify(lv));
+    // scénario d'ouverture : s'affiche au lancement, se dessine, « Passer » ouvre le jeu, « Ne plus montrer » le désactive
+    const it=await (async()=>{ const c3=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); await c3.addInitScript(()=>{ window.SE_FORCE_INTRO=true; }); const p3=await c3.newPage(), e3=[]; p3.on('pageerror',e=>e3.push(e.message));
+      await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForTimeout(2500);
+      const a=await p3.evaluate(()=>{ const ov=document.getElementById('seIntro'), cv=ov&&ov.querySelector('canvas'); let px=0; if(cv){ const d=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>2,1,1).data; px=d[0]+d[1]+d[2]; } return {ov:!!ov,cache:document.documentElement.classList.contains('se-intro'),px}; });
+      await p3.click('#seIntro .sk',{force:true}); await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
+      await p3.evaluate(()=>localStorage.setItem('se-intro-off','1')); await p3.reload(); await p3.waitForTimeout(1500); const c2=await p3.evaluate(()=>!!document.getElementById('seIntro')); await c3.close();
+      return {affiche:a.ov&&a.cache,dessin:a.px>0,passer:!b2.ov&&b2.vis==='visible',desactivable:!c2,errs:e3.slice(0,3)}; })();
+    ok(it.affiche&&it.dessin&&it.passer&&it.desactivable&&!it.errs.length,'Scénario d’ouverture : s’affiche au lancement, « Passer » ouvre le jeu, « Ne plus montrer » le désactive',JSON.stringify(it));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare

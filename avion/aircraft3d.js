@@ -93,7 +93,7 @@ const AC3D=(function(){
       while(i<P.length-2&&P[i+1][0]<t) i++; const a=P[i], b=P[i+1], u=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));
       return {r:R*lerp(a[1],b[1],u), yc:R*lerp(a[2],b[2],u), top:lerp(a[3],b[3],u), tall:v==='a380'?1.12:1}; };
     const body=tube(z0,z1,prof,R,{n:lite?20:30,tall:v==='a380'?1.12:1});
-    const P={white:[body], line:[], spin:[], grey:[], tail:[], dark:[], glass:[], stripe:[], eng:[], fan:[], prop:[], gear:[], tire:[]};
+    const P={white:[body], line:[], spin:[], grey:[], tail:[], dark:[], glass:[], stripe:[], eng:[], fan:[], prop:[], gear:[], tire:[], rdcY:[], rdcR:[]};
     // pièces mobiles (nœuds glTF animés) : volets, aérofreins, inverseurs de poussée, hublots éclairés
     const anim=[], revs=[], wins=[];
     const relT=(g,T)=>({pos:g.pos.map((v,i)=>v-T[i%3]), nor:g.nor, idx:g.idx});
@@ -135,6 +135,7 @@ const AC3D=(function(){
     if(!conc&&sty==='double') P.stripe.push(strip(fz, z0+L*0.14, z1-L*0.08, -0.12, -0.07, R, 1.008, 14), mirrorX(strip(fz, z0+L*0.14, z1-L*0.08, -0.12, -0.07, R, 1.008, 14)));
     if(!conc&&sty==='ventre') P.stripe.push(arc(z0+L*0.1, z1-L*0.04, -Math.PI+0.28, -0.28, 1.008));
     if(!conc&&sty==='queue') P.stripe.push(arc(z0+L*0.03, z0+L*0.3, -0.2, Math.PI+0.2, 1.01));
+    if(!conc&&sty==='rdc'){ const A0=-Math.PI-0.02, A1=Math.PI+0.02; P.stripe.push(arc(z1-L*0.44, z1-L*0.005, A0, A1, 1.008)); P.rdcY.push(arc(z1-L*0.465, z1-L*0.44, A0, A1, 1.009), arc(z1-L*0.505, z1-L*0.49, A0, A1, 1.009)); P.rdcR.push(arc(z1-L*0.49, z1-L*0.465, A0, A1, 1.0095)); }   /* livrée RDC : avant bleu ciel, bande jaune-rouge-jaune */
     // ailes
     const high=v==='prop'||v==='single'||v==='otter';
     const wingYr = high? R*0.86 : -R*0.55;
@@ -308,7 +309,7 @@ const AC3D=(function(){
     const lv=(color&&typeof color==='object')? color : {tail:color, stripe:color};
     const key=(m.id||'X')+'|'+JSON.stringify(lv)+(lite?'|L':''); if(_cache[key]) return _cache[key];
     const B=build(m,lv,lite), lc=hexc(lv.tail||'#1e5ba8'), sc=hexc(lv.stripe||lv.tail||'#1e5ba8');
-    const mats={white:lv.body?hexc(lv.body):[0.95,0.96,0.97,1], grey:[0.8,0.82,0.86,1], line:[0.42,0.45,0.5,1], spin:[0.62,0.64,0.68,1], tail:lc, stripe:sc, dark:[0.1,0.12,0.18,1], glass:[0.04,0.07,0.13,1], eng:lv.engine?hexc(lv.engine):[0.86,0.88,0.9,1], fan:[0.12,0.13,0.16,1], prop:[0.15,0.15,0.17,0.32], gear:[0.55,0.57,0.6,1], tire:[0.06,0.06,0.07,1], hub:[0.8,0.82,0.85,1], blade:[0.46,0.48,0.53,1], pblade:[0.13,0.13,0.15,1], rev:[0.16,0.17,0.19,1], lit:[0.32,0.27,0.17,1]};
+    const mats={white:lv.body?hexc(lv.body):[0.95,0.96,0.97,1], grey:[0.8,0.82,0.86,1], line:[0.42,0.45,0.5,1], spin:[0.62,0.64,0.68,1], tail:lc, stripe:sc, rdcY:[0.97,0.84,0.09,1], rdcR:[0.81,0.06,0.13,1], dark:[0.1,0.12,0.18,1], glass:[0.04,0.07,0.13,1], eng:lv.engine?hexc(lv.engine):[0.86,0.88,0.9,1], fan:[0.12,0.13,0.16,1], prop:[0.15,0.15,0.17,0.32], gear:[0.55,0.57,0.6,1], tire:[0.06,0.06,0.07,1], hub:[0.8,0.82,0.85,1], blade:[0.46,0.48,0.53,1], pblade:[0.13,0.13,0.15,1], rev:[0.16,0.17,0.19,1], lit:[0.32,0.27,0.17,1]};
     const gltf={asset:{version:'2.0',generator:'Sky Empire 3D'}, scene:0, scenes:[{nodes:[]}], nodes:[], meshes:[], materials:[], accessors:[], bufferViews:[], buffers:[]};
     const chunks=[]; let off=0; const matIx={};
     const addView=(arr,target)=>{ const bytes=new Uint8Array(arr.buffer); const pad=(4-bytes.length%4)%4; chunks.push(bytes); if(pad) chunks.push(new Uint8Array(pad));
