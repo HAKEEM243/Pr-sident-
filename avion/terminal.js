@@ -245,9 +245,9 @@ function tmSched(L){
   const ALL=[...L.deps,...(L.later||[])];
   for(const g of ALL){ const f=g.f, D=f.D, N=Math.min(f.Nv||f.N,1600), sc=[], ckL=[]; g._ckL=ckL; g.sched=sc;
     for(let i=0;i<N;i++){ const r=pfRng(D.key+'|sc'+i), tIn=D.ci.open+(D.ci.close-D.ci.open)*Math.pow(r(),0.85)*0.97, online=r()<(D.ci.online||0)/Math.max(1,f.N), bags=r()<0.8, kiosk=!(online&&!bags)&&(online||r()<0.3);
-      const row=f.man&&f.man.rows&&f.man.rows[i]; const x={i,tIn,online,bags:row?row.bags>0:bags,kiosk,r:r(),wc:r()<0.12,alarm:r()<0.1,row}; if(row&&row.star){ x.tIn=D.ci.open+12*MIN; x.alarm=false; x.wc=false; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
-      if(L.tf&&D.intl&&!(row&&row.star)&&pfRng(D.key+'|tr'+i)()<L.tf){ x.transit=1; x.online=true; x.bags=false; x.kiosk=false; x.wc=false; x.alarm=false; const rm=pfRng(D.key+'|trm'+i)(); if(rm<0.04&&!g.later){ x.missed=1; x.tIn=D.gate.close+(2+rm*400)*MIN; } }   /* en correspondance : pas d'enregistrement ni de sûreté côté ville, valises transférées d'avion à avion */
-      if(!x.transit&&!(row&&row.star)){ const lt=tmLateArr(D,x,row,i); if(lt){ x.tIn=lt.t; x.late=lt.why; if(!(x.online&&!x.bags)) x.kiosk=false; } }   /* arrive trop tard : ça dépend des embouteillages, de la pluie, du voyageur… */
+      const row=f.man&&f.man.rows&&f.man.rows[i]; const x={i,tIn,online,bags:row?row.bags>0:bags,kiosk,r:r(),wc:r()<0.12,alarm:r()<0.1,row}; if(row&&(row.star||row.vip)){ x.tIn=D.ci.open+12*MIN; x.alarm=false; x.wc=false; x.vip=1; if(row.ptype) x.vipT=row.ptype; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
+      if(L.tf&&D.intl&&!(row&&(row.star||row.vip))&&pfRng(D.key+'|tr'+i)()<L.tf){ x.transit=1; x.online=true; x.bags=false; x.kiosk=false; x.wc=false; x.alarm=false; const rm=pfRng(D.key+'|trm'+i)(); if(rm<0.04&&!g.later){ x.missed=1; x.tIn=D.gate.close+(2+rm*400)*MIN; } }   /* en correspondance : pas d'enregistrement ni de sûreté côté ville, valises transférées d'avion à avion */
+      if(!x.transit&&!(row&&(row.star||row.vip))){ const lt=tmLateArr(D,x,row,i); if(lt){ x.tIn=lt.t; x.late=lt.why; if(!(x.online&&!x.bags)) x.kiosk=false; } }   /* arrive trop tard : ça dépend des embouteillages, de la pluie, du voyageur… */
       sc.push(x); if(x.transit){ x.ckStart=x.ckDone=x.tIn; continue; }
       if(x.online&&!x.bags){ x.ckStart=x.ckDone=x.tIn+MIN; } else ckL.push({x,arr:x.tIn+(x.kiosk?3.5:1.5)*MIN}); }   /* heure réelle d'arrivée (retard compris) */
     g._desks=Math.max(1,Math.max(D.ci.desks||0,Math.ceil((f.Nv||f.N)/35))); }
@@ -283,7 +283,7 @@ function tmDepKF(g,i,L){
   const kinX=L.kin?pfRng(D.key+'|lane'+i)():1, fast=L.kin&&sc.row&&(sc.row.wealth==='rich'||sc.row.purp==='business')&&kinX<0.8;
   k.at(sc.tIn,L.kin?(fast?tmJ(r,470,620):tmJ(r,30,430)):tmJ(r,30,610),1290,sc.late?'⏰ arrive en retard à l’aéroport ('+sc.late+')':L.kin?(fast?'arrive par la voie rapide (payante, militaires) : dépose-minute 10 $':'arrive par la voie normale : il y a du monde'):'arrive à l’aéroport'+(sc.bags?' avec ses valises':''));
   if(L.kin){ const bs=L.poi.filter(p=>p.k==='ebola'&&(fast?p.x0>=500:p.x0<500)), b=bs[Math.floor(pfRng(D.key+'|eb'+i)()*bs.length)]; if(b){ k.walk(tmJ(r,b.x0+4,b.x1-4),b.y1+6,'contrôle Ebola : présente son QR code de santé').stay(k.t+(15+r()*30)*1000,'🦠 contrôle Ebola : l’agent scanne son QR code');
-      if(pfRng(D.key+'|ebx'+i)()<0.006&&!(sc.row&&sc.row.star)){ k.stay(k.t+(4+r()*4)*MIN,'⛔ pas de QR code Ebola valide : voyage refusé').walk(tmJ(r,30,430),1295,'repart sans pouvoir voyager'); k.K[k.K.length-1].out=1; return k.K; } } }
+      if(pfRng(D.key+'|ebx'+i)()<0.006&&!(sc.row&&(sc.row.star||sc.row.vip))){ k.stay(k.t+(4+r()*4)*MIN,'⛔ pas de QR code Ebola valide : voyage refusé').walk(tmJ(r,30,430),1295,'repart sans pouvoir voyager'); k.K[k.K.length-1].out=1; return k.K; } } }
   if(sc.online&&!sc.bags) k.walk(tmJ(r,40,600),TM_AISLE+tmJ(r,-3,3),'carte d’embarquement sur le téléphone');
   else{ if(sc.kiosk){ const ks=L.poi.filter(p=>p.k==='kiosk'), kb=ks[Math.floor(r()*ks.length)]; k.walk((kb.x0+kb.x1)/2,kb.y1+6,'va à une borne automatique').stay(k.t+(1.5+r()*1.5)*MIN,'imprime sa carte d’embarquement'); }
     const pck=L.nd&&intl&&(sc.zone===0||(sc.row&&sc.row.wealth==='rich'))&&L.poi.find(p=>p.k==='skyck');   /* N'Djili : comptoirs prioritaires SkyPriority / VIP, sans attente */
@@ -706,10 +706,222 @@ function tmAirline(f){ if(f._al) return f._al; const own=!f.riv, code=own?((S.co
   const col=own?((S.company&&S.company.color)||'#b91c1c'):(R&&R.color)||['#0f766e','#7c2d12','#1e3a8a','#6d28d9','#9d174d','#166534','#b45309','#0e7490'][hashStr(code)%8];
   return (f._al={code,name,col,own}); }
 const tmFKey=F=>(F.later||[]).map(f=>f.D.key).join(',')+'#'+F.deps.map(f=>f.D.key+':'+Math.round(f.D.P/60000)+':'+Math.round((f.D.tko||0)/60000)).join(',')+'|'+F.arrs.map(f=>f.D.key+':'+(f.soon?1:0)+':'+Math.round(f.D.arr/60000)).join(',');
+/* =========================================================
+   👑 PERSONNALITÉS EN VOYAGE
+   Le mécanisme « vedette » (row.star, Air France Paris ⇄ Kinshasa) est ici élargi
+   en un vrai registre : présidents en visite d'État, célébrités de toute nationalité,
+   équipes nationales (CAN, Coupe du monde, tournoi U23…), investisseurs.
+   Chacune voyage à date fixe (cycle de quelques jours) : on les voit ARRIVER sur leur
+   vol d'arrivée, puis REPARTIR quelques jours plus tard — plusieurs fois, tout au long
+   de la partie. Elles passent en priorité (enregistrement prioritaire, coupe-file,
+   salon d'honneur), portent un badge au-dessus de la tête et une fiche au toucher.
+   ========================================================= */
+const TM_PTYPE={
+  pres:{ico:'🎖️',col:'#facc15',lab:'Chef d’État',prio:'protocole d’État · salon d’honneur'},
+  star:{ico:'⭐',col:'#fbbf24',lab:'Célébrité',prio:'passage prioritaire'},
+  team:{ico:'🏳️',col:'#38bdf8',lab:'Équipe nationale',prio:'embarquement prioritaire · coupe-file'},
+  inv:{ico:'💼',col:'#34d399',lab:'Investisseur',prio:'accueil VIP'}
+};
+// prénoms / noms par nationalité (assez variés pour qu'on ne voie jamais deux fois la même équipe)
+const TM_PERS_NAMES={
+  CD:{m:['Blaise','Fiston','Gloire','Junior','Papy','Trésor','Cédric','Héritier','Dieumerci','Merveil','Josué','Elie'],f:['Grâce','Divine','Esther','Sarah','Mireille','Nadine','Chantal','Bénie'],last:['Kabongo','Mutombo','Nsimba','Ilunga','Lokole','Mabiala','Bokungu','Tshibangu','Mbemba','Kalonji','Batumona','Ngoy']},
+  FR:{m:['Antoine','Lucas','Hugo','Enzo','Théo','Mathis','Nathan','Clément','Baptiste','Yanis','Raphaël','Maxime'],f:['Camille','Chloé','Léa','Manon','Sarah','Inès','Juliette','Louise'],last:['Dubois','Lefèvre','Moreau','Girard','Bernard','Roux','Fontaine','Marchand','Perrin','Faure','Lemoine','Garnier']},
+  CI:{m:['Ibrahim','Serge','Yao','Koffi','Ange','Souleymane','Franck','Bakary','Christian','Ismaël','Lassina','Adama'],f:['Aminata','Awa','Mariam','Fatou','Nadège','Prisca'],last:['Kouassi','Traoré','Bamba','Koné','Diomandé','Gnahoré','Touré','Cissé','Zaha','Bailly','Adingra','Sangaré']},
+  SN:{m:['Moussa','Cheikh','Ibrahima','Pape','Lamine','Ousmane','Babacar','Abdou','Saliou','Krépin'],f:['Aminata','Aïssatou','Khady','Ndèye','Fatou','Mariama'],last:['Diop','Ndiaye','Sarr','Fall','Guèye','Diallo','Faye','Sow','Cissé','Ba','Mendy','Koulibaly']},
+  RW:{m:['Jean-Bosco','Emmanuel','Olivier','Cédric','Kevin'],f:['Claudine','Josiane','Alice','Sandrine'],last:['Habimana','Uwimana','Mukamana','Niyonzima','Rwema','Bizimana']},
+  AO:{m:['Paulo','João','Manuel','Alberto','Domingos'],f:['Ana','Isabel','Rosa','Teresa'],last:['Domingos','Kiala','Neto','Wamba','Ferreira','Mendes']},
+  US:{m:['Marcus','Dwayne','Tyler','Jordan','Brandon','Malik','Ethan','Curtis'],f:['Tiffany','Amanda','Keisha','Laura','Megan','Chloe'],last:['Bell','Harper','Coleman','Reed','Brooks','Ward','Mitchell','Foster']},
+  IR:{m:['Reza','Ali','Hossein','Mehdi','Amir','Sina','Kian','Arman'],f:['Shirin','Neda','Parisa','Laleh','Sara','Mina'],last:['Farahani','Tehrani','Kazemi','Rostami','Ahmadi','Shirazi','Moradi','Jafari']},
+  BR:{m:['Rafael','Diego','Vinícius','Caio','Matheus','Bruno'],f:['Camila','Beatriz','Larissa','Fernanda'],last:['Silva','Souza','Costa','Almeida','Pereira','Lima','Rocha','Barbosa']},
+  MA:{m:['Youssef','Mehdi','Anas','Omar','Hamza'],f:['Yasmine','Salma','Nora','Imane','Hajar'],last:['Haddad','Benali','El Amrani','Bennani','Zeroual','Alaoui','Bouzid']},
+  CN:{m:['Li','Chen','Wang','Zhang','Huang'],f:['Mei','Lan','Xiu','Jing'],last:['Wei','Jian','Hao','Ming','Feng','Tao','Yun']},
+  AE:{m:['Faisal','Omar','Khalid','Saeed'],f:['Rania','Layla','Noor','Amal'],last:['Nasser','Al-Masri','Al-Sayed','Bin Rashid','Al-Farsi']},
+  SE:{m:['Erik','Lars','Anders','Nils'],f:['Ingrid','Astrid','Elin'],last:['Lund','Berg','Nilsson','Sundberg','Ekman']},
+  CG:{m:['Denis','Alphonse','Serge','Brice'],f:['Marie','Léa','Prisca','Clarisse'],last:['Okemba','Mabiala','Ngoma','Samba','Mpassi','Bemba']},
+  GB:{m:['Oliver','Harry','Jamie','Daniel'],f:['Emma','Sophie','Grace'],last:['Turner','Whitfield','Ashby','Clarke','Hayes']},
+  NG:{m:['Chinedu','Emeka','Tunde','Kelechi'],f:['Ngozi','Amaka','Tola'],last:['Okafor','Adebayo','Eze','Balogun','Nwosu']},
+  GH:{m:['Kwame','Kofi','Yaw'],f:['Ama','Akosua'],last:['Mensah','Boateng','Asante','Owusu']},
+  ZA:{m:['Sipho','Thabo','Lucas'],f:['Naledi','Zanele'],last:['Nkosi','Dlamini','Mokoena']},
+  BE:{m:['Lucas','Thomas','Wout'],f:['Emma','Lotte'],last:['Peeters','Janssens','Maes']},
+  DE:{m:['Lukas','Jonas','Felix','Nico'],f:['Anna','Lena'],last:['Müller','Schneider','Weber','Hoffmann']}
+};
+function tmPersFlag(cc){ try{ return String.fromCodePoint(...[...String(cc||'CD').toUpperCase()].map(c=>127397+c.charCodeAt(0))); }catch(e){ return '🏳️'; } }
+// --- le registre ------------------------------------------------------------------
+// cyc : un voyage tous les N jours · off : premier jour · stay : nombre de jours sur place
+// pref : aéroports que la personnalité fréquente (on choisit un vol vers l'un d'eux)
+const TM_PERS=[
+  // chefs d'État en visite officielle
+  {id:'p-cg',type:'pres',first:'Denis',last:'Okemba',role:'président de la République du Congo',nat:'CG',av:'🧑🏿‍💼',cyc:18,off:3,stay:2,pref:['BZV','CDG','ADD'],g:2,note:'Visite d’État : accords de transport aérien et ouverture d’une ligne Brazzaville–Kinshasa.'},
+  {id:'p-sn',type:'pres',first:'Abdou',last:'Sow',role:'président du Sénégal',nat:'SN',av:'🧑🏿‍💼',cyc:24,off:9,stay:3,pref:['DSS','CDG','CMN'],g:2,note:'Sommet économique : délégation d’une vingtaine de ministres et d’hommes d’affaires.'},
+  {id:'p-ci',type:'pres',first:'Lassina',last:'Kouassi',role:'président de Côte d’Ivoire',nat:'CI',av:'🧑🏿‍💼',cyc:26,off:15,stay:2,pref:['ABJ','CDG'],g:2,note:'Rencontre au sommet sur la sécurité régionale et le corridor Abidjan–Kinshasa.'},
+  {id:'p-rw',type:'pres',first:'Emmanuel',last:'Habimana',role:'président du Rwanda',nat:'RW',av:'🧑🏿‍💼',cyc:30,off:21,stay:2,pref:['KGL','ADD','NBO'],g:2,note:'Mission économique : coopération aérienne et numérique.'},
+  {id:'p-ao',type:'pres',first:'Manuel',last:'Neto',role:'président de l’Angola',nat:'AO',av:'🧑🏿‍💼',cyc:28,off:6,stay:2,pref:['LAD','JNB'],g:2,note:'Comité de frontière : libre circulation des voyageurs du corridor ouest.'},
+  // célébrités de toute nationalité
+  {id:'s-tyson',type:'star',first:'Mike',last:'Tyson',role:'légende de la boxe',nat:'US',av:'🥊',cyc:34,off:5,stay:4,pref:['CDG','LHR','JNB','DXB','ADD'],g:3,note:'Revient à Kinshasa sur les traces du combat de 1974 : visite, conférence et gala de boxe.'},
+  {id:'s-ir',type:'star',first:'Shirin',last:'Farahani',role:'chanteuse iranienne',nat:'IR',av:'🎤',cyc:19,off:11,stay:3,pref:['IKA','IST','DXB','CDG'],g:3,note:'Tournée mondiale : concert de charité à Kinshasa, puis escale à Paris.'},
+  {id:'s-us',type:'star',first:'Marcus',last:'Bell',role:'acteur et producteur américain',nat:'US',av:'🎬',cyc:23,off:17,stay:3,pref:['CDG','LHR','JFK','DXB'],g:2,note:'Repérages pour un long-métrage tourné sur les bords du fleuve Congo.'},
+  {id:'s-cd',type:'star',first:'Koffi',last:'Mbala',role:'chanteur de rumba congolaise',nat:'CD',av:'🎶',cyc:16,off:7,stay:5,pref:['CDG','BRU','JNB','ABJ'],g:4,note:'Retour au pays après une tournée européenne : concert au stade des Martyrs.'},
+  {id:'s-br',type:'star',first:'Rafael',last:'Souza',role:'footballeur brésilien',nat:'BR',av:'⚽',cyc:21,off:13,stay:3,pref:['GRU','LIS','CDG'],g:3,note:'Match de gala et signature avec un club local.'},
+  {id:'s-ma',type:'star',first:'Yasmine',last:'Haddad',role:'actrice marocaine',nat:'MA',av:'🎥',cyc:27,off:4,stay:3,pref:['CMN','CDG','IST'],g:2,note:'Festival du film : avant-première et masterclass.'},
+  // investisseurs
+  {id:'i-cn',type:'inv',first:'Li',last:'Wei',role:'investisseur minier',nat:'CN',av:'💼',cyc:22,off:8,stay:4,pref:['CAN','PVG','PEK','DXB'],g:2,note:'Audit des gisements et négociation d’un partenariat avec l’État.'},
+  {id:'i-ae',type:'inv',first:'Rania',last:'Nasser',role:'fonds d’investissement du Golfe',nat:'AE',av:'💼',cyc:25,off:19,stay:3,pref:['DXB','DOH','CDG'],g:2,note:'Financement d’un nouveau terminal et d’un hôtel à l’aéroport.'},
+  {id:'i-se',type:'inv',first:'Erik',last:'Lund',role:'investisseur européen',nat:'SE',av:'💼',cyc:20,off:12,stay:3,pref:['ARN','CDG','BRU','FRA'],g:1,note:'Rachat de parts dans une compagnie régionale.'},
+  // équipes nationales : elles partent en sélection et reviennent après le tournoi
+  {id:'t-cd',type:'team',first:'Léopards',last:'du Congo',role:'équipe nationale du Congo (RDC)',nat:'CD',av:'🦁',cyc:17,off:1,stay:6,pref:['ABJ','CDG','CMN','JNB'],g:0,note:'Sélection nationale : stage, match officiel puis retour au pays.'},
+  {id:'t-fr',type:'team',first:'Les Bleus',last:'de France',role:'équipe de France de football',nat:'FR',av:'🐓',cyc:19,off:9,stay:5,pref:['CDG','ORY','ABJ'],g:0,note:'Match amical puis retour à Paris.'},
+  {id:'t-ci',type:'team',first:'Éléphants',last:'U23',role:'équipe nationale U23 de Côte d’Ivoire',nat:'CI',av:'🐘',cyc:23,off:14,stay:6,pref:['ABJ','CDG','CMN'],g:0,note:'Tournoi olympique U23 : préparation et retour.'}
+];
+const TM_TEAM_WHY=['la CAN','les éliminatoires de la Coupe du monde','le tournoi U23','les Jeux africains','la Coupe des nations'];
+const TM_PERS_BY_ID={}; for(const P of TM_PERS) TM_PERS_BY_ID[P.id]=P;
+// --- calendrier ---------------------------------------------------------------
+const TM_PERS_DAY=86400000;
+function tmPersDayNo(code,now){ const tz=typeof tzAt==='function'?tzAt(code,now):1; return Math.floor((now+tz*HOUR)/DAY); }
+function tmPersDate(code,dayI){ const tz=typeof tzAt==='function'?tzAt(code,dayI*DAY):1; return new Date(dayI*DAY-tz*HOUR); }
+// événements de la personnalité autour du jour courant : arrivée (in) et départ (out)
+function tmPersEvents(P,dayI){ const k=Math.floor((dayI-P.off)/P.cyc), out=[]; for(let j=k-1;j<=k+2;j++){ const inD=P.off+j*P.cyc; out.push({kind:'in',day:inD,k:j},{kind:'out',day:inD+P.stay,k:j}); } return out; }
+function tmPersToday(P,dayI){ for(const e of tmPersEvents(P,dayI)) if(e.day===dayI) return e; return null; }
+function tmPersNextEvent(P,dayI){ const ev=tmPersEvents(P,dayI).filter(e=>e.day>dayI).sort((a,b)=>a.day-b.day); return ev[0]||null; }
+function tmPersWhen(code,dayI){ const d=tmPersDate(code,dayI); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
+// --- qui voyage : la personnalité et son entourage ---------------------------------
+function tmPersPeople(P,kind,n,dayKey){
+  const r=seeded(hashS(P.id+'|'+dayKey+'|'+kind)), pk=a=>a[Math.floor(r()*a.length)];
+  const pool=TM_PERS_NAMES[P.nat]||TM_PERS_NAMES.CD, used=new Set(), out=[];
+  const mk=(fem,job,role,age)=>{ let f,l,gu=0; do{ f=pk(fem?pool.f:pool.m); l=pk(pool.last); gu++; }while(used.has(f+' '+l)&&gu<10); used.add(f+' '+l);
+    return {first:f,last:l,fem,job,role,age:age||(fem?27+Math.floor(r()*16):24+Math.floor(r()*24))}; };
+  const t=P.type;
+  if(t==='team'){
+    const why=TM_TEAM_WHY[Math.floor(r()*TM_TEAM_WHY.length)];
+    const push=o=>{ o.why=why; out.push(o); };
+    push(Object.assign(mk(false,'sélectionneur national','sélectionneur',52+Math.floor(r()*12)),{lead:1}));
+    const POS=['gardien de but','latéral droit','défenseur central','défenseur central','latéral gauche','milieu défensif','milieu relayeur','milieu offensif','ailier droit','ailier gauche','avant-centre'];
+    for(let i=0;i<11;i++) push(mk(r()<0.02,'footballeur international · '+POS[i],'joueur',19+Math.floor(r()*14)));
+    for(let i=0;i<2&&out.length<n;i++) push(mk(true,'épouse d’un joueur','épouse',22+Math.floor(r()*14)));
+    while(out.length<n) push(mk(true,'membre du staff','staff',30+Math.floor(r()*20)));
+    return out.slice(0,n);
+  }
+  out.push({first:P.first,last:P.last,fem:!!P.fem,role:'principal',age:t==='pres'?58+Math.floor(r()*12):t==='star'?28+Math.floor(r()*28):45+Math.floor(r()*16),job:P.role,lead:1});
+  const JOBS=t==='pres'?['chef du protocole','officier de sécurité','médecin personnel','conseiller diplomatique']
+    :t==='inv'?['directeur financier','assistante de direction','avocat d’affaires']
+    :['agent artistique','gardien du corps','assistante personnelle','attaché de presse'];
+  for(let i=1;i<n;i++){ const fem=t==='star'?r()<0.5:r()<0.3; out.push(mk(fem,JOBS[(i-1)%JOBS.length]||'membre de la délégation',i===1?'entourage':'entourage',30+Math.floor(r()*24))); }
+  return out;
+}
+// --- choix du vol ---------------------------------------------------------------
+function tmPersWin(g,kind){ const D=g.f.D; if(kind==='out') return [D.ci.open-15*MIN,D.gate.close]; const c=D.cus&&D.cus.close?D.cus.close:D.arr+70*MIN; return [D.arr,c]; }
+function tmPersScore(g,kind,now,P){
+  const [a,b]=tmPersWin(g,kind); if(now>b+25*MIN) return 1e9;
+  let sc=(now<a)?(a-now)/MIN:0;
+  const o=kind==='out'?g.f.D.B:g.f.D.A, code=(o&&o.code)||'';
+  let pref=70; const i=P.pref?P.pref.indexOf(code):-1;
+  if(i>=0) pref=i*4; else if(g.f.D.intl) pref=30;
+  return sc+pref;
+}
+const TM_PM=new Map();   // mémoire : quelle personnalité est montée dans quel vol, et jusqu'à quand
+// place les personnalités du jour sur les vols visibles (avant le calcul des fiches)
+function tmPersAssign(L,now){
+  const code=TM.code; if(!code||!L) return;
+  const dayI=tmPersDayNo(code,now), list=[], seen=new Set();
+  // chaque construction ré-assigne depuis zéro : les lignes marquées lors de la précédente redeviennent libres
+  TM.persGen=(TM.persGen||0)+1; const GEN=TM.persGen;
+  if(TM.persDay!==dayI){ TM.persDay=dayI; TM.persSeen=new Set(); }
+  const outF=[...L.deps,...(L.later||[]),...(L.taxi||[])].filter(g=>g.f&&g.f.D&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10);
+  const inF=(L.arrs||[]).filter(g=>g.f&&g.f.D&&!g.f.soon&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10);
+  for(const P of TM_PERS){
+    const ev=tmPersToday(P,dayI); if(!ev) continue;
+    const pool=(ev.kind==='out'?outF:inF).filter(g=>!g._pers);
+    if(!pool.length) continue;
+    // même choix qu'à la construction précédente tant que le vol est encore là (pas de doublon)
+    const mk=code+'|'+P.id+'|'+ev.kind+'|'+dayI, memo=TM_PM.get(mk);
+    let g=null;
+    if(memo){ const f2=pool.find(x=>x.f.D.key===memo.fk); if(f2&&now<memo.end+10*MIN) g=f2; }
+    if(!g){ let best=1e9; for(const x of pool){ const sc=tmPersScore(x,ev.kind,now,P); if(sc<best){ best=sc; g=x; } } if(best>=1e9) g=null; }
+    if(!g) continue;
+    const n=P.type==='team'?14:P.type==='pres'?4:1+(P.g||0);
+    const ppl=tmPersPeople(P,ev.kind,n,dayI);
+    const rows=g.f.man.rows;
+    let pref=6, placed=0;
+    for(const who of ppl){
+      let idx=-1;
+      for(let k=0;k<rows.length;k++){ const i=pref+k; const rr=rows[i]; if(i>=6&&i<rows.length&&!rr.star&&(!rr.pers||rr._pg!==GEN)){ idx=i; break; } }
+      if(idx<0) break;
+      const base=rows[idx]; base._pg=GEN;
+      const seatRow=base.cls==='f'?1:base.cls==='j'?3:14;
+      Object.assign(base,{
+        pers:P.id,ptype:P.type,vip:1,pb:((P.type==='team')||!!who.lead)?1:0,star:(P.type==='star'&&who.lead)?1:0,prole:who.job,pwhy:who.why||'',
+        first:who.first,last:who.last,name:who.first+' '+who.last,F:!!who.fem,age:who.age,
+        nat:P.nat,passportCC:P.nat,home:P.nat,wealth:'rich',purp:'business',job:who.job,
+        avatar:who.lead?P.av:'🧍',cls:base.cls==='f'?'f':'j',
+        seat:seatRow+'ABCDEF'[(idx+placed)%6],story:who.lead?P.note:(P.type==='team'?'Membre de la délégation de '+P.role+'.':'Membre de l’entourage de '+P.first+' '+P.last+'.'),
+        mood:'ravi(e)',moodWhy:'',assist:'',bags:who.role==='épouse'?2:1,
+        marital:P.type==='team'?'marié(e)':'marié(e)',visa:P.nat==='CD'?'Pas de visa requis':'Visa diplomatique / affaires valide',
+        tier:'Platinum',langs:'français, anglais'
+      });
+      pref=idx+3; placed++;
+    }
+    if(!placed) continue;
+    g._pers=1; seen.add(P.id);
+    const w=tmPersWin(g,ev.kind);
+    TM_PM.set(mk,{fk:g.f.D.key,end:w[1],n:placed});
+    list.push({P,kind:ev.kind,g,day:dayI,at:w[0],n:placed,who:ppl[0]});
+  }
+  TM.persList=list;
+  // annonce unique à chaque nouvelle personnalité présente
+  try{
+    const fresh=list.filter(x=>!TM.persSeen.has(x.P.id+'|'+x.kind));
+    if(fresh.length){ for(const x of fresh) TM.persSeen.add(x.P.id+'|'+x.kind);
+      const x=fresh[0], P=x.P;
+      const quoi=x.kind==='out'?'embarque':'vient d’arriver à '+((AP(TM.code)||{}).city||TM.code);
+      const dest=x.kind==='out'?' vers '+((x.g.f.D.B||{}).city||''):' de '+((x.g.f.D.A||{}).city||'');
+      toast(`${P.av} <b>${esc(P.first)} ${esc(P.last)}</b> (${esc(P.role)}) ${quoi}${esc(dest)} · vol ${esc(x.g.f.fn)}${x.n>1?' · '+x.n+' personnes':''}`,'info');
+    }
+  }catch(e){}
+}
+// --- badge au-dessus de la tête ---------------------------------------------------
+function tmPersBadge(g,p,x,y,r0,s,now){
+  const row=p.row||{}, T=TM_PTYPE[row.ptype]||TM_PTYPE.star, P=row.pers?TM_PERS_BY_ID[row.pers]:null;
+  const gold=(row.ptype==='star'||(row.star&&!row.ptype));
+  if(gold){ const sz=9/s+2, sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath();
+    for(let j=0;j<10;j++){ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?sz*0.42:sz; g.lineTo(x+Math.cos(a)*rr,sy+Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); return; }
+  const sz=Math.max(7,13/s+2.4), sy=y-r0*4-sz*1.15, ico=(P&&P.type==='team')?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
+  g.save(); g.translate(x,sy);
+  g.fillStyle='rgba(2,6,23,.45)'; g.beginPath(); g.arc(sz*0.12,sz*0.12,sz*0.92,0,6.283); g.fill();
+  g.strokeStyle=col+'55'; g.lineWidth=Math.max(1.2,sz*0.22); g.beginPath(); g.arc(0,0,sz*1.25,0,6.283); g.stroke();
+  g.fillStyle='rgba(15,23,42,.94)'; g.strokeStyle=col; g.lineWidth=Math.max(0.9,sz*0.16);
+  g.beginPath(); g.arc(0,0,sz*0.9,0,6.283); g.fill(); g.stroke();
+  g.font=`${Math.round(sz*1.25)}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
+  g.textAlign='left'; g.textBaseline='alphabetic'; g.restore();
+}
+// --- panneau « personnalités » ------------------------------------------------------
+function tmPersPanel(){
+  const code=TM.code, now=tmNow(), dayI=tmPersDayNo(code,now), A=AP(code)||{};
+  const cur=new Map(); for(const x of TM.persList||[]) cur.set(x.P.id,x);
+  const grp={pres:[],star:[],team:[],inv:[]};
+  for(const P of TM_PERS){ const x=cur.get(P.id); grp[P.type].push({P,x}); }
+  const html=Object.keys(grp).filter(k=>grp[k].length).map(k=>{
+    const T=TM_PTYPE[k];
+    const items=grp[k].map(({P,x})=>{
+      const flag=tmPersFlag(P.nat);
+      if(x){ const D=x.g.f.D, dest=x.kind==='out'?D.B.city:D.A.city;
+        return `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,.16)"><b>${P.av} ${esc(P.first)} ${esc(P.last)}</b> ${flag} <span class="small mut">· ${esc(P.role)}</span><br><span style="color:#86efac;font-weight:700">🟢 ${x.kind==='out'?'part maintenant':'vient d’arriver'}</span> · vol ${esc(x.g.f.fn)} ${x.kind==='out'?'vers':'de'} ${esc(dest)} · <b>${x.n}</b> personne${x.n>1?'s':''}<br><span class="small mut">${esc(P.note||'')}</span></div>`;
+      }
+      const e=tmPersNextEvent(P,dayI), d=e?tmPersWhen(code,e.day):'—';
+      return `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,.16)"><b>${P.av} ${esc(P.first)} ${esc(P.last)}</b> ${flag} <span class="small mut">· ${esc(P.role)}</span><br><span class="small">${e?(e.kind==='out'?'🛫 repart le ':'🛬 arrive le ')+d:'—'}</span> <span class="small mut">· ${esc(P.note||'')}</span></div>`;
+    }).join('');
+    return `<div style="margin-top:8px"><div style="font:800 12px system-ui;color:${T.col}">${T.ico} ${T.lab}</div>${items}</div>`;
+  }).join('');
+  tmInfo(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font:800 14px system-ui">👑 Personnalités</b><span class="small mut">${esc(A.city||code)} · aujourd’hui ${tmPersWhen(code,dayI)}</span></div>`+
+    `<div class="small mut" style="font-size:10.5px;margin-top:3px">Chefs d’État en visite, célébrités, équipes nationales et investisseurs : ils voyagent à date fixe, passent en priorité et reviennent plusieurs fois dans la partie.</div>`+
+    (html||'<div class="small" style="margin-top:8px">Aucune personnalité au programme.</div>')+
+    `<div style="margin-top:8px"><button class="btn" data-pclose style="width:100%">Fermer</button></div>`);
+  const el=document.getElementById('tmInfo'); const b=el&&el.querySelector('[data-pclose]'); if(b) b.onclick=()=>{ TM.dash=false; tmInfo(''); };
+}
 // construction en petits morceaux (générateur) : en cours de partie elle se fait sur plusieurs images, sans figer l'écran
 function tmBuild(F0){ const it=tmBuildGen(F0); while(!it.next().done); }
 function* tmBuildGen(F0){ TM.builtT=tmNow(); const F=F0||tmFlights(TM.code), L=tmLayout(F), ppl=[]; TM.fkey=tmFKey(F); TM.full=performance.now(); yield;
   for(const g of [...L.deps,...L.arrs]){ void g.f.man; yield; }   // fiches des passagers, un vol à la fois
+  // personnalités du jour : on réserve leurs sièges dans le manifeste AVANT de calculer les fiches
+  try{ tmPersAssign(L,tmNow()); }catch(e){ console.warn('personnalités',e); } yield;
   tmSched(L); yield;
   const DG=[...L.deps,...(L.later||[])]; for(let fi=0;fi<DG.length;fi++){ const g=DG[fi]; g.f.col=TM_COL[fi%TM_COL.length]; for(let i=0;i<g.sched.length;i++){ const rw=g.sched[i].row; ppl.push({f:g.f,i,row:rw,K:tmDepKF(g,i,L),c:g.f.col,sk:tmSkin(rw,TM_SKIN[(i*7+fi)%TM_SKIN.length]),dep:1,bag:g.sched[i].bags,ckDone:g.sched[i].ckDone,kid:rw?rw.age<12:i%9===4}); } yield; }
   for(let fi=0;fi<L.arrs.length;fi++){ const g=L.arrs[fi]; g.f.col=TM_COL[(fi+5)%TM_COL.length]; if(g.f.soon) continue; const nLost=Math.min(3,g.f.D.bag&&g.f.D.bag.lost||0);
@@ -729,6 +941,7 @@ function* tmBuildGen(F0){ TM.builtT=tmNow(); const F=F0||tmFlights(TM.code), L=t
   TM.pplCode=TM.code;
   TM.F=F; TM.L=L; TM.ppl=ppl; TM.bags=BG;
   try{ const st=ppl.find(p=>p.row&&p.row.star&&p.f); if(st&&TM.starKey!==st.f.D.key){ TM.starKey=st.f.D.key; toast(`⭐ <b>Merveil Hakeem Dianzenza</b> est dans l’aérogare (vol ${esc(st.f.fn)} ${st.dep?'vers Paris':'en provenance de Paris'}) : cherchez l’étoile dorée !`); } }catch(e){}
+  try{ for(const x of TM.persList||[]) if(x.n&&x.P){ const k=TM.code+'|'+x.P.id+'|'+x.kind+'|'+x.day; if(TM.persToastK!==k){ TM.persToastK=k; } } }catch(e){}
   // l'avion arrivé reste au poste tant que ses passagers et ses valises ne sont pas tous sortis
   for(const d of L.deps){ d.showFrom=Math.max(d.f.D.gate.open-40*MIN,(d.f.D.prevArr||0)+2*MIN); try{ const ac=d.f.a, l=d.f.l; if(ac&&l&&ac.flight){ const legs=ac.flight.legs, i=legs.indexOf(l), pv=i>0?legs[i-1]:null; d.showFrom=pv&&pv.to===TM.code?pv.dep+legProf(pv,modelOf(ac)).total:-Infinity; } }catch(e){} }
   for(const a of L.arrs){ if(!a.f.soon||!a.f.reg) continue; const nx=L.deps.find(d=>d.f.reg===a.f.reg&&d.f.D.P>a.f.D.arr); if(nx) nx.showFrom=Math.max(nx.showFrom===-Infinity?0:(nx.showFrom||0),a.f.D.arr+45*MIN); }   // pas encore posé : il ne peut pas déjà être à sa porte de départ
@@ -1335,7 +1548,7 @@ function tmDraw(){
     if(trol&&px>=2.2){ const fx=p.face||1, tx=x+fx*r0*1.6, ty=y+r0*1.0; g.fillStyle='#94a3b8'; g.fillRect(tx-r0*0.9,ty-r0*0.35,r0*1.8,r0*0.7); g.fillStyle=TM_BAGC[p.i%8]; g.fillRect(tx-r0*0.75,ty-r0*1.05,r0*1.5,r0*0.75); if(p.row&&p.row.bags>=2){ g.fillStyle=TM_BAGC[(p.i+3)%8]; g.fillRect(tx-r0*0.6,ty-r0*1.6,r0*1.2,r0*0.6); } g.fillStyle='#111'; g.beginPath(); g.arc(tx-r0*0.7,ty+r0*0.45,r0*0.16,0,6.283); g.arc(tx+r0*0.7,ty+r0*0.45,r0*0.16,0,6.283); g.fill(); }
     if(p.wheel&&px>=2.2){ g.strokeStyle='#475569'; g.lineWidth=0.7; g.fillStyle='#64748b'; g.fillRect(x-r0*0.9,y+r0*0.2,r0*1.8,r0*0.35); g.beginPath(); g.arc(x-r0*0.85,y+r0*1.0,r0*0.68,0,6.283); g.moveTo(x+r0*1.53,y+r0*1.0); g.arc(x+r0*0.85,y+r0*1.0,r0*0.68,0,6.283); g.stroke(); }
     const rain=TM.rain&&y>1196&&!p.staff;
-    if(p.row&&p.row.star){ const sz=9/s+2, sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath(); for(let j=0;j<10;j++){ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?sz*0.42:sz; g.lineTo(x+Math.cos(a)*rr,sy+Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); }   // ⭐ Merveil Hakeem Dianzenza
+    if(p.row&&(p.row.pb||p.row.star)){ try{ tmPersBadge(g,p,x,y,r0,s,now); }catch(e){} }   // ⭐ vedette / 👑 personnalité (badge au-dessus de la tête)
     if(px<2.2){ const L3=tmLook(p), k3=r0*L3.sc, bc=L3.pagne?L3.pagne[0]:L3.boubou?L3.boubou[0]:L3.top; (FB[bc]||(FB[bc]=[])).push(x,y+r0*1.7-k3*1.9,k3*0.7,k3*1.05); (FB[p.sk]||(FB[p.sk]=[])).push(x,y+r0*1.7-k3*3.2,k3*0.6,k3*0.6); continue; }
     tmHuman(g,p,p.wheel?{...q,sit:1}:q,x,y,r0,now,px,carry&&!trol);
     if(px>=4.5&&!p.staff&&!p.crew){ const M=tmMood(p,q,now), e=M&&TM_MOOD_EMO[M.lvl]; if(e&&(M.lvl<=-2||M.lvl>=2||p.i%3===0)){ const by=y-r0*5.6; g.fillStyle='rgba(255,255,255,.92)'; g.beginPath(); g.arc(x+r0*1.2,by,r0*1.15,0,6.283); g.fill(); g.beginPath(); g.moveTo(x+r0*0.5,by+r0*0.8); g.lineTo(x+r0*0.2,by+r0*1.7); g.lineTo(x+r0*1.1,by+r0*1.0); g.fill(); g.font=`${r0*1.5}px system-ui`; g.fillText(e,x+r0*0.45,by+r0*0.55); } }   /* bulle d'humeur */
@@ -1354,7 +1567,18 @@ function tmDraw(){
   if(TM.sel){ const hit=pts.find(z=>z[2]===TM.sel); if(hit&&TM.sel.K){ const K=TM.sel.K; g.lineWidth=1.6/s+0.6; g.strokeStyle='rgba(100,116,139,.7)'; g.setLineDash([]); g.beginPath(); let started=false; for(const k of K){ if(k.t>now) break; started?g.lineTo(k.x,k.y):g.moveTo(k.x,k.y); started=true; } g.lineTo(hit[0],hit[1]); g.stroke(); g.strokeStyle='rgba(239,68,68,.85)'; g.setLineDash([5/s+2,4/s+2]); g.beginPath(); g.moveTo(hit[0],hit[1]); for(const k of K) if(k.t>now) g.lineTo(k.x,k.y); g.stroke(); g.setLineDash([]); }
     if(hit){ g.strokeStyle='#ef4444'; g.lineWidth=2/s; g.beginPath(); g.arc(hit[0],hit[1],10/s+4,0,6.283); g.stroke(); const q=hit[3], p=hit[2];
       if(!TM.selAt||performance.now()-TM.selAt>700){ TM.selAt=performance.now(); const sc=p.dep&&TM.L.deps.find(d=>d.f===p.f), zz=sc&&sc.sched[p.i];
-        if(p.crew){ tmInfo(`<b>👨‍✈️ ${esc(p.crew)}</b> · ${esc(tmAirline(p.f).name)} · vol ${esc(p.f.fn)}<br>${p.dep===4&&p.f.D?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):''}<br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.staff==='assist'){ tmInfo(`<b>♿ Agent d’assistance</b><br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.staff){ tmInfo(`<b>${p.staff==='clean'?'🧹':p.staff==='sec'?'🛡️':p.staff==='cus'?'🛃':p.staff==='pol'||p.staff==='imm'||p.staff==='patrol'?'👮':p.staff==='health'?'🩺':'🧑‍💼'} ${TM_ROLE[p.staff][1]}</b><br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.greet){ tmInfo(`<b>🤗 Accueille un passager</b><br>Vol ${esc(p.f.fn)} de ${esc(p.f.D.A.city)}<br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.row){ const w=p.row, cl={f:'👑 Première',j:'💼 Affaires',w:'💺 Premium',y:'💺 Économique'}[w.cls]||'';
+        if(p.crew){ tmInfo(`<b>👨‍✈️ ${esc(p.crew)}</b> · ${esc(tmAirline(p.f).name)} · vol ${esc(p.f.fn)}<br>${p.dep===4&&p.f.D?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):''}<br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.staff==='assist'){ tmInfo(`<b>♿ Agent d’assistance</b><br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.staff){ tmInfo(`<b>${p.staff==='clean'?'🧹':p.staff==='sec'?'🛡️':p.staff==='cus'?'🛃':p.staff==='pol'||p.staff==='imm'||p.staff==='patrol'?'👮':p.staff==='health'?'🩺':'🧑‍💼'} ${TM_ROLE[p.staff][1]}</b><br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.greet){ tmInfo(`<b>🤗 Accueille un passager</b><br>Vol ${esc(p.f.fn)} de ${esc(p.f.D.A.city)}<br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`); } else if(p.row&&p.row.pers){
+          { const w=p.row, P=TM_PERS_BY_ID[w.pers]||{}, T=TM_PTYPE[w.ptype]||TM_PTYPE.star, flag=tmPersFlag(P.nat||w.nat);
+            const main=w.avatar==='🧍'?false:true, ent=(P.type==='team');
+            tmInfo(`<div style="display:flex;gap:8px;align-items:center;background:linear-gradient(90deg,rgba(250,204,21,.13),transparent);border-left:3px solid ${T.col};border-radius:8px;padding:6px 8px">`+
+              `<div style="font-size:30px">${w.avatar||'⭐'}</div><div><div style="font:800 13px system-ui;color:${T.col}">${T.ico} ${esc(T.lab).toUpperCase()} ${flag}</div>`+
+              `<b>${esc(w.first)} ${esc(w.last)}</b><br><span class="small">${esc(w.prole||w.job)}${main?' · '+esc(P.role||''):''}</span></div></div>`+
+              `<div class="small" style="margin-top:5px;color:#fde68a;font-weight:700">🎖️ ${esc(ent?'Embarquement prioritaire · coupe-file':'Passage prioritaire · salon d’honneur')}</div>`+
+              `<div class="small mut" style="margin-top:4px">${esc(P.note||w.story||'')}${w.pwhy?' · <b style="color:#93c5fd">'+esc(w.pwhy)+'</b>':''}</div>`+
+              `<div class="small" style="margin-top:5px">✈️ <b>${esc(tmAirline(p.f).name)}</b> · vol <b>${esc(p.f.fn)}</b> · ${p.dep?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):'arrivé de '+esc(p.f.D.A.city)}<br>Siège <b>${esc(w.seat)}</b> · ${w.age} ans · ${esc(COUNTRY_NAMES&&COUNTRY_NAMES[P.nat]||(COUNTRIES[P.nat]?COUNTRIES[P.nat][0]:''))}</div>`+
+              `<div class="small" style="margin-top:4px">En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}</div>`);
+          } }
+        else if(p.row){ const w=p.row, cl={f:'👑 Première',j:'💼 Affaires',w:'💺 Premium',y:'💺 Économique'}[w.cls]||'';
           tmInfo(`<div style="display:flex;gap:8px;align-items:center"><div style="font-size:30px">${w.avatar||'🧍'}</div><div><b>${esc(w.first)} ${esc(w.last)}</b> · ${w.age} ans ${COUNTRIES[w.nat]?COUNTRIES[w.nat][2]:''}<br><span class="small">${esc(w.job)}</span></div></div>`+
             `✈️ <b>${esc(tmAirline(p.f).name)}</b> · vol <b>${esc(p.f.fn)}</b>${p.f.reg?' · '+esc(p.f.reg):''} · ${p.dep?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):'arrivé de '+esc(p.f.D.A.city)}<br>Siège <b>${esc(w.seat)}</b> · ${cl}${zz?` · embarquement ${zz.zone===0?'prioritaire':'zone '+zz.zone}`:''}<br>🧳 ${w.bags?w.bags+' bagage'+(w.bags>1?'s':'')+' en soute':'bagage cabine seulement'}${w.assist?' · ♿ '+esc(w.assist):''}<br><span class="small mut">${esc(w.story||'')}</span><br>En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}`+
             (p.f.acId&&(p.f.riv||(p.f.l&&p.f.l===((S.fleet.find(a=>a.id===p.f.acId)||{}).flight||{legs:[]}).legs[(S.fleet.find(a=>a.id===p.f.acId)||{flight:{li:0}}).flight.li]))?`<br><button class="btn" data-tmcard="${esc(p.f.acId)}|${p.i}" style="margin-top:6px">🪪 Fiche complète</button>`:'')); const bt=document.querySelector('[data-tmcard]'); if(bt) bt.onclick=()=>{ const [id,ii]=bt.dataset.tmcard.split('|'); tmClose(); try{ ACTIONS.paxCard({id,i:ii}); }catch(e){} }; }
@@ -1387,7 +1611,7 @@ function tmOpen(code){
 #tmAnn{position:absolute;left:8px;right:8px;top:calc(96px + env(safe-area-inset-top));z-index:3;background:rgba(250,204,21,.95);color:#111827;border-radius:10px;padding:6px 10px;font:600 12px system-ui;box-shadow:0 2px 8px rgba(0,0,0,.4)}
 #tmInfo{position:absolute;left:8px;right:8px;bottom:calc(52px + env(safe-area-inset-bottom));z-index:4;background:rgba(8,14,26,.94);border:1px solid rgba(148,163,184,.35);border-radius:12px;padding:8px 10px;font:13px system-ui;max-height:42%;overflow:auto}</style>
 <canvas id="tmCv"></canvas>
-<div id="tmTop"><b>🏢 ${esc(A.city)} <span style="color:#94a3b8">${esc(code)}</span></b><button data-tpan title="Vols et recherche">📋</button><button data-tdash title="Gestion">📊</button><button data-tsp>⏱️</button><button data-tvo>🔈</button><button data-tz="-">➖</button><button data-tz="+">➕</button><button data-tm="x">✖</button></div>
+<div id="tmTop"><b>🏢 ${esc(A.city)} <span style="color:#94a3b8">${esc(code)}</span></b><button data-tpan title="Vols et recherche">📋</button><button data-tdash title="Gestion">📊</button><button data-tpers title="Personnalités (présidents, stars, équipes nationales)">👑</button><button data-tsp>⏱️</button><button data-tvo>🔈</button><button data-tz="-">➖</button><button data-tz="+">➕</button><button data-tm="x">✖</button></div>
 <div id="tmCount" title="Toucher pour voir les vols"></div>
 <div id="tmPanel" hidden><div id="tmSearch"><input type="search" placeholder="🔎 Chercher un passager : nom, vol, siège…" data-tms><div id="tmRes" hidden></div></div><div id="tmBoard"></div></div>
 <div id="tmAnn" hidden></div><div id="tmInfo" hidden></div>
@@ -1396,6 +1620,7 @@ function tmOpen(code){
   ov.querySelector('[data-tm="x"]').onclick=tmClose;
   { const cnt=ov.querySelector('#tmCount'), pan=ov.querySelector('#tmPanel'), pb=ov.querySelector('[data-tpan]'); const tg=()=>{ pan.hidden=!pan.hidden; pb.classList.toggle('on',!pan.hidden); }; cnt.onclick=e=>{ if(e.target.closest&&e.target.closest('[data-hdx]')){ TM.hdFull=!TM.hdFull; try{ localStorage.setItem('se-tm-hd',TM.hdFull?'1':'0'); }catch(_){} TM.cAt=0; return; } tg(); }; pb.onclick=tg; }
   ov.querySelector('[data-tdash]').onclick=()=>{ TM.dash=!TM.dash; TM.sel=null; TM.follow=null; TM.dashAt=0; if(!TM.dash) tmInfo(''); };
+  ov.querySelector('[data-tpers]').onclick=()=>{ TM.dash=false; TM.sel=null; TM.follow=null; try{ tmPersPanel(); }catch(e){ tmInfo('<b>👑 Personnalités</b><br><span class="small mut">Aucune personnalité au programme.</span>'); } };
   // vitesse du temps (celle du jeu) et voix des annonces
   const SP=[['realiste','×1'],['x5','×5'],['standard','×60']], spB=ov.querySelector('[data-tsp]'), lab=()=>{ const x=SP.find(z=>z[0]===S.speed), m=typeof SPEEDS!=='undefined'&&SPEEDS[S.speed]; spB.textContent='⏱️ '+(x?x[1]:m?'×'+m.mult:'×?'); }; lab();   /* trois vitesses dans l'aérogare : ×1, ×5, ×60 */
   spB.onclick=()=>{ const i=SP.findIndex(z=>z[0]===S.speed); S.speed=SP[(i+1)%SP.length][0]; S.paused=false; lab(); try{ renderTop(); }catch(e){} };
