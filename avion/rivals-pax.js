@@ -108,7 +108,8 @@ function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownG
   for(const v of V){ cur=v; let k=null; for(let j=0;j<n&&k==null;j++){ const c=(v.pref+j)%n; if(res.has(c)) continue; if(free(c)) k=c; }   /* jamais le poste d'un de vos avions */
     if(k==null){ for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++) if(free(c)){ k=c; break; } }   /* tout est pris : aire de stationnement éloignée (rangées au bout de l'aire) */
     if(k==null){ for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++) if(freeW(c)){ k=c; break; } }   /* aire éloignée pleine : place partagée avec un avion qui attend toute la journée */
-    if(k==null){ let best=n+oRem, bo=1e18; for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++){ const o=(occ.get(c)||[]).reduce((t,[a,b])=>t+Math.max(0,Math.min(b,v.e)-Math.max(a,v.s)),0); if(o<bo){ bo=o; best=c; } } k=best; }
+    if(k==null){ for(let c=n+oRem+RIV_REMOTE;c<n+oRem+RIV_REMOTE+240;c++) if(free(c)){ k=c; break; } }   /* N'Djili saturé : rangées supplémentaires plus loin sur l'aire éloignée — jamais deux avions à la même place */
+    if(k==null) k=n+oRem+RIV_REMOTE+240;
     put(v,k); for(const w of win(v)) (wocc.get(k)||wocc.set(k,[]).get(k)).push(w); }
   if(seed){ const out=[]; for(const [k,L] of occ) for(const [s0,e0] of L) if(e0>b1) out.push([k,s0,e0]); _rgC.set(code+'|'+x,{key:rkey,M,out});
     for(const kk of [..._rgC.keys()]){ const xx=+kk.split('|')[1]; if(kk.startsWith(code+'|')&&(xx<x-30||(redo&&xx>x))) _rgC.delete(kk); }   /* jour recalculé (ex. : nouvel avion à vous) : les jours suivants repartent de lui ; un vieux jour redemandé ne touche à rien */
@@ -125,7 +126,7 @@ function rgOverflow(code,rk,i,t,x){ const key=code+'|'+rk+'|'+i+'|'+Math.round(t
   const n=rivGateN(code), oRem=ownGateMap(code).rem, w0=t-200*MIN, w1=t+200*MIN, busy=new Set();
   for(let xx=x-2;xx<=x+1;xx++) for(const L of rivGateBlock(code,xx,true).values()) for(const v of L) if(v.k>=n&&v.s<w1&&v.e>w0) busy.add(v.k);
   for(const o of _rgO.values()) if(o.code===code&&o.w0<w1&&o.w1>w0) busy.add(o.k);
-  let k=n+oRem; while(busy.has(k)&&k<n+oRem+RIV_REMOTE+40) k++;
+  let k=n+oRem; while(busy.has(k)&&k<n+oRem+RIV_REMOTE+300) k++;
   _rgO.set(key,{k,code,w0,w1}); if(_rgO.size>600) _rgO.delete(_rgO.keys().next().value); return k; }
 // aire éloignée : aux deux bouts de l'aire principale, 2 rangées (la seconde côté piste), avions espacés de 75 m
 const _rgEnd={};
