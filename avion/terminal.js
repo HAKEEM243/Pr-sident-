@@ -1731,7 +1731,7 @@ function tmDraw(){
             const main=w.avatar==='🧍'?false:true, grpQ=(P.type==='team'||P.type==='club');
             tmInfo(`<div style="display:flex;gap:8px;align-items:center;background:linear-gradient(90deg,rgba(250,204,21,.13),transparent);border-left:3px solid ${T.col};border-radius:8px;padding:6px 8px">`+
               `<div style="font-size:30px">${w.avatar||'⭐'}</div><div><div style="font:800 13px system-ui;color:${T.col}">${T.ico} ${esc(T.lab).toUpperCase()} ${flag}</div>`+
-              `<b>${esc(w.first)} ${esc(w.last)}</b><br><span class="small">${esc(w.prole||w.job)}${main?' · '+esc(P.role||''):''}</span></div></div>`+
+              `<b>${esc(w.first)} ${esc(w.last)}</b><br><span class="small">${esc(main?(w.prole||P.role||w.job):(w.prole||w.job))}${main&&P.role&&P.role!==w.prole?' · '+esc(P.role):''}</span></div></div>`+
               `<div class="small" style="margin-top:5px;color:#fde68a;font-weight:700">🎖️ ${esc(grpQ?'Embarquement prioritaire · coupe-file':'Passage prioritaire · salon d’honneur')}</div>`+
               `<div class="small mut" style="margin-top:4px">${esc(P.note||w.story||'')}${w.pwhy?' · <b style="color:#93c5fd">'+esc(w.pwhy)+'</b>':''}</div>`+
               `<div class="small" style="margin-top:5px">✈️ <b>${esc(tmAirline(p.f).name)}</b> · vol <b>${esc(p.f.fn)}</b> · ${p.dep?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):'arrivé de '+esc(p.f.D.A.city)}<br>Siège <b>${esc(w.seat)}</b> · ${w.age} ans · ${esc((COUNTRIES[P.nat]&&COUNTRIES[P.nat][0])||'')}</div>`+
