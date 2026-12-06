@@ -352,7 +352,7 @@ function openLineHtml(){
     preview=`<div class="card gold-b"><div><b>${ol.stops.join(' ⇄ ')}</b> · ${num(legsFor(ol.stops).reduce((s,l)=>s+l.dist,0))} km</div>
       ${lineDemandRows({...fake,audit:false})}
       <div class="small">Compatible avec vos avions basés à ${hub} : ${S.fleet.filter(ac=>ac.hub===hub && !checkLegs(ac,legsFor(ol.stops))).map(ac=>ac.reg).join(', ')||'<span class="warnt">aucun pour l’instant</span>'}</div>
-      <div class="btns">${owned?'<span class="badge">Déjà exploitée</span>':`<button class="btn gold" data-act="buyLine">Acheter la ligne · ${fmtMoney(lineCost(ol.stops))}</button>`}<button class="btn sm" data-act="olPop">↩ Retirer ${AP(last).city}</button></div></div>`;
+      <div class="btns">${owned?'<span class="badge">Déjà exploitée</span>':`<button class="btn gold" data-act="buyLine">✅ Ouvrir cette ligne · ${fmtMoney(lineCost(ol.stops))}</button>`}<button class="btn sm" data-act="olPop">↩ Retirer ${AP(last).city}</button></div></div>`;
   }
   return `<div class="chips">Hub : ${S.hubs.map(h=>`<button class="chip ${h===hub?'on':''}" data-act="olHub" data-c="${h}">${flag(h)} ${AP(h).city}</button>`).join('')}</div>
   <div class="small">Itinéraire : <b>${ol.stops.map(c=>AP(c).city).join(' → ')}</b>${ol.stops.length>=2?' · <span class="mut">cliquez une autre ville pour ajouter une escale</span>':''}</div>
