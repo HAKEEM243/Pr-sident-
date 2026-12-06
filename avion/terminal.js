@@ -752,7 +752,13 @@ function tmBoard(){ const el=document.getElementById('tmBoard'); if(!el||!TM.F) 
 const TM_ZONES=[['🗺️ Vue générale',{x0:0,y0:-300,x1:1000,y1:1300}],['🛫 Pistes et postes',{x0:-40,y0:-300,x1:1040,y1:60}],['🎫 Enregistrement',{x0:0,y0:990,x1:640,y1:1300}],['🔍 Sûreté',{x0:0,y0:820,x1:640,y1:960}],['🛂 Police',{x0:300,y0:700,x1:640,y1:820}],
   ['🛍️ Boutiques',{x0:0,y0:420,x1:640,y1:700}],['🚪 Portes',{x0:0,y0:-200,x1:640,y1:400}],['🛬 Arrivées',{x0:660,y0:-200,x1:1000,y1:240}],['🛂 Immigration',{x0:660,y0:230,x1:1000,y1:430}],['🧳 Bagages',{x0:660,y0:420,x1:1000,y1:860}],['🛃 Douane',{x0:660,y0:850,x1:1000,y1:970}],['🤗 Hall des arrivées',{x0:660,y0:960,x1:1000,y1:1300}]];
 function tmZoneRect(i){ const z=TM_ZONES[i], L=TM.L; if(!L) return z[1]; const nm=z[0];
-  if(nm.includes('Vue générale')) return L.nd?{x0:-1000,y0:L.top,x1:1300,y1:1350}:{x0:L.rx0!=null?L.rx0:L.bx0,y0:L.top,x1:L.rx1!=null?L.rx1:L.bx1,y1:1350}; if(L.nd&&nm.includes('Enregistrement')) return {x0:NDJ_WX0-10,y0:990,x1:640,y1:1300}; if(nm.includes('Pistes')) return {x0:L.bx0,y0:L.top,x1:L.bx1,y1:60};
+  // Vue générale sur téléphone : cadrer les 3 400 unités du site rendrait tout minuscule et
+  // obligerait à zoomer. On cadre le hall central (guichets, sûreté, portes) : les gens sont lisibles d'emblée.
+  if(nm.includes('Vue générale')){
+    if(TM.cv&&TM.cv.clientWidth<620) return {x0:0,y0:TM_TWY+30,x1:660,y1:1290};
+    return L.nd?{x0:-1000,y0:L.top,x1:1300,y1:1350}:{x0:L.rx0!=null?L.rx0:L.bx0,y0:L.top,x1:L.rx1!=null?L.rx1:L.bx1,y1:1350};
+  }
+  if(L.nd&&nm.includes('Enregistrement')) return {x0:NDJ_WX0-10,y0:990,x1:640,y1:1300}; if(nm.includes('Pistes')) return {x0:L.bx0,y0:L.top,x1:L.bx1,y1:60};
   if(nm.includes('Portes')){ let a=1e9,b=-1e9,c=1e9,e=-1e9; for(const d of L.deps){ a=Math.min(a,d.lounge.x0,d.stand.x-110); b=Math.max(b,d.lounge.x1,d.stand.x+110); c=Math.min(c,d.lounge.y0,d.stand.y-110); e=Math.max(e,d.lounge.y1); } return a<b?{x0:a,y0:c,x1:b,y1:e}:z[1]; } return z[1]; }
 function tmFocus(R0){ const cv=TM.cv; if(!cv) return; const PT=96, PB=50; const xa=tmFx(R0.x0), xb=tmFx(R0.x1), ya=tmFy(R0.y0), yb=tmFy(R0.y1), R={x0:Math.min(xa,xb),x1:Math.max(xa,xb),y0:Math.min(ya,yb),y1:Math.max(ya,yb)}; const w=cv.clientWidth, h=cv.clientHeight, hu=Math.max(100,h-PT-PB), s=Math.min(w/(R.x1-R.x0),hu/(R.y1-R.y0))*0.97;
   TM.goal={s,x:(R.x0+R.x1)/2-w/(2*s),y:(R.y0+R.y1)/2-(PT+hu/2)/s}; }
@@ -838,7 +844,8 @@ function tmPSc(f){ if(!f) return 0.66; if(f._psc) return f._psc; const m=String(
   const v=/ATR|Dash|DHC|Q400|CRJ|E1[4-9]\d|ERJ|Fokker|F50|Saab|Beech|Cessna|Twin/i.test(m)||(N&&N<75)?0.5:/A3[345]\d|A380|B7[4678]\d|747|767|777|787|A33|A35|B77|B78|B74|IL-?96|MD-?11/i.test(m)||N>240?1:0.66; return (f._psc=v); }
 // avion vu de dessus : nez au point (x, y), queue vers l'arrière ; livrée de la compagnie (dérive, capots, bande)
 function tmRdc(fl){ if(fl._rdc!=null) return fl._rdc; let v=false; try{ if(!fl.riv){ const l=S.livery; v=l?l.style==='rdc':(typeof lvHomeCD==='function'&&lvHomeCD()); } else { const c=tmAirline(fl).code; v=typeof homeOf==='function'&&homeOf(c)==='CD'; } }catch(e){} return fl._rdc=v; }   /* avions congolais (les vôtres avec la livrée RDC, et les compagnies de la RDC) */
-function tmPlane(g,x,y,col,ang,sc,lit,fl){ sc=sc||0.66; if(fl&&tmRdc(fl)) col='#1d6fd1'; g.save(); g.translate(x,y); if(ang) g.rotate(ang); g.scale(sc,sc);
+// aucun avion ne doit être dessiné à l'intérieur du bâtiment : on le maintient sur le tarmac
+function tmPlane(g,x,y,col,ang,sc,lit,fl){ sc=sc||0.66; if(y>-42) y=-42; if(fl&&tmRdc(fl)) col='#1d6fd1'; g.save(); g.translate(x,y); if(ang) g.rotate(ang); g.scale(sc,sc);
   const wing=(s)=>{ g.moveTo(5*s,-38); g.lineTo(54*s,-66); g.lineTo(54*s,-71); g.lineTo(5*s,-60); }, stab=(s)=>{ g.moveTo(2.5*s,-88); g.lineTo(19*s,-100); g.lineTo(19*s,-104); g.lineTo(2*s,-99); };
   // ombre portée
   g.fillStyle='rgba(15,23,42,.28)'; g.save(); g.translate(5,6); g.beginPath(); g.ellipse(0,-50,7,52,0,0,6.283); wing(1); wing(-1); stab(1); stab(-1); g.fill(); g.restore();
