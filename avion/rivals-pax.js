@@ -90,7 +90,7 @@ function rgCarryIn(code,x){ let c=rgCarryKnown(code,x-1); if(c) return c;
   for(let z=y;z<x;z++) rivGateBlock(code,z,true,z===y&&!rgCarryKnown(code,z-1));
   return rgCarryKnown(code,x-1)||[]; }
 function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownGateMap(code).rem, rkey=oRem+'|'+[...res].sort((a,b)=>a-b).join(','), ck=code+'|'+x+'|'+(seed?1:0)+'|'+rkey; let M;
-  let redo=false; if(seed){ if(_rgS!==S){ _rgC.clear(); _rgS=S; } const e=_rgC.get(code+'|'+x); if(e&&(e.key===rkey||x<rgBlockX(code,S.time))) return e.M; redo=!!e; }   /* les jours passés ne changent plus */ else { M=_rgM.get(ck); if(M) return M; }   /* nouvelle partie : on repart de zéro */
+  let redo=false; if(seed){ if(_rgS!==S){ _rgC.clear(); _rgO.clear(); _rgS=S; } const e=_rgC.get(code+'|'+x); if(e&&(e.key===rkey||x<rgBlockX(code,S.time))) return e.M; redo=!!e; }   /* les jours passés ne changent plus */ else { M=_rgM.get(ck); if(M) return M; }   /* nouvelle partie : on repart de zéro */
   const off=(typeof ahStd==='function'?ahStd(code):0)*HOUR, b0=x*DAY+12*HOUR-off, b1=b0+DAY, V=[], n=rivGateN(code);
   for(const [R,r] of rivRoutesAt(code)){ const K=rivalSched(r); if(!K) continue; const rk=(r.c||R.code||'')+r.a+r.b, intl=AP(r.a)&&AP(r.b)&&AP(r.a).cc!==AP(r.b).cc;
     for(let i=0;i<K.nP;i++){ const c0=Math.floor((b0-K.anchors[i])/K.P)-2, c1=Math.floor((b1-K.anchors[i])/K.P)+2;
@@ -115,9 +115,18 @@ function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownG
     if(typeof S!=='undefined'&&S&&x===rgBlockX(code,S.time)){ S.rgCarry=S.rgCarry||{}; S.rgCarry[code]={x,out}; }   /* gardé dans la sauvegarde */
     return M; }
   _rgM.set(ck,M); if(_rgM.size>80) _rgM.delete(_rgM.keys().next().value); return M; }
-function rivGateK(code,r,i,t){ const rk=rgOwner(r)+r.a+r.b, off=(typeof ahStd==='function'?ahStd(code):0)*HOUR, x=Math.floor((t+off-12*HOUR)/DAY);
-  let late=null; for(const xx of [x,x-1,x-2]){ const L=rivGateBlock(code,xx,true).get(rk+'|'+i); if(L) for(const v of L){ if(t>=v.s-30*MIN&&t<=v.e+30*MIN) return v.k; if(t>v.e&&t<v.e+8*HOUR&&(!late||v.s>late.s)) late=v; } }
-  return late? late.k : null; }   /* départ très retardé : l'avion reste à son poste (pas de saut vers un autre poste déjà occupé) */
+function rivGateK(code,r,i,t){ const rk=rgOwner(r)+r.a+r.b, x=rgBlockX(code,t);
+  for(let xx=x;xx>=x-6;xx--){ const L=rivGateBlock(code,xx,true).get(rk+'|'+i); if(L) for(const v of L) if(t>=v.s-30*MIN&&t<=v.e+30*MIN) return v.k; }   /* escale prévue (jusqu'à 6 jours au sol) */
+  return rgOverflow(code,rk,i,t,x); }
+/* vol hors de son escale prévue (horaire décalé par les heures d'ouverture, très gros retard…) : une place de l'aire éloignée
+   vraiment libre pendant tout le temps où l'avion est montré — la même pour la carte, la 3D et l'aérogare */
+const _rgO=new Map();
+function rgOverflow(code,rk,i,t,x){ const key=code+'|'+rk+'|'+i+'|'+Math.round(t/MIN); if(_rgO.has(key)) return _rgO.get(key).k;
+  const n=rivGateN(code), oRem=ownGateMap(code).rem, w0=t-200*MIN, w1=t+200*MIN, busy=new Set();
+  for(let xx=x-2;xx<=x+1;xx++) for(const L of rivGateBlock(code,xx,true).values()) for(const v of L) if(v.k>=n&&v.s<w1&&v.e>w0) busy.add(v.k);
+  for(const o of _rgO.values()) if(o.code===code&&o.w0<w1&&o.w1>w0) busy.add(o.k);
+  let k=n+oRem; while(busy.has(k)&&k<n+oRem+RIV_REMOTE+40) k++;
+  _rgO.set(key,{k,code,w0,w1}); if(_rgO.size>600) _rgO.delete(_rgO.keys().next().value); return k; }
 // aire éloignée : aux deux bouts de l'aire principale, 2 rangées (la seconde côté piste), avions espacés de 75 m
 const _rgEnd={};
 function rivGateEnds(code,ap){ const k=code+'|'+rivGateN(code); if(_rgEnd[k]) return _rgEnd[k]; let lo=0, hi=0; const g=(typeof apGates==='function'&&apGates(code))||[]; for(const p of g){ const o=toRw(ap.rw,p).a-ap.a; lo=Math.min(lo,o); hi=Math.max(hi,o); } if(!g.length){ hi=Math.ceil(rivGateN(code)/2)*85; lo=-hi; } return _rgEnd[k]={lo,hi}; }   /* bout de la dernière porte de chaque côté (terminaux 2 à 4 compris) */
