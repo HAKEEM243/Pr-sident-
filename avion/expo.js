@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ✈️ Vol libre / vol d'exhibition
+   Hakvision Empire — ✈️ Vol libre / vol d'exhibition
    Un vol qui ne compte pas dans votre compagnie : n'importe quel départ,
    n'importe quelle arrivée, n'importe quelle compagnie (la vôtre, une
    autre du jeu ou un nom libre) et n'importe quel avion.

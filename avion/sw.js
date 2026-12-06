@@ -1,4 +1,4 @@
-/* Sky Empire — service worker : le jeu s'ouvre comme une application et fonctionne SANS RÉSEAU
+/* Hakvision Empire — service worker : le jeu s'ouvre comme une application et fonctionne SANS RÉSEAU
    • fichiers du jeu, carte (Leaflet) et image de la Terre : gardés sur le téléphone ;
    • 3D (Cesium) : téléchargée en arrière-plan une fois, puis gardée ;
    • images de carte et de relief déjà vues : gardées (les plus anciennes sont effacées au-delà de 6 000).

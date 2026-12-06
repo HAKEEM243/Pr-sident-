@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛃 Aérogare en direct : le parcours de vos passagers
+   Hakvision Empire — 🛃 Aérogare en direct : le parcours de vos passagers
    Pour chacun de vos vols, minute par minute :
    AU DÉPART
    1. 🎫 Enregistrement : comptoirs, enregistrement en ligne, bagages

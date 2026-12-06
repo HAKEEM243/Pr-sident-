@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🧬 éditeur : l'activité aérienne d'un pays
+   Hakvision Empire — 🧬 éditeur : l'activité aérienne d'un pays
    Un curseur par pays (0 à 150 %) : à 100 % tout est normal ; en
    dessous, moins de gens veulent y aller ; sous 35 %, les compagnies
    suspendent leurs vols (on ne voit plus leurs avions) ; à 0 %, plus

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — qui vole vraiment ici, en ce moment
+   Hakvision Empire — qui vole vraiment ici, en ce moment
    Classement vivant des compagnies d'un aéroport (dont la vôtre) :
    destinations, vols par jour, passagers par jour, part de marché,
    recettes estimées, situation (expansion, crise, guerre…).

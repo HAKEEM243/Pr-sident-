@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🧬 ÉDITEUR DIVIN (en direct)
+   Hakvision Empire — 🧬 ÉDITEUR DIVIN (en direct)
    Tout se modifie en temps réel, pendant que le jeu tourne :
    • votre compagnie (argent, image, nom, couleur, limite de flotte…) ;
    • TOUS les avions (sièges, autonomie, vitesse, prix — même 1 $ —,

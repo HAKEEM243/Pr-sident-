@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🧠 stratégie des compagnies (IA)
+   Hakvision Empire — 🧠 stratégie des compagnies (IA)
    1. Les compagnies de votre pays (FlyCAA, Congo Airways, CAA…) et
       Masambukidi Fly sont vraiment protégées :
       • elles ne disparaissent plus (l'État et les banques du pays les

@@ -287,7 +287,7 @@ function ngHtml(){
 }
 // Nom de compagnie proposé selon le hub : Air Kongo pour la RD Congo
 function ngBrand(){ const ng=UI.ng; if(ng.edited) return; const cd=AP(ng.hub).cc==='CD';
-  Object.assign(ng, cd? {name:'Air Kongo', code:'KO', color:'#0b6bcb', logo:'🐆'} : {name:'Sky Empire', code:'SE', color:'#d4a72c', logo:'✈️'}); }
+  Object.assign(ng, cd? {name:'Air Kongo', code:'KO', color:'#0b6bcb', logo:'🐆'} : {name:'Hakvision Empire', code:'SE', color:'#d4a72c', logo:'✈️'}); }
 function newGameModal(){
   if(!UI.ng){ UI.ng={hub:guessHub(), pack:'regional', diff:1, q:''}; ngBrand(); }
   $('#modal').hidden=false;
@@ -301,7 +301,7 @@ Object.assign(ACTIONS,{
   ngPack:d=>{ UI.ng.pack=d.k; refreshNg(); },
   ngDiff:d=>{ UI.ng.diff=+d.v; refreshNg(); },
   ngGo:()=>{ const ng=UI.ng;
-    newGame({name:ng.name||'Sky Empire', code:ng.code||'SE', hub:ng.hub, pack:ng.pack, diff:ng.diff, color:ng.color, logo:ng.logo});
+    newGame({name:ng.name||'Hakvision Empire', code:ng.code||'SE', hub:ng.hub, pack:ng.pack, diff:ng.diff, color:ng.color, logo:ng.logo});
     UI.modal=null; closeModal(); boot(); focusAirport(S.company.hub); },
 });
 Object.assign(INPUTS,{

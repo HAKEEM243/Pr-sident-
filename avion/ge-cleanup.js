@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🧹 fin d'un grand événement : on range tout
+   Hakvision Empire — 🧹 fin d'un grand événement : on range tout
    • Une ligne ouverte vers la ville d'un grand événement (annonce ou
      pendant l'événement) est une « ligne d'événement ».
    • Un avion acheté ou loué pendant l'événement et programmé sur ces

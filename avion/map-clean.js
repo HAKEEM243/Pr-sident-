@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ✨ carte 2D épurée (activée par défaut, bouton dans ⚙️ Options)
+   Hakvision Empire — ✨ carte 2D épurée (activée par défaut, bouton dans ⚙️ Options)
    • les noms de villes ne se chevauchent plus : quand deux noms se
      touchent, on garde le plus important (hub, puis plus gros trafic) ;
    • vos lignes sont des traits fins et discrets ;

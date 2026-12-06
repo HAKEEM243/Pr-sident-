@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — duel ligne par ligne
+   Hakvision Empire — duel ligne par ligne
    Chaque semaine, les compagnies présentes sur vos lignes observent
    votre prix, vos fréquences et votre part de marché, puis répondent :
    elles s'alignent sur vos baisses de prix, ajoutent des vols quand vous

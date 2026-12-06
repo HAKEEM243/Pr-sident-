@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🤝 adjoints
+   Hakvision Empire — 🤝 adjoints
    On engage un adjoint pour un hub : on lui dit le pays visé (ou le
    monde entier) et l'argent qu'il peut dépenser. Il étudie chaque
    destination (demande, concurrence, distance, pistes), choisit

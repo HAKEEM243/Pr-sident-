@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — Messagerie des PDG rivaux
+   Hakvision Empire — Messagerie des PDG rivaux
    Les autres compagnies vous écrivent : partage de codes,
    rachat de ligne, menaces de guerre des prix, alliances,
    avions d'occasion, piques et félicitations. Vos réponses

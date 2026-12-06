@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — Service client : cas passagers à gérer
+   Hakvision Empire — Service client : cas passagers à gérer
    Des situations réelles sur VOS vols en cours (surréservation,
    bagage perdu, urgence médicale, célébrité, passager ivre,
    réclamation…). Le passager concerné vient du manifeste du vol.

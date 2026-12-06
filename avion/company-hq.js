@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏢 Ma compagnie (le siège)
+   Hakvision Empire — 🏢 Ma compagnie (le siège)
    Tout ce qui concerne la compagnie est rangé au même endroit,
    en sous-onglets, chacun avec son explication :
    Résumé · Améliorer (service, VIP, aéroports) · Clients ·
@@ -237,7 +237,7 @@ function welcomeHtml(){ return `<p>Bienvenue, PDG de <b>${esc(S.company.name)}</
 
 function registerCompanyActions(){
   MODALS.manual=()=>showModal('📖 Guide du jeu', manualHtml(), true);
-  MODALS.welcome=()=>showModal('✈️ Bienvenue dans Sky Empire', welcomeHtml(), true);
+  MODALS.welcome=()=>showModal('✈️ Bienvenue dans Hakvision Empire', welcomeHtml(), true);
   Object.assign(ACTIONS,{
     coTab:d=>{ UI.coTab=d.k; renderPanel(); const b=$('#panelBody'); if(b) b.scrollTop=0; },
     coGo:d=>{ UI.coTab=d.k; if(UI.tab!=='company') setTab('company'); else { renderPanel(); const b=$('#panelBody'); if(b) b.scrollTop=0; } },

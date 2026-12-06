@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ⚡ événements en vol : vous décidez en direct
+   Hakvision Empire — ⚡ événements en vol : vous décidez en direct
    De temps en temps, un de vos avions en vol vous pose un problème :
    panne, orage, passager malade, ministre qui veut l'avion…
    Le jeu se met en pause, vous choisissez, et la décision a des

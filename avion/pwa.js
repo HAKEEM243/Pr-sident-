@@ -1,4 +1,4 @@
-/* ==================================================   Sky Empire — application mobile (PWA)
+/* ==================================================   Hakvision Empire — application mobile (PWA)
    Installation sur l'écran d'accueil, plein écran, hors ligne,
    transfert de la partie entre Safari et l'application.
    ========================================================= */
@@ -7,7 +7,7 @@ const isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 let _installEvt=null;
 window.addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); _installEvt=e; });
-window.addEventListener('appinstalled',()=>{ try{ localStorage.setItem('se-installed','1'); }catch(e){} toast('📲 Sky Empire est installé sur votre écran d’accueil !','ok'); });
+window.addEventListener('appinstalled',()=>{ try{ localStorage.setItem('se-installed','1'); }catch(e){} toast('📲 Hakvision Empire est installé sur votre écran d’accueil !','ok'); });
 if('serviceWorker' in navigator && location.protocol!=='file:'){
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').then(r=>{ window.SE_SW_OK=r.scope; try{ if(navigator.storage&&navigator.storage.persist) navigator.storage.persist(); }catch(e){} }).catch(e=>{ window.SE_SW_ERR=String(e&&e.message||e); }); });
 }
@@ -18,13 +18,13 @@ function installHtml(){
   const steps=ios? `<ol class="inst">
       <li>Dans <b>Safari</b> ou <b>Chrome</b>, touchez le bouton <b>Partager</b> <span class="ico">⬆️</span> (dans Chrome : en haut à droite, à côté de l’adresse).</li>
       <li>Faites défiler et touchez <b>« Sur l’écran d’accueil »</b> <span class="ico">➕</span>.</li>
-      <li>Touchez <b>Ajouter</b>. L’icône <b>Sky Empire</b> ✈️ apparaît sur votre écran d’accueil.</li>
+      <li>Touchez <b>Ajouter</b>. L’icône <b>Hakvision Empire</b> ✈️ apparaît sur votre écran d’accueil.</li>
       <li>Ouvrez le jeu <b>depuis cette icône</b> : il s’affiche en plein écran, comme une vraie application, sans la barre de Safari.</li></ol>
       <p class="small mut">Marche avec Safari, et avec Chrome sur iOS 16.4 ou plus récent. Pas depuis l’appli Google ni depuis un lien ouvert dans une autre appli.</p>`
-    : _installEvt? `<p>Touchez le bouton ci-dessous, puis <b>Installer</b>.</p><div class="btns"><button class="btn gold" data-act="pwaPrompt">📲 Installer Sky Empire</button></div>`
-    : `<ol class="inst"><li>Ouvrez le menu du navigateur <b>⋮</b> (en haut à droite).</li><li>Touchez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Ouvrez ensuite le jeu depuis l’icône <b>Sky Empire</b> ✈️.</li></ol>`;
-  return `${isStandalone()?`<div class="al ok">✅ Vous utilisez déjà l’application Sky Empire.</div>`:''}
-    <p>Installez Sky Empire comme une <b>application</b> : icône sur l’écran d’accueil, plein écran, démarrage rapide, et le jeu marche même avec une connexion faible.</p>
+    : _installEvt? `<p>Touchez le bouton ci-dessous, puis <b>Installer</b>.</p><div class="btns"><button class="btn gold" data-act="pwaPrompt">📲 Installer Hakvision Empire</button></div>`
+    : `<ol class="inst"><li>Ouvrez le menu du navigateur <b>⋮</b> (en haut à droite).</li><li>Touchez <b>« Installer l’application »</b> ou <b>« Ajouter à l’écran d’accueil »</b>.</li><li>Ouvrez ensuite le jeu depuis l’icône <b>Hakvision Empire</b> ✈️.</li></ol>`;
+  return `${isStandalone()?`<div class="al ok">✅ Vous utilisez déjà l’application Hakvision Empire.</div>`:''}
+    <p>Installez Hakvision Empire comme une <b>application</b> : icône sur l’écran d’accueil, plein écran, démarrage rapide, et le jeu marche même avec une connexion faible.</p>
     ${isStandalone()?'':steps}
     <h3>🔁 Garder ma partie</h3>
     <p class="small">${ios?'Sur iPhone, l’application installée, Safari et Chrome ont chacun leur propre mémoire.':'L’application et le navigateur peuvent avoir chacun leur mémoire.'} Pour retrouver votre compagnie dans l’application :</p>
@@ -48,7 +48,7 @@ function registerPwaActions(){
 }
 function pwaLoad(txt){
   if(typeof applySave==='function') return applySave(txt,'Charger');
-  try{ const o=JSON.parse(txt); if(!o||!o.company||!o.fleet||!o.time) throw new Error('ce n’est pas une partie Sky Empire');
+  try{ const o=JSON.parse(txt); if(!o||!o.company||!o.fleet||!o.time) throw new Error('ce n’est pas une partie Hakvision Empire');
     if(!confirm(`Charger la partie « ${o.company.name} » ? La partie actuelle de cet appareil sera remplacée.`)) return;
     localStorage.setItem(SAVE_KEY,txt); location.reload(); }
   catch(e){ toast('⛔ Partie illisible : '+e.message,'bad'); }
@@ -59,13 +59,13 @@ function maybeInstallHint(){
   let n=0; try{ n=+(localStorage.getItem('se-inst-hint')||0); }catch(e){}
   if(n>=2) return; try{ localStorage.setItem('se-inst-hint',String(n+1)); }catch(e){}
   setTimeout(()=>{ const b=document.createElement('div'); b.id='instBar';
-    b.innerHTML=`<span>📲 Installez <b>Sky Empire</b> sur votre écran d’accueil : plein écran, comme une vraie appli.</span><button class="btn sm gold" data-act="install">Comment ?</button><button class="x" aria-label="Fermer">×</button>`;
+    b.innerHTML=`<span>📲 Installez <b>Hakvision Empire</b> sur votre écran d’accueil : plein écran, comme une vraie appli.</span><button class="btn sm gold" data-act="install">Comment ?</button><button class="x" aria-label="Fermer">×</button>`;
     b.querySelector('.x').onclick=()=>b.remove(); b.querySelector('[data-act]').addEventListener('click',()=>setTimeout(()=>b.remove(),50));
     document.body.appendChild(b); setTimeout(()=>b.remove(),12000); },9000);
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261342';
+const GAME_VER='20261343';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,7 +80,9 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
-  ['🎬 Scénario d’ouverture et avions aux couleurs de la RDC','Avant le jeu, un petit film d’environ 17 secondes : Kinshasa à l’aube, l’avion aux couleurs de la RDC qui décolle de N’Djili, le vol au-dessus des nuages, puis les lignes qui partent de Kinshasa vers le monde, jusqu’au titre Sky Empire. Vous pouvez le passer à tout moment ou ne plus le montrer. Les avions congolais ont maintenant leur livrée : fuselage blanc, nez bleu ciel, bande jaune et rouge, étoile jaune sur la dérive. C’est la livrée par défaut des compagnies basées en RDC, visible en 3D et dans l’aérogare. Elle est aussi proposée dans l’atelier de livrée (modèle « RDC 🇨🇩 »).'],
+  ['✨ Le jeu s’appelle maintenant Hakvision Empire','Nouveau nom : Hakvision Empire, partout dans le jeu, sur l’icône de l’application et dans l’intro. Si votre compagnie portait encore le nom par défaut « Sky Empire », elle s’appelle maintenant Hakvision Empire ; les noms que vous avez choisis ne changent pas. L’intro est devenue universelle : l’aube sur la ville, l’avion de la compagnie aux couleurs Hakvision (bleu nuit et or) qui décolle, puis les lignes qui partent de votre hub vers le monde, et « Le ciel vous attend ».'],
+  ['🎬 L’intro se joue quand vous ouvrez le jeu','Sur iPhone, le jeu reste ouvert en arrière-plan : en le rouvrant, il reprenait directement la partie et l’intro ne se jouait pas. Maintenant, elle se joue aussi quand vous revenez dans le jeu après au moins 20 minutes d’absence, mais pas à chaque mise à jour automatique. Pour la revoir quand vous voulez : Plus → 🎬 Revoir l’intro.'],
+  ['🎬 Scénario d’ouverture et avions aux couleurs de la RDC','Avant le jeu, un petit film d’environ 17 secondes : Kinshasa à l’aube, l’avion aux couleurs de la RDC qui décolle de N’Djili, le vol au-dessus des nuages, puis les lignes qui partent de Kinshasa vers le monde, jusqu’au titre Hakvision Empire. Vous pouvez le passer à tout moment ou ne plus le montrer. Les avions congolais ont maintenant leur livrée : fuselage blanc, nez bleu ciel, bande jaune et rouge, étoile jaune sur la dérive. C’est la livrée par défaut des compagnies basées en RDC, visible en 3D et dans l’aérogare. Elle est aussi proposée dans l’atelier de livrée (modèle « RDC 🇨🇩 »).'],
   ['🛠️ Plus d’avions à travers l’aérogare, plein écran sur ordinateur','Corrigé : depuis la dernière mise à jour des pistes, certains avions au départ repartaient en arrière à travers le bâtiment de l’aérogare. C’était un calcul de temps négatif dans la raquette d’attente, c’est réparé partout. Sur ordinateur, l’aérogare passe en plein écran (bouton ⛶ ou touche F) et se cadre pour remplir l’écran (bouton 🏢 ou touche B). La touche G et le bouton 👥 vous emmènent voir les gens de près.'],
   ['🖥️ Aérogare sur ordinateur','Sur ordinateur, l’aérogare est plus nette (bouton HD, à désactiver si le jeu rame). Double-cliquez sur le plan pour zoomer sur les gens, ou Maj + double-clic pour dézoomer. Touches : G pour zoomer là où est la souris, + et − pour le zoom, 0 pour la vue générale. Le bouton 👥 montre les gens de près, et le bandeau d’annonces est plus discret. Rien ne change sur téléphone.'],
   ['🖥️ Version ordinateur améliorée','Sur ordinateur (souris et grand écran), le panneau latéral est réglable : glissez son bord pour l’élargir, ou repliez-le avec la flèche ou la touche P. La carte se recentre sur la zone visible. L’ambiance jour/nuit suit l’heure du jeu (bouton 🌅 Ambiance). Le mode immersif plein écran s’ouvre avec la touche F ou le bouton 🎬 Immersion. La finition est plus nette. Rien ne change sur téléphone.'],
@@ -106,7 +108,7 @@ const WHATS_NEW=[
   ['🛣️ Le boulevard Lumumba comme à Kinshasa','La route devant l’aérogare de Kinshasa (et des aéroports congolais) ressemble à Kinshasa : surtout des taxis jaunes et des taxis-bus bleu et jaune, un trottoir en terre rouge plein d’étals sous parasols (unités et recharges, eau pure, pain, arachides, pagnes, chikwangue, brochettes, change, fruits, beignets, habits, chaussures), des vendeurs ambulants avec leur bassine sur la tête, des pousse-pousse chargés, des palmiers et le panneau « Bienvenue à Kinshasa ». Dans les embouteillages, les vendeurs se faufilent entre les voitures.'],
   ['🚗 Embouteillages, palpation avant le bus, paroles variées','À N’Djili, un agent de sécurité palpe chaque passager à la sortie de la salle d’embarquement, avant le bus de piste. Certains jours, Kinshasa est bloquée par des embouteillages monstres (un bandeau l’annonce) : beaucoup plus de passagers arrivent en retard et ratent leur vol. Une route passe maintenant devant l’aérogare, avec les voitures, taxis, bus et motos qui arrivent : fluide la nuit, bouchée aux heures de pointe et les jours d’embouteillages. Les passagers disent des choses beaucoup plus variées (en français et parfois en lingala), et leurs paroles changent au fil du temps.'],
   ['⏱️ Trois vitesses dans l’aérogare','Le bouton de vitesse de l’aérogare propose maintenant trois vitesses seulement : ×1 (temps réel), ×5 et ×60. Touchez-le pour passer de l’une à l’autre.'],
-  ['🔄 Mises à jour automatiques','Sur iPhone, le jeu reste souvent ouvert en arrière-plan et ne recevait pas les nouvelles versions : il les cherche maintenant aussi quand vous revenez dedans, et toutes les 10 minutes. La version installée s’affiche sous l’horloge de l’aérogare (par exemple v20261342). Rappel : l’aérogare a deux petites pistes, une pour les décollages et une pour les atterrissages, et aucun avion n’y est garé.'],
+  ['🔄 Mises à jour automatiques','Sur iPhone, le jeu reste souvent ouvert en arrière-plan et ne recevait pas les nouvelles versions : il les cherche maintenant aussi quand vous revenez dedans, et toutes les 10 minutes. La version installée s’affiche sous l’horloge de l’aérogare (par exemple v20261343). Rappel : l’aérogare a deux petites pistes, une pour les décollages et une pour les atterrissages, et aucun avion n’y est garé.'],
   ['🇨🇩 L’avion présidentiel, et Merveil Hakeem Dianzenza vers Paris le 11 octobre','Kinshasa a maintenant l’avion présidentiel : un Boeing 737 blanc « République démocratique du Congo », avec la bande bleu-jaune-rouge du drapeau. Il a son poste réservé devant le pavillon présidentiel (le même dans l’aérogare et en 3D). Pendant un mouvement présidentiel, il décolle (départ du président) ou atterrit (retour), pendant que les pistes sont fermées aux autres avions. ⭐ Merveil Hakeem Dianzenza prend le premier vol Air France Kinshasa → Paris du dimanche 11 octobre 2026 au matin. Il est dans l’aérogare avant le départ : cherchez l’étoile dorée. Correction : les passagers du salon business ne pensent plus « Direction la maison » (le mot « business » contenait « bus »).'],
   ['🛬 Deux pistes plus courtes, plus d’avions garés sur la piste','L’aérogare a maintenant deux pistes plus courtes : la piste des décollages (la plus proche, à gauche) et la piste des atterrissages (au-dessus, à droite). Les avions qui partent attendent dans la raquette au bout de la voie, s’alignent et décollent avant le bout de la piste ; ceux qui arrivent se posent, freinent et prennent la bretelle à droite jusqu’à leur poste. Correction : les avions de l’aire éloignée étaient dessinés sur la piste, ils sont de nouveau à leur place. Les places d’attente en épi sont plus espacées. Grand hub chargé : plus de lignes de sûreté et de guichets de police ouverts quand il y a beaucoup de monde.'],
   ['🛫 Décollages et atterrissages dans l’aérogare','L’aérogare montre maintenant la piste. Au départ, l’avion roule jusqu’au bout de la voie, s’aligne, accélère et décolle : il grossit en prenant de l’altitude et son ombre reste au sol. À l’arrivée, on le voit en finale, puis il se pose, freine, prend la bretelle et roule jusqu’à son poste. Tout se passe aux mêmes heures qu’en 3D. Plus d’avions les uns sur les autres à Kinshasa : chacun de vos avions a son propre poste, et les autres compagnies ne le prennent jamais. Sur l’aire éloignée, la seconde rangée est de l’autre côté de la voie de circulation, nez vers la piste.'],

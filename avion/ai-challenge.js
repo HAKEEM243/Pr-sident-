@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — des rivales qui veulent vous détrôner
+   Hakvision Empire — des rivales qui veulent vous détrôner
    Quand vous êtes en tête, les plus grosses compagnies du monde
    entrent en « mode offensif » : levées de fonds, commandes record,
    nouvelles lignes jusque sur votre hub, guerres des prix, rachats

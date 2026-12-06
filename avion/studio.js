@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎨 atelier de livrée et 📸 mode photo
+   Hakvision Empire — 🎨 atelier de livrée et 📸 mode photo
    ========================================================= */
 'use strict';
 function toHex(c){ if(!c) return '#1e5ba8'; if(c[0]==='#') return c.length===4?'#'+[...c.slice(1)].map(x=>x+x).join(''):c.slice(0,7);
@@ -66,7 +66,7 @@ async function photoShot(){
   const f=document.createElement('div'); f.className='bolt'; f.style.background='rgba(255,255,255,.8)'; $('#main').appendChild(f); setTimeout(()=>f.remove(),350);
   const name=`sky-empire-${Date.now()}.jpg`;
   try{ const blob=await (await fetch(url)).blob(), file=new File([blob],name,{type:'image/jpeg'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Sky Empire'}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'Hakvision Empire'}); return; } }catch(e){ if(e&&e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove(); toast('📷 Photo enregistrée','ok');
 }
 function registerStudioActions(){

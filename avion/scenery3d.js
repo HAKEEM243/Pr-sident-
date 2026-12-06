@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — décor 3D plus vivant, sans alourdir le jeu
+   Hakvision Empire — décor 3D plus vivant, sans alourdir le jeu
    1. Villes : les bâtiments OpenStreetMap sans hauteur connue
       prennent une hauteur plausible (tours au centre des grandes
       villes, maisons en périphérie) ; la nuit, fenêtres allumées.

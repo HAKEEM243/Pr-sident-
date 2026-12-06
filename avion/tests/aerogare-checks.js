@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* =========================================================
-   Sky Empire — contrôles automatiques avant chaque mise en ligne
+   Hakvision Empire — contrôles automatiques avant chaque mise en ligne
    Lancer :  node avion/tests/aerogare-checks.js
    (Playwright + Chromium nécessaires ; le serveur local est démarré tout seul)
    Chaque contrôle doit afficher ✅ ; un seul ❌ = on ne met pas en ligne.
@@ -286,9 +286,11 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForTimeout(2500);
       const a=await p3.evaluate(()=>{ const ov=document.getElementById('seIntro'), cv=ov&&ov.querySelector('canvas'); let px=0; if(cv){ const d=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>2,1,1).data; px=d[0]+d[1]+d[2]; } return {ov:!!ov,cache:document.documentElement.classList.contains('se-intro'),px}; });
       await p3.click('#seIntro .sk',{force:true}); await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
+      await p3.reload(); await p3.waitForTimeout(1500); const rec=await p3.evaluate(()=>!!document.getElementById('seIntro'));   /* rechargement juste après (mise à jour) : pas de nouveau film */
+      const rv=await p3.evaluate(()=>{ const btn=typeof ACTIONS!=='undefined'&&typeof ACTIONS.introPlay==='function'; ACTIONS.introPlay(); const on=!!document.getElementById('seIntro'); window.seIntroFinish(); return {btn,on}; }); await p3.waitForTimeout(900);
       await p3.evaluate(()=>localStorage.setItem('se-intro-off','1')); await p3.reload(); await p3.waitForTimeout(1500); const c2=await p3.evaluate(()=>!!document.getElementById('seIntro')); await c3.close();
-      return {affiche:a.ov&&a.cache,dessin:a.px>0,passer:!b2.ov&&b2.vis==='visible',desactivable:!c2,errs:e3.slice(0,3)}; })();
-    ok(it.affiche&&it.dessin&&it.passer&&it.desactivable&&!it.errs.length,'Scénario d’ouverture : s’affiche au lancement, « Passer » ouvre le jeu, « Ne plus montrer » le désactive',JSON.stringify(it));
+      return {affiche:a.ov&&a.cache,dessin:a.px>0,passer:!b2.ov&&b2.vis==='visible',pasEnBoucle:!rec,revoir:rv.btn&&rv.on,desactivable:!c2,errs:e3.slice(0,3)}; })();
+    ok(it.affiche&&it.dessin&&it.passer&&it.pasEnBoucle&&it.revoir&&it.desactivable&&!it.errs.length,'Scénario d’ouverture : au lancement et au retour dans le jeu, pas en boucle, « Revoir l’intro », « Passer », « Ne plus montrer »',JSON.stringify(it));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare

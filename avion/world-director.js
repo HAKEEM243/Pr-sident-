@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — le directeur du monde
+   Hakvision Empire — le directeur du monde
    Une IA qui fait vivre la planète semaine après semaine :
    - chaque pays a sa population, sa richesse et son économie (essor,
      récession) qui évoluent : la demande de voyages monte ou baisse ;

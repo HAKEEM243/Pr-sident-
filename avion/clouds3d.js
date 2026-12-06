@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ☁️ nuages en 3D (légers, aussi sur téléphone)
+   Hakvision Empire — ☁️ nuages en 3D (légers, aussi sur téléphone)
    • Autour de l'avion suivi : cumulus (1 200–3 000 m), parfois une
      couche plus haute (5 500–8 000 m) ; sous un orage, gros nuages sombres.
    • Pas toujours : la couverture change selon la région et le jour

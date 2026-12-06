@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — le monde réel en direct
+   Hakvision Empire — le monde réel en direct
    • ✈️ Trafic réel : les vrais avions en vol en ce moment autour de la
      caméra 3D (transpondeurs ADS-B publics), mis à jour toutes les 15 s.
    • 🌧️ Radar de pluie réel (RainViewer) sur la carte 2D et le globe 3D.

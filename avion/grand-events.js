@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏟️ GRANDS ÉVÉNEMENTS MONDIAUX, trophées et prestige
+   Hakvision Empire — 🏟️ GRANDS ÉVÉNEMENTS MONDIAUX, trophées et prestige
    Tous les 10 à 15 jours de jeu, une ville accueille un grand événement
    (CAN, Coupe du monde, JO, Hajj, carnaval, méga-concert…). Annoncé
    3 jours avant, il dure 6 jours : la demande vers cette ville explose

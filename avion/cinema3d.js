@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎞️ rendu « cinéma » de la vue 3D
+   Hakvision Empire — 🎞️ rendu « cinéma » de la vue 3D
    • Étalonnage façon film / console : courbe de contraste douce, couleurs
      plus riches, ombres légèrement bleutées et lumières chaudes, coins
      assombris (vignettage), un soupçon de grain. Un seul passage d'image :

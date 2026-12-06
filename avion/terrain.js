@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ⛰️ relief réel du monde (sans clé)
+   Hakvision Empire — ⛰️ relief réel du monde (sans clé)
    Tuiles d'altitude « Terrarium » (SRTM / GMTED, AWS Open Data,
    accessibles librement) décodées dans le navigateur et données
    à Cesium : montagnes, volcans, vallées, falaises.

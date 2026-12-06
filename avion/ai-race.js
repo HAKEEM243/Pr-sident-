@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏁 guerre des marchés
+   Hakvision Empire — 🏁 guerre des marchés
    La bataille ne se fait pas par nationalité mais par MARCHÉ (un
    aéroport et ses lignes). N'importe quelle compagnie peut venir se
    battre n'importe où : Qatar Airways peut s'installer à Kinshasa,

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — progression façon jeux mobiles
+   Hakvision Empire — progression façon jeux mobiles
    • 🎁 Récompense de connexion (calendrier de 7 jours, série)
    • 🎯 3 défis du jour (passagers, vols, recettes, charter…)
    • 🛫 Vols charters à saisir (équipes de foot, pèlerins,

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ✈️ trafic des autres compagnies autour de vous en 3D
+   Hakvision Empire — ✈️ trafic des autres compagnies autour de vous en 3D
    Quand on suit un avion en 3D, d'autres avions volent à proximité, aux
    couleurs des compagnies qui desservent la région :
    • en croisière : des avions qui croisent ou longent votre route, à

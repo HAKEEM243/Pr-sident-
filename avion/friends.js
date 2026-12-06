@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 👥 entre amis (multijoueur sans serveur)
+   Hakvision Empire — 👥 entre amis (multijoueur sans serveur)
    - Votre carte de score se partage (WhatsApp, SMS…) sous forme d'un code.
    - Collez le code d'un ami : il entre dans votre classement entre amis.
    - Défi de la semaine : le même pour tout le monde (semaine réelle du
@@ -27,7 +27,7 @@ function frEncode(o){ const j=JSON.stringify(o), b=btoa(unescape(encodeURICompon
 function frDecode(code){ const m=String(code||'').trim().match(/SKY1-([A-Za-z0-9+/=]+)-([a-z0-9]+)/); if(!m) return null; if(frSum(m[1])!==m[2]) return {bad:true};
   try{ return JSON.parse(decodeURIComponent(escape(atob(m[1])))); }catch(e){ return null; } }
 function frShareText(){ const o=frMine(), C=frChal(o.w);
-  return `✈️ Sky Empire — ${o.n} (${o.c})\n🏆 ${o.r?o.r+'ᵉ compagnie mondiale':'—'} · valeur ${fmtMoney(o.v)}\n✈️ ${o.f} avions · ${o.l} lignes · ${num(o.p)} passagers\n🎯 Défi de la semaine (${C.t}) : ${C.money?fmtMoney(o.ws):num(o.ws)+' '+C.u}\nMon code (colle-le dans Sky Empire → Compagnie → 👥 Amis) :\n${frEncode(o)}`; }
+  return `✈️ Hakvision Empire — ${o.n} (${o.c})\n🏆 ${o.r?o.r+'ᵉ compagnie mondiale':'—'} · valeur ${fmtMoney(o.v)}\n✈️ ${o.f} avions · ${o.l} lignes · ${num(o.p)} passagers\n🎯 Défi de la semaine (${C.t}) : ${C.money?fmtMoney(o.ws):num(o.ws)+' '+C.u}\nMon code (colle-le dans Hakvision Empire → Compagnie → 👥 Amis) :\n${frEncode(o)}`; }
 function frHtml(){
   const F=frState(), me=frMine(), C=frChal(F.week);
   const all=[{...me,me:true},...F.friends.filter(x=>x.c!==me.c||x.n!==me.n)];
@@ -43,7 +43,7 @@ function frHtml(){
 }
 function registerFriendActions(){
   Object.assign(ACTIONS,{
-    frShare:()=>{ const txt=frShareText(); if(navigator.share) navigator.share({title:'Sky Empire',text:txt}).catch(()=>{}); else ACTIONS.frCopy(); },
+    frShare:()=>{ const txt=frShareText(); if(navigator.share) navigator.share({title:'Hakvision Empire',text:txt}).catch(()=>{}); else ACTIONS.frCopy(); },
     frCopy:()=>{ const txt=frShareText(); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('📋 Carte de score copiée : collez-la dans WhatsApp ou un SMS','ok'),()=>{ showModal('📋 Votre carte de score',`<textarea style="width:100%;height:180px">${esc(txt)}</textarea>`); }); },
     frAdd:()=>{ const v=(document.getElementById('frIn')||{}).value, o=frDecode(v); if(!o) return err('Code introuvable : collez le message complet de votre ami (il contient SKY1-…).'); if(o.bad) return err('Ce code a été modifié : il n’est pas valable.');
       const F=frState(); F.friends=F.friends.filter(x=>!(x.c===o.c&&x.n===o.n)); F.friends.push(o); toast(`👥 ${esc(o.n)} ajouté à votre classement`,'ok'); renderPanel(); },

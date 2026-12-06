@@ -76,7 +76,7 @@ function newGame(opts){
   const start = Date.UTC(2026,0,5,5,0);
   S = {
     time:start, startTime:start, speed:'standard', paused:false, lastReal:Date.now(),
-    company:{ name:opts.name||'Sky Empire', code:(opts.code||'SE').toUpperCase().slice(0,3), color:opts.color||'#d4a72c', logo:opts.logo||'🐆', hub:opts.hub||'FIH' },
+    company:{ name:opts.name||'Hakvision Empire', code:(opts.code||'SE').toUpperCase().slice(0,3), color:opts.color||'#d4a72c', logo:opts.logo||'🐆', hub:opts.hub||'FIH' },
     cash:opts.capital||80e6, reputation:50, service:3, paxPolicy:'standard',
     ancillary:{seat:true, bags:true, wifi:false, meals:false},
     oil:82, oilBase:82, fleet:[], customModels:[], pilots:[], candidates:[], cabinCrew:8, routes:[],

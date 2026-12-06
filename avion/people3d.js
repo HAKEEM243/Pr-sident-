@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 👷 personnel au sol autour de votre avion (3D)
+   Hakvision Empire — 👷 personnel au sol autour de votre avion (3D)
    À la porte d'embarquement :
    • mécanicien au nez de l'avion, casque radio sur les oreilles ;
    • deux bagagistes en gilet fluo qui font la navette entre le chariot

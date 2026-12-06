@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎯 Campagne : de petite compagnie à géant de l'Afrique
+   Hakvision Empire — 🎯 Campagne : de petite compagnie à géant de l'Afrique
    Une suite de missions qui fait découvrir chaque partie du jeu
    (lignes, provinces, clients, VIP, équipages, gouvernement,
    filiales de transport, classement). Chaque mission réussie

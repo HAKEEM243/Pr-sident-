@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 📴 jouer sans réseau
+   Hakvision Empire — 📴 jouer sans réseau
    • Carte 2D et vue 3D : une image de la Terre (Natural Earth, domaine
      public) est fournie avec le jeu et posée sous les images satellite.
      Sans réseau, on voit toujours les continents, les mers, le relief ;

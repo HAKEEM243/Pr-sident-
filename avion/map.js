@@ -502,7 +502,7 @@ function rivDelays(r,i,dir,cyc){ const K=rivalSched(r); if(!K) return {dep:0,hIn
   const cap=40*MIN; dep=Math.min(dep,Math.max(cap,depMin)); hIn=Math.max(0,Math.min(hIn,cap-dep)); ga=Math.min(ga,Math.max(0,cap-dep-hIn));
   // mouvement présidentiel : aucune utilisation de la piste pendant la fermeture (décollage retardé, ou attente en l'air avant l'atterrissage)
   if(typeof ahVipHit==='function'&&(from==='FIH'||from==='FBM'||to==='FIH'||to==='FBM')){ const pr=ab?K.pA:K.pB, s2=pr.segs.find(x=>x.ph===2), s7=pr.segs.find(x=>x.ph===7), s8=pr.segs.find(x=>x.ph===8);
-    if(s2&&s7&&s8){ const tk=t0+s2.t0, rl=s2.t1-s2.t0, e1=ahVipHit(from,tk+dep,tk+dep+rl);
+    if(s2&&s7&&s8){ const tk=t0+s2.t0, rl=Math.max(MIN,s2.t1-s2.t0), e1=ahVipHit(from,tk+dep,tk+dep+rl);   /* au moins une minute de marge sur la course au décollage */
       if(e1){ vip=1; const after=e1+MIN-tk, w=ahVip(from,tk+dep), bef=w?w.s-MIN-rl-tk:-1; dep=after<=54*MIN||bef<depMin?after:bef; }
       const l0=t0+s7.t0, ll=s8.t0-s7.t0, e2=ahVipHit(to,l0+dep+hIn+ga,l0+dep+hIn+ga+ll);
       if(e2){ vip=1; const D=e2+MIN-l0; if(D<=54*MIN) hIn=D-dep-ga; else { const w=ahVip(to,l0+dep+hIn+ga), D2=w?w.s-MIN-ll-l0:-1; if(D2>=depMin){ ga=0; dep=Math.min(dep,D2); hIn=D2-dep; } else hIn=D-dep-ga; } } } }

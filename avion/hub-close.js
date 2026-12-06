@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🗑️ fermer un hub
+   Hakvision Empire — 🗑️ fermer un hub
    On peut se séparer d'un hub acheté : toutes les lignes qui en partent
    sont fermées, et ses avions sont soit vendus (ou rendus au loueur),
    soit déplacés vers un autre hub (ils y volent à vide). Un avion en

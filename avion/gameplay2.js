@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — le monde réagit : gouvernements et accidents
+   Hakvision Empire — le monde réagit : gouvernements et accidents
    • Chaque pays a un président (style, ambitions) qui commande des avions,
      subventionne sa compagnie nationale, change les taxes d'aéroport, signe des
      accords de ciel ouvert, ferme son espace aérien… et propose des contrats.

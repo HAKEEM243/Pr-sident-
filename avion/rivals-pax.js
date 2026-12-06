@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ✈️ les vols des AUTRES compagnies, passager par passager
+   Hakvision Empire — ✈️ les vols des AUTRES compagnies, passager par passager
    Un seul calcul pour chaque vol d'une autre compagnie (horaires du jeu) :
    numéro de vol, immatriculation, nombre de passagers et manifeste complet
    (mêmes fiches que vos vols). Le même vol est identique partout :

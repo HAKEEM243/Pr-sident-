@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎬 reconstitution d'accident au ralenti
+   Hakvision Empire — 🎬 reconstitution d'accident au ralenti
    Touchez un accident (💥 🔥 ⚠️ sur la carte, onglet Accidents des
    actualités, ou fenêtre d'accident) : une vidéo reconstitue ce qui
    s'est passé, vue de côté, avec ralenti automatique aux instants

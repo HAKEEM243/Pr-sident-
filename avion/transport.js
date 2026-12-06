@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🚚🚢 filiales de transport (camions, bateaux)
+   Hakvision Empire — 🚚🚢 filiales de transport (camions, bateaux)
    Votre compagnie peut créer des filiales :
    - 🚚 Camions : du fret par la route vers toutes les villes de la RDC
      (routes goudronnées rapides, pistes lentes, pire à la saison des pluies).

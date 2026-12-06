@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🧬 éditeur divin, 2e partie
+   Hakvision Empire — 🧬 éditeur divin, 2e partie
    • recherche par nom (pays, villes, aéroports) au lieu des codes ;
    • bouton « 🧬 Modifier » sur chaque fiche d'aéroport et de compagnie ;
    • 🎬 scénarios en un geste (boom africain, crise pétrolière, IA

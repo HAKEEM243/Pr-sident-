@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — modes de vision de la vue 3D (FLIR, vision nocturne,
+   Hakvision Empire — modes de vision de la vue 3D (FLIR, vision nocturne,
    écran CRT, noir), détection tactique des avions et liste « Contacts ».
 
    Les effets d'image sont adaptés (allégés pour téléphone) des shaders

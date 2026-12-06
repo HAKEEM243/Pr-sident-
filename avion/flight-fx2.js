@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎙️ annonces du cockpit, roues, traînées, gerbes d'eau
+   Hakvision Empire — 🎙️ annonces du cockpit, roues, traînées, gerbes d'eau
    • Voix du cockpit (comme dans un vrai avion) : « One hundred knots »,
      « V1 », « Rotate », « Positive rate » au décollage ; à l'atterrissage
      « Minimums », le compte de la sonde « 50, 40, 30, 20, 10 », « Retard »,

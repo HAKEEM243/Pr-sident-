@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎛️ finition « pro » de la vue 3D et de l'écran
+   Hakvision Empire — 🎛️ finition « pro » de la vue 3D et de l'écran
    1. Tableau de bord 3D rangé : au lieu de 38 boutons en vrac, une barre
       de 7 boutons (Carte, Vue, Temps, Météo, Options, Film, Avion suivant) ;
       chaque bouton ouvre son panneau. Toucher la 3D referme le panneau.
