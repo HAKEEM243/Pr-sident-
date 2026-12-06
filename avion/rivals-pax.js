@@ -109,7 +109,7 @@ function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownG
     if(k==null){ let best=n+oRem, bo=1e18; for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++){ const o=(occ.get(c)||[]).reduce((t,[a,b])=>t+Math.max(0,Math.min(b,v.e)-Math.max(a,v.s)),0); if(o<bo){ bo=o; best=c; } } k=best; }
     put(v,k); for(const w of win(v)) (wocc.get(k)||wocc.set(k,[]).get(k)).push(w); }
   if(seed){ const out=[]; for(const [k,L] of occ) for(const [s0,e0] of L) if(e0>b1) out.push([k,s0,e0]); _rgC.set(code+'|'+x,{key:rkey,M,out});
-    for(const kk of [..._rgC.keys()]){ const xx=+kk.split('|')[1]; if(kk.startsWith(code+'|')&&xx<x-12) _rgC.delete(kk); }
+    for(const kk of [..._rgC.keys()]){ const xx=+kk.split('|')[1]; if(kk.startsWith(code+'|')&&(xx<x-12||xx>x)) _rgC.delete(kk); }   /* jour recalculé (ex. : nouvel avion à vous) : les jours suivants repartent de lui */
     if(typeof S!=='undefined'&&S&&x===rgBlockX(code,S.time)){ S.rgCarry=S.rgCarry||{}; S.rgCarry[code]={x,out}; }   /* gardé dans la sauvegarde */
     return M; }
   _rgM.set(ck,M); if(_rgM.size>80) _rgM.delete(_rgM.keys().next().value); return M; }
