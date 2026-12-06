@@ -3,8 +3,8 @@
    • 3D (Cesium) : téléchargée en arrière-plan une fois, puis gardée ;
    • images de carte et de relief déjà vues : gardées (les plus anciennes sont effacées au-delà de 6 000).
    Les mises à jour sont récupérées dès qu'Internet est là. */
-const CACHE='sky-empire-v29', TILES='sky-tiles-v1';
-const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png','./lib/leaflet/leaflet.js','./lib/leaflet/leaflet.css','./offline/earth-merc.jpg','./offline/earth-eq.jpg'];
+const CACHE='sky-empire-v30', TILES='sky-tiles-v1';
+const SHELL=['./','./index.html','./manifest.webmanifest','./icons/icon-180.png','./icons/icon-192.png','./icons/icon-512.png','./img/logo-hakvision.png','./lib/leaflet/leaflet.js','./lib/leaflet/leaflet.css','./offline/earth-merc.jpg','./offline/earth-eq.jpg'];
 const CES='https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/';
 const CES_FILES=['Cesium.js','Widgets/widgets.css','Assets/approximateTerrainHeights.json','Assets/IAU2006_XYS/IAU2006_XYS_17.json','Assets/IAU2006_XYS/IAU2006_XYS_18.json','Assets/IAU2006_XYS/IAU2006_XYS_19.json','Assets/Images/ion-credit.png',
   'Assets/Textures/moonSmall.jpg','Assets/Textures/waterNormals.jpg','Assets/Textures/waterNormalsSmall.jpg',...['mx','my','mz','px','py','pz'].map(s=>`Assets/Textures/SkyBox/tycho2t3_80_${s}.jpg`),
