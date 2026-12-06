@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — effets de la vue de vol 3D
+   Hakvision Empire — effets de la vue de vol 3D
    • 👥 Cabine : l'intérieur de l'avion, sièges, hublots et
      passagers (ceux du manifeste sont à leur place).
    • Feux de navigation, anticollision, strobes, phares d'atterrissage.

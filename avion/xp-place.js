@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — les nouveaux terminaux ne coupent plus les routes
+   Hakvision Empire — les nouveaux terminaux ne coupent plus les routes
    • Placement : quand un aéroport a des terminaux 2, 3 ou 4, le jeu
      télécharge les routes autour (OpenStreetMap, une seule fois) et
      décale chaque terminal à l'endroit qui en coupe le moins. Le choix

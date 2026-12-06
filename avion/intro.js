@@ -1,9 +1,9 @@
 /* =========================================================
-   Sky Empire — 🎬 scénario d'ouverture
+   Hakvision Empire — 🎬 scénario d'ouverture
    Un petit film d'environ 17 secondes avant le jeu :
-   Kinshasa avant l'aube → l'avion aux couleurs de la RDC décolle
-   de N'Djili → au-dessus des nuages → les lignes partent de
-   Kinshasa vers le monde → titre « Sky Empire » et « Jouer ».
+   l'aube sur la ville → l'avion de la compagnie décolle
+   → au-dessus des nuages → les lignes partent de
+   votre hub vers le monde → titre « Hakvision Empire » et « Jouer ».
    « Passer » à tout moment ; « Ne plus montrer » à la fin.
    Tout est dessiné par le jeu (aucune image externe).
    ========================================================= */
@@ -12,8 +12,9 @@
   var OFF='se-intro-off';
   function off(){ try{ return localStorage.getItem(OFF)==='1'; }catch(e){ return false; } }
   // jeux automatisés (contrôles avant mise en ligne) : pas de film, sauf si on le demande
-  if(off()||(navigator.webdriver&&!window.SE_FORCE_INTRO)) return;
-  var root=document.documentElement; root.classList.add('se-intro');
+  function canAuto(){ return !off()&&!(navigator.webdriver&&!window.SE_FORCE_INTRO); }
+  function seenRecently(){ try{ return Date.now()-(+sessionStorage.getItem('se-intro-at')||0)<20*60000; }catch(e){ return false; } }   // pas de film à chaque mise à jour automatique
+  var root=document.documentElement; if(canAuto()&&!seenRecently()) root.classList.add('se-intro');
   var st=document.createElement('style');
   st.textContent='html.se-intro body>*:not(#seIntro){visibility:hidden}'+
     '#seIntro{position:fixed;inset:0;z-index:2147483000;background:#020617;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}'+
@@ -38,23 +39,23 @@
   function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0);
     if(!seeded){ seeded=true; for(var i=0;i<140;i++) stars.push([rnd(i),rnd(i+500)*0.62,0.4+rnd(i+900)*1.3]); for(i=0;i<170;i++) lights.push([rnd(i+50),rnd(i+77),rnd(i+99)]); for(i=0;i<16;i++) clouds.push([rnd(i+300),0.35+rnd(i+333)*0.55,0.6+rnd(i+366)*1.2]); } }
 
-  // avion vu de côté, aux couleurs de la RDC : fuselage blanc, nez bleu ciel, bande jaune et rouge, étoile sur la dérive
+  // avion vu de côté, livrée Hakvision : fuselage blanc, nez bleu nuit, bande or, emblème H sur la dérive
   function plane(x,y,s,tilt){ g.save(); g.translate(x,y); g.rotate(tilt||0); g.scale(s,s);
     g.fillStyle='rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(4,30,120,9,0,0,6.283); g.fill();
     // aile arrière (côté opposé)
     g.fillStyle='#cbd5e1'; g.beginPath(); g.moveTo(-10,4); g.lineTo(-60,-22); g.lineTo(-48,-22); g.lineTo(18,2); g.closePath(); g.fill();
     // dérive : blanche, cercle bleu et étoile jaune
     g.fillStyle='#f8fafc'; g.strokeStyle='#cbd5e1'; g.lineWidth=1; g.beginPath(); g.moveTo(-96,-6); g.lineTo(-122,-58); g.lineTo(-104,-58); g.lineTo(-70,-8); g.closePath(); g.fill(); g.stroke();
-    g.fillStyle='#1d6fd1'; g.beginPath(); g.arc(-104,-38,9,0,6.283); g.fill();
-    g.fillStyle='#f7d618'; g.beginPath(); for(var k=0;k<10;k++){ var a=-Math.PI/2+k*Math.PI/5, r=k%2?3:7.2; g.lineTo(-104+Math.cos(a)*r,-38+Math.sin(a)*r); } g.closePath(); g.fill();
+    g.fillStyle='#1e3a8a'; g.beginPath(); g.arc(-104,-38,9,0,6.283); g.fill();
+    g.fillStyle='#f5c542'; g.font='900 11px system-ui'; g.textAlign='center'; g.fillText('H',-104,-34); g.textAlign='left';   // emblème Hakvision
     // fuselage
     g.save(); g.beginPath(); g.moveTo(-118,-6); g.quadraticCurveTo(-112,-15,-90,-15); g.lineTo(84,-15); g.quadraticCurveTo(118,-14,128,2); g.quadraticCurveTo(118,15,84,15); g.lineTo(-86,15); g.quadraticCurveTo(-108,13,-118,-6); g.closePath();
     var fz=g.createLinearGradient(0,-15,0,15); fz.addColorStop(0,'#ffffff'); fz.addColorStop(0.55,'#f1f5f9'); fz.addColorStop(1,'#cbd5e1'); g.fillStyle=fz; g.fill(); g.clip();
     // avant bleu ciel, avec la bande diagonale jaune-rouge-jaune
-    g.fillStyle='#3aa0e6'; g.beginPath(); g.moveTo(30,-16); g.lineTo(140,-16); g.lineTo(140,16); g.lineTo(12,16); g.closePath(); g.fill();
-    g.fillStyle='#f7d618'; g.beginPath(); g.moveTo(21,-16); g.lineTo(30,-16); g.lineTo(12,16); g.lineTo(3,16); g.closePath(); g.fill();
-    g.fillStyle='#ce1021'; g.beginPath(); g.moveTo(11,-16); g.lineTo(21,-16); g.lineTo(3,16); g.lineTo(-7,16); g.closePath(); g.fill();
-    g.fillStyle='#f7d618'; g.beginPath(); g.moveTo(5,-16); g.lineTo(11,-16); g.lineTo(-7,16); g.lineTo(-13,16); g.closePath(); g.fill();
+    g.fillStyle='#1e3a8a'; g.beginPath(); g.moveTo(30,-16); g.lineTo(140,-16); g.lineTo(140,16); g.lineTo(12,16); g.closePath(); g.fill();
+    g.fillStyle='#f5c542'; g.beginPath(); g.moveTo(21,-16); g.lineTo(30,-16); g.lineTo(12,16); g.lineTo(3,16); g.closePath(); g.fill();
+    g.fillStyle='#fef3c7'; g.beginPath(); g.moveTo(11,-16); g.lineTo(21,-16); g.lineTo(3,16); g.lineTo(-7,16); g.closePath(); g.fill();
+    g.fillStyle='#f5c542'; g.beginPath(); g.moveTo(5,-16); g.lineTo(11,-16); g.lineTo(-7,16); g.lineTo(-13,16); g.closePath(); g.fill();
     // hublots et cockpit
     g.fillStyle='#0f172a'; for(var i=0;i<22;i++){ var wx=-84+i*7.6; g.beginPath(); if(g.roundRect) g.roundRect(wx,-7,3.6,4.6,1.6); else g.rect(wx,-7,3.6,4.6); g.fill(); }
     g.beginPath(); g.moveTo(104,-9); g.lineTo(117,-8); g.lineTo(121,-3); g.lineTo(106,-4); g.closePath(); g.fill();
@@ -65,7 +66,7 @@
     g.fillStyle='#e2e8f0'; g.beginPath(); g.moveTo(-96,-2); g.lineTo(-128,-12); g.lineTo(-120,-12); g.lineTo(-84,-1); g.closePath(); g.fill();
     // aile et réacteur
     g.fillStyle='#e2e8f0'; g.strokeStyle='#94a3b8'; g.beginPath(); g.moveTo(-6,6); g.lineTo(-58,40); g.lineTo(-44,41); g.lineTo(30,8); g.closePath(); g.fill(); g.stroke();
-    var eg=g.createLinearGradient(0,10,0,30); eg.addColorStop(0,'#3aa0e6'); eg.addColorStop(1,'#1d6fd1'); g.fillStyle=eg; g.beginPath(); if(g.roundRect) g.roundRect(-8,14,40,15,7); else g.rect(-8,14,40,15); g.fill();
+    var eg=g.createLinearGradient(0,10,0,30); eg.addColorStop(0,'#1e40af'); eg.addColorStop(1,'#1e3a8a'); g.fillStyle=eg; g.beginPath(); if(g.roundRect) g.roundRect(-8,14,40,15,7); else g.rect(-8,14,40,15); g.fill();
     g.fillStyle='#0f172a'; g.beginPath(); g.ellipse(32,21.5,3,7,0,0,6.283); g.fill();
     g.restore(); }
 
@@ -112,28 +113,32 @@
       for(i=0;i<dest.length;i++){ var d=dest[i], dx=cx0+R*d[1], dy=cy0+R*d[2], kk=ease(seg(t,13.4+i*0.22,14.4+i*0.22)); if(kk<=0) continue; var mx=(kin[0]+dx)/2, my=(kin[1]+dy)/2-R*0.25;
         g.strokeStyle='rgba(250,204,21,.9)'; g.lineWidth=2; g.setLineDash([6,5]); g.lineDashOffset=-t*30; g.beginPath(); for(var q=0;q<=20*kk;q++){ var w=q/20, ax=(1-w)*(1-w)*kin[0]+2*(1-w)*w*mx+w*w*dx, ay=(1-w)*(1-w)*kin[1]+2*(1-w)*w*my+w*w*dy; if(q===0) g.moveTo(ax,ay); else g.lineTo(ax,ay); } g.stroke(); g.setLineDash([]);
         if(kk>=1){ g.fillStyle='#fde047'; g.beginPath(); g.arc(dx,dy,3.5,0,6.283); g.fill(); g.font='600 '+Math.round(u*0.03)+'px system-ui'; g.fillStyle='#e2e8f0'; g.textAlign='center'; g.fillText(d[0],dx,dy-8); } }
-      g.fillStyle='#ef4444'; g.beginPath(); g.arc(kin[0],kin[1],5+Math.sin(t*5)*1.5,0,6.283); g.fill(); g.font='800 '+Math.round(u*0.034)+'px system-ui'; g.fillStyle='#fff'; g.textAlign='center'; g.fillText('Kinshasa',kin[0],kin[1]+20);
+      g.fillStyle='#ef4444'; g.beginPath(); g.arc(kin[0],kin[1],5+Math.sin(t*5)*1.5,0,6.283); g.fill(); g.font='800 '+Math.round(u*0.034)+'px system-ui'; g.fillStyle='#fff'; g.textAlign='center'; g.fillText('Votre hub',kin[0],kin[1]+20);
       g.restore(); }
     if(mapK<1) plane(px,py,ps,pt);
     // textes
     var fs=Math.round(clamp(u*0.055,18,34));
-    caption('Kinshasa · 5 h 42',ease(seg(t,0.4,1.2))*(1-ease(seg(t,2.9,3.5))),H*0.2,fs);
-    wrapCap('Un rêve est né à N’Djili…',ease(seg(t,3.6,4.4))*(1-ease(seg(t,6.4,7))),H*0.2,fs);
-    wrapCap('Bâtir la plus grande compagnie aérienne d’Afrique.',ease(seg(t,7.6,8.4))*(1-ease(seg(t,11.8,12.6))),H*0.18,fs);
+    caption('5 h 42 · l’aube se lève',ease(seg(t,0.4,1.2))*(1-ease(seg(t,2.9,3.5))),H*0.2,fs);
+    wrapCap('Un rêve est né sur une piste…',ease(seg(t,3.6,4.4))*(1-ease(seg(t,6.4,7))),H*0.2,fs);
+    wrapCap('Bâtir la plus grande compagnie aérienne du monde.',ease(seg(t,7.6,8.4))*(1-ease(seg(t,11.8,12.6))),H*0.18,fs);
     wrapCap('Ouvrez des lignes. Affrontez les géants. Écrivez l’histoire.',ease(seg(t,13.6,14.3))*(1-ease(seg(t,15.6,16.1))),H*0.86,Math.round(fs*0.8));
     // titre
     var tk=ease(seg(t,15.6,16.6)); if(tk>0){ g.save(); g.fillStyle='rgba(2,6,23,'+(0.3*tk)+')'; g.fillRect(0,0,W,H); var TY=Math.max(H*0.16,ts0()+20); g.globalAlpha=tk; g.textAlign='center'; var ts=Math.round(clamp(u*0.13,40,96));
-      var tg=g.createLinearGradient(0,TY-ts,0,TY); tg.addColorStop(0,'#fef08a'); tg.addColorStop(0.5,'#facc15'); tg.addColorStop(1,'#ca8a04'); g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(0,0,0,.5)'; g.fillText('SKY EMPIRE',W/2+3,TY+4); g.fillStyle=tg; g.fillText('SKY EMPIRE',W/2,TY);
-      g.font='600 '+Math.round(ts*0.26)+'px system-ui'; g.fillStyle='#e0f2fe'; g.fillText('Le ciel du Congo vous attend 🇨🇩',W/2,TY+ts*0.55);
+      g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; var tw0=g.measureText('HAKVISION EMPIRE').width; if(tw0>W*0.92){ ts=Math.floor(ts*W*0.92/tw0); } var tg=g.createLinearGradient(0,TY-ts,0,TY); tg.addColorStop(0,'#fef08a'); tg.addColorStop(0.5,'#facc15'); tg.addColorStop(1,'#ca8a04'); g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(0,0,0,.5)'; g.fillText('HAKVISION EMPIRE',W/2+3,TY+4); g.fillStyle=tg; g.fillText('HAKVISION EMPIRE',W/2,TY);
+      g.font='600 '+Math.round(Math.max(16,ts*0.32))+'px system-ui'; g.fillStyle='#e0f2fe'; g.fillText('Le ciel vous attend ✈️',W/2,TY+ts*0.55);
       g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
     if(t>D+30) finish();   // personne ne touche : le jeu s'ouvre quand même
   }
-  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); if(ov){ ov.style.transition='opacity .6s'; ov.style.opacity='0'; setTimeout(function(){ if(ov&&ov.parentNode) ov.parentNode.removeChild(ov); },650); } root.classList.remove('se-intro'); window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
   window.seIntroFinish=finish;
-  function start(){ if(!document.body){ return setTimeout(start,30); }
+  function start(){ if(!document.body){ return setTimeout(start,30); } if(ov) return;
+    done=false; t0=0; root.classList.add('se-intro');
     ov=document.createElement('div'); ov.id='seIntro'; ov.innerHTML='<canvas></canvas><button class="sk" type="button">Passer ⏭</button><div class="end"><button class="go" type="button">▶ Jouer</button><button class="no" type="button">Ne plus montrer cette intro</button></div>';
     document.body.appendChild(ov); cv=ov.querySelector('canvas'); g=cv.getContext('2d'); endBox=ov.querySelector('.end');
     ov.querySelector('.sk').onclick=finish; ov.querySelector('.go').onclick=finish; ov.querySelector('.no').onclick=function(){ try{ localStorage.setItem(OFF,'1'); }catch(e){} finish(); };
     resize(); window.addEventListener('resize',resize); raf=requestAnimationFrame(frame); }
-  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+  window.seIntroPlay=function(){ start(); };   // bouton « Revoir l'intro »
+  // ouverture du jeu : au chargement, et quand on revient dans le jeu après 20 min (sur iPhone l'application reste ouverte en arrière-plan)
+  var hidAt=0; document.addEventListener('visibilitychange',function(){ if(document.hidden){ hidAt=Date.now(); return; } if(hidAt&&Date.now()-hidAt>20*60000&&canAuto()&&!ov) start(); hidAt=0; });
+  if(canAuto()&&!seenRecently()){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); }
 })();

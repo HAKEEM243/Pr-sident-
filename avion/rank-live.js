@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏆 classement en direct
+   Hakvision Empire — 🏆 classement en direct
    Les chiffres du classement bougent avec le temps du jeu, à chaque
    seconde affichée :
    • patrimoine des autres compagnies : leur résultat de la semaine

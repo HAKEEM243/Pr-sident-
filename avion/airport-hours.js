@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🕒 heures locales et horaires d'ouverture des aéroports
+   Hakvision Empire — 🕒 heures locales et horaires d'ouverture des aéroports
    • Fuseau de chaque aéroport, avec l'heure d'été là où elle existe
      (Europe, États-Unis et Canada, sud-est de l'Australie, Nouvelle-Zélande).
    • Horaires d'ouverture : les petits aéroports et les aéroports congolais

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — Ville 3D (MapLibre GL + OpenFreeMap)
+   Hakvision Empire — Ville 3D (MapLibre GL + OpenFreeMap)
    Bâtiments OSM extrudés en 3D, monuments célèbres modélisés,
    vos avions en direct. Chargé seulement à la demande pour que
    la carte 2D reste fluide.

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — vue 3D : vraies routes et voitures qui roulent,
+   Hakvision Empire — vue 3D : vraies routes et voitures qui roulent,
    plus une mini-carte réglable pour savoir où l'on est.
    Routes : OpenStreetMap (Overpass, sans clé), chargées seulement
    près du sol, autour de la caméra. Voitures : modèles très simples,

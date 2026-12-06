@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🌦️ météo réaliste en 3D, branchée sur la météo du jeu
+   Hakvision Empire — 🌦️ météo réaliste en 3D, branchée sur la météo du jeu
    • près des aéroports : vent, rafales, visibilité et orage de la tour
      (towerWx) ; en route : cellules orageuses du jeu (stormAt) et
      averses sous les ciels très couverts ;

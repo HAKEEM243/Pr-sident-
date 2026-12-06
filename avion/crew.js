@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 👨‍✈️ les équipages sont des personnes
+   Hakvision Empire — 👨‍✈️ les équipages sont des personnes
    Chaque pilote a un grade, des heures de vol qui montent avec
    les vols de sa famille d'avions, et son propre moral.
    Chaque semaine : promotions possibles, pilotes débauchés par

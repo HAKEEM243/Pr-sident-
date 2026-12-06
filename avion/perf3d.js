@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛟 3D toujours fluide (tous les modes, aussi Minimal)
+   Hakvision Empire — 🛟 3D toujours fluide (tous les modes, aussi Minimal)
    Mesure les images par seconde de la vue 3D. Si le téléphone n'arrive
    plus à suivre, on retire les décors dans cet ordre, sans fermer la 3D :
    1. trafic d'ambiance et aéroport vivant allégés, nuages réduits ;

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎬 Voyage illustré (2D) en camion ou en train
+   Hakvision Empire — 🎬 Voyage illustré (2D) en camion ou en train
    Une vue de côté dessinée, façon jeu mobile illustré :
    - lumière qui suit l'heure (aube dorée, plein jour, coucher,
      nuit bleutée où seules les lumières brillent), ombres portées,
@@ -1029,9 +1029,9 @@ function vdHorn(){ VD.honkR=performance.now(); const c=VA.ctx; if(!c) return; tr
 /* ---------- photo souvenir ---------- */
 function vdPhoto(){ const cv=VD.cv; if(!cv) return; const o=document.createElement('canvas'); o.width=cv.width; o.height=cv.height; const g=o.getContext('2d'), k=cv.width/VD.W; g.drawImage(cv,0,0);
   g.fillStyle='rgba(15,23,42,.78)'; g.fillRect(0,o.height-36*k,o.width,36*k); g.fillStyle='#fbbf24'; g.font=`bold ${13*k}px sans-serif`; g.textAlign='left';
-  g.fillText(`${S.company.logo||'✈️'} ${S.company.name} · ${VD.stops[0].name} → ${VD.stops[VD.stops.length-1].name} · km ${Math.round(VD.d/1000)} · Sky Empire`,10*k,o.height-13*k,o.width-20*k);
+  g.fillText(`${S.company.logo||'✈️'} ${S.company.name} · ${VD.stops[0].name} → ${VD.stops[VD.stops.length-1].name} · km ${Math.round(VD.d/1000)} · Hakvision Empire`,10*k,o.height-13*k,o.width-20*k);
   o.toBlob(b=>{ if(!b) return; let f=null; try{ f=new File([b],'sky-empire-voyage.png',{type:'image/png'}); }catch(e){}
-    if(f&&navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],title:'Sky Empire'}).catch(()=>{});
+    if(f&&navigator.canShare&&navigator.canShare({files:[f]})) navigator.share({files:[f],title:'Hakvision Empire'}).catch(()=>{});
     else { const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='sky-empire-voyage.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
     toast('📸 Photo du voyage prête à partager','ok'); },'image/png'); }
 

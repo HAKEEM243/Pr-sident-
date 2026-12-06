@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🚚 vos camions en 3D sur les routes congolaises
+   Hakvision Empire — 🚚 vos camions en 3D sur les routes congolaises
    Quand la 3D regarde une ville de vos lignes de camions (Kinshasa,
    Matadi, Lubumbashi…), vos camions roulent sur les vraies routes,
    aux couleurs de votre compagnie. Touchez-en un : chauffeur,

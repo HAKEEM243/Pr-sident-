@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — agrandir les aéroports de vos pays
+   Hakvision Empire — agrandir les aéroports de vos pays
    Dans les pays où vous avez un hub, vous pouvez agrandir les
    aéroports en 5 étapes (chantiers réels avec durée et coût) :
    1. extension du terminal, 2. nouvelle jetée, 3. deuxième piste,

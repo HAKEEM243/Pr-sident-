@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — cerveau des compagnies, sécurité et accidents visibles
+   Hakvision Empire — cerveau des compagnies, sécurité et accidents visibles
    • Chaque compagnie a un indice de sécurité (estimation de jeu, pas une
      note officielle) : les moins bien notées ont plus d'accidents.
    • Les compagnies décident comme un joueur : croître, se serrer la

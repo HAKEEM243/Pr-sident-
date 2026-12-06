@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛂 Poste frontière (contrôle des passagers à l'arrivée)
+   Hakvision Empire — 🛂 Poste frontière (contrôle des passagers à l'arrivée)
    Intégré au jeu, sans score ni chronomètre : vous choisissez un de vos
    vols et vous pouvez contrôler TOUS ses passagers, un par un, comme un
    agent à l'aéroport d'arrivée (DGM et DGDA à Kinshasa, PAF et Douane à

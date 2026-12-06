@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 👑 compagnies vassales
+   Hakvision Empire — 👑 compagnies vassales
    Quand vous détenez 51 % d'une compagnie, vous choisissez :
    • 👑 VASSALE : elle garde son nom, ses avions et ses lignes, l'IA la
      dirige, mais ses bénéfices vous reviennent chaque semaine (100 %,

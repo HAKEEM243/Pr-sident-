@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — ⛈️ pluie et orage en 3D
+   Hakvision Empire — ⛈️ pluie et orage en 3D
    • Pluie : en plus des gouttes 3D, des traits de pluie sur tout l'écran
      (inclinés selon la vitesse de l'avion), plus denses sous l'orage,
      et des gouttes qui ruissellent sur le pare-brise en vue cockpit.

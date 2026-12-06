@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏗️ Mes aéroports
+   Hakvision Empire — 🏗️ Mes aéroports
    • Construire un nouvel aéroport dans votre pays : touchez l'endroit sur la carte,
      choisissez la taille : l'aéroport est construit tout de suite ; il
      existe partout (carte, 3D, lignes, aérogare) et il est gardé dans la sauvegarde.
@@ -26,7 +26,7 @@ function myApRegisterAll(){ if(typeof S==='undefined'||!S) return; S.myAp=Array.
   for(const m of S.myAp) if(!m.ok){ m.done=Math.min(m.done||S.time,S.time||0); m.ok=true; S.ownedAp[m.code]=S.ownedAp[m.code]||{t:S.time,price:m.cost,built:true}; }   /* construction immédiate : les chantiers lancés avant sont terminés */
   for(const m of S.myAp) myApRegister(m); }
 // au chargement d'une partie : les aéroports construits existent AVANT que les lignes qui y vont soient utilisées
-{ const _mg=migrate; migrate=function(){ try{ myApRegisterAll(); }catch(e){ console.warn('mes aéroports',e); } return _mg.apply(this,arguments); }; }
+{ const _mg=migrate; migrate=function(){ try{ if(S&&S.company&&S.company.name==='Sky Empire') S.company.name='Hakvision Empire'; }catch(e){} try{ myApRegisterAll(); }catch(e){ console.warn('mes aéroports',e); } return _mg.apply(this,arguments); }; }   /* le jeu s'appelle maintenant Hakvision Empire : l'ancien nom de compagnie par défaut suit */
 // chaque jour : fin des chantiers, redevances des aéroports possédés
 { const _dt=dailyTick; dailyTick=function(){ const r=_dt.apply(this,arguments); try{ myApDaily(); }catch(e){ console.warn('mes aéroports',e); } return r; }; }
 function myApDaily(){ S.myAp=S.myAp||[]; S.ownedAp=S.ownedAp||{};

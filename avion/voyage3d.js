@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🎬 Voyage en 3D : suivez un camion ou un train
+   Hakvision Empire — 🎬 Voyage en 3D : suivez un camion ou un train
    sur toute sa route, de la ville de départ à la ville d'arrivée.
    Le décor est construit au fil du voyage, le même style pour toutes
    les routes : route goudronnée ou voie ferrée, palmiers, manguiers,

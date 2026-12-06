@@ -1,5 +1,5 @@
 /* ============================================================
-   Sky Empire — desktop.js
+   Hakvision Empire — desktop.js
    Améliorations de la version ORDINATEUR (souris + écran ≥ 821 px) :
    • Mise en page écran large : panneau latéral redimensionnable
      et repliable, carte recentrée sur la zone visible, éléments

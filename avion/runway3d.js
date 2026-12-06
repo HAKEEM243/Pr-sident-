@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — pistes réalistes en 3D
+   Hakvision Empire — pistes réalistes en 3D
    Texture dessinée à la volée (asphalte, gomme des pneus,
    bandes de seuil, numéros, axe, zones de toucher, points
    de visée, bords) posée sur un modèle glTF aligné sur la

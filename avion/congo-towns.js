@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — villes congolaises supplémentaires
+   Hakvision Empire — villes congolaises supplémentaires
    Des villes et chefs-lieux de RDC dotés d'un aérodrome (pistes en
    latérite au départ, à améliorer). Coordonnées approximatives,
    codes inventés quand le vrai code n'est pas connu du jeu.

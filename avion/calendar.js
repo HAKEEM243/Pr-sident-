@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🗓️ calendrier des vols
+   Hakvision Empire — 🗓️ calendrier des vols
    Une semaine quadrillée : un jour par ligne, 24 h par jour, un bloc
    par rotation (aller-retour) de chaque avion, aux heures locales du hub.
    Le nombre de vols correspond exactement aux « fois par semaine » programmés.

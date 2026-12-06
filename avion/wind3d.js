@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🌬️ vent, secousses, remise de gaz (3D)
+   Hakvision Empire — 🌬️ vent, secousses, remise de gaz (3D)
    • météo de l'aéroport (towerWx : vent, rafales, orage) près du sol :
      l'avion est secoué en roulis, tangage et altitude — plus fort sur
      les petits avions, plus doux sur les gros-porteurs ;

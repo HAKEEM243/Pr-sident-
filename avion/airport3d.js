@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — vie de l'aéroport en 3D
+   Hakvision Empire — vie de l'aéroport en 3D
    Tour de contrôle, terminal vitré, passerelles, avions garés,
    véhicules de piste autour de l'avion suivi (tracteur, bagages,
    carburant, catering) et repoussage au départ.

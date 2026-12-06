@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — sauvegardes fiables
+   Hakvision Empire — sauvegardes fiables
    • Double stockage : localStorage + IndexedDB (bien plus de place :
      une grosse compagnie avec des milliers de pilotes ne tient pas
      toujours dans localStorage, qui échouait sans prévenir).
@@ -53,7 +53,7 @@ async function loadAsync(){
 }
 function applySave(txt, how){
   let o; try{ o=JSON.parse(txt); }catch(e){ toast('⛔ Ce n’est pas une sauvegarde valide (texte illisible)','bad'); return false; }
-  if(!svValid(o)){ toast('⛔ Ce fichier n’est pas une partie Sky Empire','bad'); return false; }
+  if(!svValid(o)){ toast('⛔ Ce fichier n’est pas une partie Hakvision Empire','bad'); return false; }
   if(S&&S.company&&!confirm(`${how||'Charger'} la partie « ${o.company.name} » (${fmtMoney(o.cash)}, ${(o.fleet||[]).length} avions) ?\nLa partie en cours sur cet appareil sera remplacée (une copie de secours est gardée).`)) return false;
   // Depuis l’écran « Nouvelle partie », reprendre sans dépendre d’un rechargement
   // Safari/PWA, qui peut rester bloqué après le tap sur un gros fichier de secours.
@@ -100,7 +100,7 @@ async function svExport(){
   save(); const txt=JSON.stringify(S), name=`sky-empire-${(S.company.code||'SE')}-${new Date().toISOString().slice(0,10)}.json`;
   try{
     const file=new File([txt],name,{type:'application/json'});
-    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Sauvegarde Sky Empire'}); toast('📤 Sauvegarde partagée : gardez ce fichier précieusement','ok'); return; }
+    if(navigator.canShare&&navigator.canShare({files:[file]})){ await navigator.share({files:[file], title:'Sauvegarde Hakvision Empire'}); toast('📤 Sauvegarde partagée : gardez ce fichier précieusement','ok'); return; }
   }catch(e){ if(e&&e.name==='AbortError') return; }
   const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'})); a.download=name; document.body.appendChild(a); a.click();
   setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },1500);

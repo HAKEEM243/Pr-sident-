@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — concurrence chez vous et chantiers immédiats
+   Hakvision Empire — concurrence chez vous et chantiers immédiats
    • Les chantiers d'aéroport (piste, terminal, agrandissement…) sont
      terminés dès qu'on les paie.
    • Rival national : une compagnie de votre pays grandit avec vous,

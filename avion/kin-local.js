@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — Kinshasa (et la rive de Brazzaville) intégrées au jeu
+   Hakvision Empire — Kinshasa (et la rive de Brazzaville) intégrées au jeu
    Les données OpenStreetMap de la ville (≈ 45 000 bâtiments moyens et grands,
    routes principales, parcs, marchés, ≈ 4 000 lieux) sont rangées dans avion/kin/
    en petits fichiers par carré de 0,03°. Quand la 3D demande ces données au
@@ -41,7 +41,7 @@ async function kinAnswer(q){
     lists.push(L); });
   // les plus grands bâtiments d'abord dans chaque carré : on prend à tour de rôle dans chaque carré jusqu'à la limite
   const out=[]; for(let r=0;out.length<lim;r++){ let any=false; for(const L of lists){ if(r<L.length){ any=true; out.push(L[r]); if(out.length>=lim) break; } } if(!any) break; }
-  return {version:0.6, generator:'Sky Empire (Kinshasa intégrée)', elements:out};
+  return {version:0.6, generator:'Hakvision Empire (Kinshasa intégrée)', elements:out};
 }
 // interception des requêtes Overpass pour Kinshasa
 { const _f=window.fetch.bind(window);

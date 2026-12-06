@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛂 le poste frontière relié au reste du jeu
+   Hakvision Empire — 🛂 le poste frontière relié au reste du jeu
    Ce que vous décidez au poste frontière se voit dans le jeu :
    • un passager refoulé repart vraiment sur VOTRE prochain vol retour
      (même ligne, sens inverse) : il apparaît dans le manifeste de ce vol,

@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛬 aéroport 3D vivant
+   Hakvision Empire — 🛬 aéroport 3D vivant
    Quand on regarde un aéroport en 3D, tout bouge :
    • plus d'avions des autres compagnies aux portes (à leurs couleurs),
      chacun entouré de son camion-citerne, camion-repas, tapis à bagages

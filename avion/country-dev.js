@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🏛️ Mon pays : vos vols font grandir les villes,
+   Hakvision Empire — 🏛️ Mon pays : vos vols font grandir les villes,
    et l'État vous juge chaque mois.
    - Chaque passager transporté vers une ville de vos pays (pays
      de vos hubs) la fait grandir un peu : plus d'habitants, plus

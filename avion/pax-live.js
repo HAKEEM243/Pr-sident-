@@ -1,5 +1,5 @@
 /* =========================================================
-   Sky Empire — 🛂 contrôle des passagers EN DIRECT
+   Hakvision Empire — 🛂 contrôle des passagers EN DIRECT
    En haut de l'écran « Contrôle des passagers », pour le pays choisi :
    • arrivées depuis minuit (heure locale) : le compteur monte minute
      par minute, au rythme de la journée (pointes le matin et le soir) ;
