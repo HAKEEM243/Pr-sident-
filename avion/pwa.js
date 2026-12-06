@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261343';
+const GAME_VER='20261344';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🦅 Nouveau logo et intro améliorée','Le logo officiel Hakvision Empire remplace l’ancien : sur l’icône de l’application (écran d’accueil de l’iPhone) et dans l’intro. Le film s’ouvre maintenant sur le logo avec un halo doré et un reflet, l’avion de l’intro porte les couleurs Hakvision (bleu nuit et or), et le film se termine sur le logo et « Le ciel vous attend ». Si l’icône de l’écran d’accueil ne change pas tout de suite, supprimez puis rajoutez le jeu sur l’écran d’accueil.'],
   ['✨ Le jeu s’appelle maintenant Hakvision Empire','Nouveau nom : Hakvision Empire, partout dans le jeu, sur l’icône de l’application et dans l’intro. Si votre compagnie portait encore le nom par défaut « Sky Empire », elle s’appelle maintenant Hakvision Empire ; les noms que vous avez choisis ne changent pas. L’intro est devenue universelle : l’aube sur la ville, l’avion de la compagnie aux couleurs Hakvision (bleu nuit et or) qui décolle, puis les lignes qui partent de votre hub vers le monde, et « Le ciel vous attend ».'],
   ['🎬 L’intro se joue quand vous ouvrez le jeu','Sur iPhone, le jeu reste ouvert en arrière-plan : en le rouvrant, il reprenait directement la partie et l’intro ne se jouait pas. Maintenant, elle se joue aussi quand vous revenez dans le jeu après au moins 20 minutes d’absence, mais pas à chaque mise à jour automatique. Pour la revoir quand vous voulez : Plus → 🎬 Revoir l’intro.'],
   ['🎬 Scénario d’ouverture et avions aux couleurs de la RDC','Avant le jeu, un petit film d’environ 17 secondes : Kinshasa à l’aube, l’avion aux couleurs de la RDC qui décolle de N’Djili, le vol au-dessus des nuages, puis les lignes qui partent de Kinshasa vers le monde, jusqu’au titre Hakvision Empire. Vous pouvez le passer à tout moment ou ne plus le montrer. Les avions congolais ont maintenant leur livrée : fuselage blanc, nez bleu ciel, bande jaune et rouge, étoile jaune sur la dérive. C’est la livrée par défaut des compagnies basées en RDC, visible en 3D et dans l’aérogare. Elle est aussi proposée dans l’atelier de livrée (modèle « RDC 🇨🇩 »).'],

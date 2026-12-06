@@ -28,6 +28,12 @@
   document.head.appendChild(st);
 
   var D=17.5, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
+  var LOGO=new Image(); LOGO.src='img/logo-hakvision.png';   // le logo du jeu (ouverture et titre final)
+  function logoOk(){ return LOGO.complete&&LOGO.naturalWidth>0; }
+  function drawLogo(cx,cy,size,alpha,shine){ if(!logoOk()||alpha<=0) return; g.save(); g.globalAlpha=alpha; var gl=g.createRadialGradient(cx,cy,size*0.1,cx,cy,size*0.75); gl.addColorStop(0,'rgba(250,204,21,.35)'); gl.addColorStop(1,'rgba(250,204,21,0)'); g.fillStyle=gl; g.fillRect(cx-size,cy-size,size*2,size*2);   // halo doré
+    g.shadowColor='rgba(0,0,0,.55)'; g.shadowBlur=size*0.06; g.shadowOffsetY=size*0.02; g.drawImage(LOGO,cx-size/2,cy-size/2,size,size); g.shadowColor='transparent';
+    if(shine!=null&&shine>=0&&shine<=1){ g.globalCompositeOperation='source-atop'; var sx=cx-size*0.7+shine*size*1.4, sg2=g.createLinearGradient(sx-size*0.12,0,sx+size*0.12,0); sg2.addColorStop(0,'rgba(255,255,255,0)'); sg2.addColorStop(0.5,'rgba(255,255,255,.55)'); sg2.addColorStop(1,'rgba(255,255,255,0)'); g.fillStyle=sg2; g.fillRect(cx-size/2,cy-size/2,size,size); }   // reflet qui passe
+    g.restore(); }
   var stars=[], lights=[], clouds=[], seeded=false;
   function rnd(i){ var x=Math.sin(i*127.1+311.7)*43758.5453; return x-Math.floor(x); }
   function clamp(v,a,b){ return v<a?a:v>b?b:v; }
@@ -118,12 +124,15 @@
     if(mapK<1) plane(px,py,ps,pt);
     // textes
     var fs=Math.round(clamp(u*0.055,18,34));
-    caption('5 h 42 · l’aube se lève',ease(seg(t,0.4,1.2))*(1-ease(seg(t,2.9,3.5))),H*0.2,fs);
+    { var la=ease(seg(t,0,0.45))*(1-ease(seg(t,1.25,1.75))); if(la>0){ g.fillStyle='rgba(2,6,23,'+(0.75*la)+')'; g.fillRect(0,0,W,H); drawLogo(W/2,H*0.45,Math.min(W*0.72,H*0.42)*(0.92+0.08*ease(seg(t,0,1.2))),la,seg(t,0.35,1.3)); } }   // ouverture : le logo
+    caption('5 h 42 · l’aube se lève',ease(seg(t,1.6,2.2))*(1-ease(seg(t,3.0,3.5))),H*0.2,fs);
     wrapCap('Un rêve est né sur une piste…',ease(seg(t,3.6,4.4))*(1-ease(seg(t,6.4,7))),H*0.2,fs);
     wrapCap('Bâtir la plus grande compagnie aérienne du monde.',ease(seg(t,7.6,8.4))*(1-ease(seg(t,11.8,12.6))),H*0.18,fs);
     wrapCap('Ouvrez des lignes. Affrontez les géants. Écrivez l’histoire.',ease(seg(t,13.6,14.3))*(1-ease(seg(t,15.6,16.1))),H*0.86,Math.round(fs*0.8));
     // titre
-    var tk=ease(seg(t,15.6,16.6)); if(tk>0){ g.save(); g.fillStyle='rgba(2,6,23,'+(0.3*tk)+')'; g.fillRect(0,0,W,H); var TY=Math.max(H*0.16,ts0()+20); g.globalAlpha=tk; g.textAlign='center'; var ts=Math.round(clamp(u*0.13,40,96));
+    var tk=ease(seg(t,15.6,16.6)); if(tk>0&&logoOk()){ g.save(); g.fillStyle='rgba(2,6,23,'+(0.55*tk)+')'; g.fillRect(0,0,W,H); var LS=Math.min(W*0.8,H*0.46), bounce=1+0.06*Math.sin(Math.min(1,seg(t,15.6,16.4))*Math.PI); drawLogo(W/2,H*0.36,LS*(0.85+0.15*tk)*bounce,tk,((t-16.2)%3.2)/1.2);
+      g.globalAlpha=tk; g.textAlign='center'; g.font='600 '+Math.round(clamp(u*0.045,16,26))+'px system-ui'; g.fillStyle='#e0f2fe'; g.fillText('Le ciel vous attend ✈️',W/2,H*0.36+LS*0.55); g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
+    else if(tk>0){ g.save(); g.fillStyle='rgba(2,6,23,'+(0.3*tk)+')'; g.fillRect(0,0,W,H); var TY=Math.max(H*0.16,ts0()+20); g.globalAlpha=tk; g.textAlign='center'; var ts=Math.round(clamp(u*0.13,40,96));
       g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; var tw0=g.measureText('HAKVISION EMPIRE').width; if(tw0>W*0.92){ ts=Math.floor(ts*W*0.92/tw0); } var tg=g.createLinearGradient(0,TY-ts,0,TY); tg.addColorStop(0,'#fef08a'); tg.addColorStop(0.5,'#facc15'); tg.addColorStop(1,'#ca8a04'); g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(0,0,0,.5)'; g.fillText('HAKVISION EMPIRE',W/2+3,TY+4); g.fillStyle=tg; g.fillText('HAKVISION EMPIRE',W/2,TY);
       g.font='600 '+Math.round(Math.max(16,ts*0.32))+'px system-ui'; g.fillStyle='#e0f2fe'; g.fillText('Le ciel vous attend ✈️',W/2,TY+ts*0.55);
       g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
