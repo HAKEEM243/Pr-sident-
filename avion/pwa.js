@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261344';
+const GAME_VER='20261345';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['✈️ Airbus A380 refait à ses vraies cotes','En 3D, l’A380 a maintenant sa vraie silhouette : 72,7 m de long, 79,8 m d’envergure, fuselage double pont de 7,14 m sur 8,41 m, aile avec sa cassure (corde de 19 m à l’emplanture, 2,75 m au bout, dièdre 5,5°), clôtures en bout d’aile (haut et bas), 4 réacteurs Trent 900 placés comme sur le vrai avion (15 m et 25,5 m du fuselage), empennage de 30,4 m et train d’atterrissage à 22 roues (2 au nez, 4 sous chaque aile, 6 sous chaque côté du fuselage) qui rentre en vol.'],
   ['🦅 Nouveau logo et intro améliorée','Le logo officiel Hakvision Empire remplace l’ancien : sur l’icône de l’application (écran d’accueil de l’iPhone) et dans l’intro. Le film s’ouvre maintenant sur le logo avec un halo doré et un reflet, l’avion de l’intro porte les couleurs Hakvision (bleu nuit et or), et le film se termine sur le logo et « Le ciel vous attend ». Si l’icône de l’écran d’accueil ne change pas tout de suite, supprimez puis rajoutez le jeu sur l’écran d’accueil.'],
   ['✨ Le jeu s’appelle maintenant Hakvision Empire','Nouveau nom : Hakvision Empire, partout dans le jeu, sur l’icône de l’application et dans l’intro. Si votre compagnie portait encore le nom par défaut « Sky Empire », elle s’appelle maintenant Hakvision Empire ; les noms que vous avez choisis ne changent pas. L’intro est devenue universelle : l’aube sur la ville, l’avion de la compagnie aux couleurs Hakvision (bleu nuit et or) qui décolle, puis les lignes qui partent de votre hub vers le monde, et « Le ciel vous attend ».'],
   ['🎬 L’intro se joue quand vous ouvrez le jeu','Sur iPhone, le jeu reste ouvert en arrière-plan : en le rouvrant, il reprenait directement la partie et l’intro ne se jouait pas. Maintenant, elle se joue aussi quand vous revenez dans le jeu après au moins 20 minutes d’absence, mais pas à chaque mise à jour automatique. Pour la revoir quand vous voulez : Plus → 🎬 Revoir l’intro.'],
