@@ -162,15 +162,19 @@ function addAircraft(modelId, {owned=true, used=false, hub=null}={}){
 /* ---------- registre comptable ---------- */
 const LED_CATS = {
   billets:['Billets passagers',1], annexes:['Revenus annexes',1], cargo:['Fret & contrats cargo',1], ventes:['Ventes d’avions',1],
-  carburant:['Carburant',-1], taxes:['Taxes aéroportuaires',-1], service:['Service à bord',-1], handling:['Accueil & assistance passagers',-1], airportOps:['Gestion aéroportuaire',-1], salaires:['Salaires',-1],
+  carburant:['Carburant brûlé',-1], carburantStock:['Réserve de kérosène (stock)',-1], taxes:['Taxes aéroportuaires',-1], service:['Service à bord',-1], handling:['Accueil & assistance passagers',-1], airportOps:['Gestion aéroportuaire',-1], salaires:['Salaires',-1],
   leasing:['Leasing',-1], maintenance:['Maintenance',-1], interets:['Intérêts bancaires',-1], marketing:['Marketing',-1],
-  alliance:['Cotisations alliance',-1], formation:['Formation',-1], incidents:['Incidents',-1], co2:['Quotas CO₂',-1], investissements:['Investissements aéroports',-1], licences:['Hubs & licences de lignes',-1], recrutement:['Recrutement',-1], participations:['Cessions de participations',1], admin:['Primes & bac à sable',1], assurance:['Indemnités d’assurance',1], subventions:['Subventions d’État',1],
+  alliance:['Cotisations alliance',-1], formation:['Formation',-1], incidents:['Incidents',-1], co2:['Quotas CO₂ brûlés',-1], co2Stock:['Réserve de quotas CO₂ (stock)',-1], investissements:['Investissements aéroports',-1], licences:['Hubs & licences de lignes',-1], recrutement:['Recrutement',-1], participations:['Cessions de participations',1], admin:['Primes & bac à sable',1], assurance:['Indemnités d’assurance',1], subventions:['Subventions d’État',1],
 };
 function book(cat, amount){ // montant signé : + revenu, - coût
   S.cash += amount;
   for(const k of ['day','week','month','total']){ const l=S.led[k]||(S.led[k]={}); l[cat]=(l[cat]||0)+amount; }
 }
-const ledSum = (l,sign)=>Object.entries(l).filter(([k])=>!['admin','ventes','investissements','licences','participations'].includes(k)).reduce((s,[,v])=>s+(sign>0?Math.max(0,v):Math.min(0,v)),0);
+// Catégories « hors exploitation » : mouvements de trésorerie qui ne sont pas un
+// résultat d'exploitation (achats de réserve, cessions, subventions, investissements).
+const LED_OFFP = ['admin','ventes','investissements','licences','participations','carburantStock','co2Stock'];
+const ledSum = (l,sign)=>Object.entries(l).filter(([k])=>!LED_OFFP.includes(k)).reduce((s,[,v])=>s+(sign>0?Math.max(0,v):Math.min(0,v)),0);
+const ledStock = l=>['carburantStock','co2Stock'].reduce((s,k)=>s+((l||{})[k]||0),0);
 
 function logMsg(text, kind='info'){
   S.log.unshift({t:S.time, text, kind});
@@ -1087,8 +1091,14 @@ function marketTick(){
   const c=S.co2; c.base=clamp(c.base+(85-c.base)*0.003+rnd(-0.7,0.7),40,160); c.price=+c.base.toFixed(2);
   const h=Math.floor(S.time/HOUR);
   if(h%6===0){ S.fuel.hist.push({t:S.time,p:+fuelPrice().toFixed(4)}); c.hist.push({t:S.time,p:c.price}); if(S.fuel.hist.length>120) S.fuel.hist.shift(); if(c.hist.length>120) c.hist.shift(); }
-  if(S.fuel.auto && fuelPrice()<=S.fuel.autoBelow && S.fuel.stock<S.fuel.cap*0.95){
-    const need=S.fuel.cap-S.fuel.stock; if(S.cash>need*fuelPrice()*1.5) buyFuel(need, true);
+  // Réapprovisionnement automatique : uniquement si la flotte vole vraiment.
+  // Sans vol actif, on ne bloque pas de trésorerie dans une réserve inutile.
+  if(S.fuel.auto && fuelPrice()<=S.fuel.autoBelow){
+    const flying=(S.fleet||[]).some(a=>a.status!=='idle'&&a.status!=='maint');
+    if(flying && S.fuel.stock<S.fuel.cap*0.92){
+      const need=S.fuel.cap*0.92-S.fuel.stock;
+      if(S.cash>need*fuelPrice()*1.5) buyFuel(need, true);
+    }
   }
 }
 function weatherTick(){
@@ -1197,7 +1207,7 @@ function maxWeekly(ac, route){ const other=(ac.plan||[]).filter(p=>p.routeId!==r
 function buyFuel(litres, auto){
   litres=Math.max(0,Math.min(litres, S.fuel.cap-S.fuel.stock));
   if(!litres) return 'Réservoir plein';
-  const cost=litres*fuelPrice(); book('carburant',-cost); S.fuel.stock+=litres;
+  const cost=litres*fuelPrice(); book('carburantStock',-cost); S.fuel.stock+=litres;
   if(!auto) logMsg(`⛽ Achat de ${num0(litres)} L de kérosène à $${fuelPrice().toFixed(3)}/L (${fmtMoney(cost)}).`,'info');
   else logMsg(`⛽ Achat automatique : ${num0(litres)} L à $${fuelPrice().toFixed(3)}/L.`,'info');
   return null;
@@ -1212,7 +1222,7 @@ function consumeFuel(litres, from){
 }
 function upgradeTank(){ const cost=1.5e6+S.fuel.cap*0.6; if(S.fuel.cap>=20e6) return 'Capacité maximale atteinte'; book('licences',-cost); S.fuel.cap+=1e6; return null; }
 const tankUpgradeCost=()=>1.5e6+S.fuel.cap*0.6;
-function buyCO2(t){ t=Math.max(0,Math.min(t,S.co2.cap-S.co2.stock)); if(!t) return 'Stock plein'; book('co2',-t*S.co2.price); S.co2.stock+=t; return null; }
+function buyCO2(t){ t=Math.max(0,Math.min(t,S.co2.cap-S.co2.stock)); if(!t) return 'Stock plein'; book('co2Stock',-t*S.co2.price); S.co2.stock+=t; return null; }
 function consumeCO2(t){ const use=Math.min(t,S.co2.stock); S.co2.stock-=use; if(t>use) book('co2',-(t-use)*S.co2.price*1.3); }
 const num0=v=>Math.round(v).toLocaleString('fr-FR');
 
@@ -1254,13 +1264,14 @@ function staffDaily(){
 /* ---------- bilan hebdomadaire ---------- */
 function weeklyTick(){
   const w=S.led.week||{}, rev=ledSum(w,1), cost=-ledSum(w,-1);
+  const stock=ledStock(w);
   const snap=S.weekSnap||{pax:0,flights:0};
-  S.lastWeekReport={rev, cost, profit:rev-cost, pax:S.stats.pax-snap.pax, flights:S.stats.flights-snap.flights, t:S.time};
+  S.lastWeekReport={rev, cost, profit:rev-cost, stock, pax:S.stats.pax-snap.pax, flights:S.stats.flights-snap.flights, t:S.time};
   S.weekSnap={pax:S.stats.pax, flights:S.stats.flights};
   if(typeof businessWeekly==='function') businessWeekly(S.lastWeekReport);
   if(typeof aiWeekly==='function') aiWeekly();
   S.led.prevWeek=w; S.led.week={};
-  logMsg(`📅 Bilan de la semaine : bénéfice ${fmtMoney(rev-cost)} · ${num0(S.lastWeekReport.pax)} passagers · ${S.lastWeekReport.flights} vols.`, rev>=cost?'ok':'warn');
+  logMsg(`📅 Bilan de la semaine : résultat d’exploitation ${fmtMoney(rev-cost)}${stock?` · réserve constituée ${fmtMoney(stock)}`:''} · ${num0(S.lastWeekReport.pax)} passagers · ${S.lastWeekReport.flights} vols.`, rev>=cost?'ok':'warn');
 }
 
 /* ---------- objectifs ---------- */

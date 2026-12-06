@@ -94,7 +94,8 @@ function renderTop(){
   $('#tb-name').innerHTML=`<span class="logo" style="background:${c.color}">${esc(c.logo)}</span><span class="nm">${esc(c.name)}</span>${stars(S.reputation)}`;
   $('#tb-cash').innerHTML=`<span class="${S.cash<0?'neg':''}">${fmtMoney(S.cash)}</span>`;
   const wk=ledSum(S.led.week||{},1)+ledSum(S.led.week||{},-1);
-  $('#tb-week').innerHTML=`<span class="mut">Semaine</span> <b class="${wk<0?'neg':'pos'}">${wk>=0?'+':''}${fmtMoney(wk)}</b>`;
+  const stock=ledStock(S.led.week||{});
+  $('#tb-week').innerHTML=`<span class="mut">Semaine</span> <b class="${wk<0?'neg':'pos'}" title="Résultat d'exploitation de la semaine (hors achats de réserve)">${wk>=0?'+':''}${fmtMoney(wk)}</b>${stock?` <span class="mut" title="Réserve de kérosène et de quotas CO₂ achetée cette semaine (ce n'est pas une perte : c'est du stock)">· stock ${fmtMoney(stock)}</span>`:''}`;
   $('#tb-time').innerHTML=`${['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][new Date(S.time).getUTCDay()]} ${fmtDate(S.time)} <b>${fmtTime(S.time)}</b>`;
   $('#tb-oil').innerHTML=`⛽ $${fuelPrice().toFixed(2)}/L`;
   if(typeof renderMailBadge==='function') renderMailBadge();
@@ -352,7 +353,7 @@ function openLineHtml(){
     preview=`<div class="card gold-b"><div><b>${ol.stops.join(' ⇄ ')}</b> · ${num(legsFor(ol.stops).reduce((s,l)=>s+l.dist,0))} km</div>
       ${lineDemandRows({...fake,audit:false})}
       <div class="small">Compatible avec vos avions basés à ${hub} : ${S.fleet.filter(ac=>ac.hub===hub && !checkLegs(ac,legsFor(ol.stops))).map(ac=>ac.reg).join(', ')||'<span class="warnt">aucun pour l’instant</span>'}</div>
-      <div class="btns">${owned?'<span class="badge">Déjà exploitée</span>':`<button class="btn gold" data-act="buyLine">Acheter la ligne · ${fmtMoney(lineCost(ol.stops))}</button>`}<button class="btn sm" data-act="olPop">↩ Retirer ${AP(last).city}</button></div></div>`;
+      <div class="btns">${owned?'<span class="badge">Déjà exploitée</span>':`<button class="btn gold" data-act="buyLine">✅ Ouvrir cette ligne · ${fmtMoney(lineCost(ol.stops))}</button>`}<button class="btn sm" data-act="olPop">↩ Retirer ${AP(last).city}</button></div></div>`;
   }
   return `<div class="chips">Hub : ${S.hubs.map(h=>`<button class="chip ${h===hub?'on':''}" data-act="olHub" data-c="${h}">${flag(h)} ${AP(h).city}</button>`).join('')}</div>
   <div class="small">Itinéraire : <b>${ol.stops.map(c=>AP(c).city).join(' → ')}</b>${ol.stops.length>=2?' · <span class="mut">cliquez une autre ville pour ajouter une escale</span>':''}</div>

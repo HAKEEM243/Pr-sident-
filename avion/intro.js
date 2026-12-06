@@ -27,7 +27,8 @@
     '@keyframes sePulse{50%{transform:scale(1.06);box-shadow:0 14px 40px rgba(234,179,8,.65)}}';
   document.head.appendChild(st);
 
-  var D=17.5, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
+  // SC accélère tout le film d'un coup (repères de temps internes inchangés) : 17,5 s → 10 s
+  var D=17.5, SC=1.75, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
   var LOGO=new Image(); LOGO.src='img/logo-hakvision.png';   // le logo du jeu (ouverture et titre final)
   function logoOk(){ return LOGO.complete&&LOGO.naturalWidth>0; }
   function drawLogo(cx,cy,size,alpha,shine){ if(!logoOk()||alpha<=0) return; g.save(); g.globalAlpha=alpha; var gl=g.createRadialGradient(cx,cy,size*0.1,cx,cy,size*0.75); gl.addColorStop(0,'rgba(250,204,21,.35)'); gl.addColorStop(1,'rgba(250,204,21,0)'); g.fillStyle=gl; g.fillRect(cx-size,cy-size,size*2,size*2);   // halo doré
@@ -42,7 +43,10 @@
   function lerp(a,b,k){ return a+(b-a)*k; }
   function mix(c1,c2,k){ var a=parseInt(c1.slice(1),16), b=parseInt(c2.slice(1),16); var r=Math.round(lerp(a>>16,b>>16,k)), gg=Math.round(lerp((a>>8)&255,(b>>8)&255,k)), bb=Math.round(lerp(a&255,b&255,k)); return 'rgb('+r+','+gg+','+bb+')'; }
 
-  function resize(){ DPR=Math.min(2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0);
+  function resize(){ // film dessiné à la résolution de l'écran : sur un téléphone, 1,5× suffit largement
+    // et divise par ~1,8 le nombre de pixels à peindre à chaque image (cause principale des saccades).
+    var touch=/iphone|ipad|android|mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+    DPR=Math.min(touch?1.5:2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0);
     if(!seeded){ seeded=true; for(var i=0;i<140;i++) stars.push([rnd(i),rnd(i+500)*0.62,0.4+rnd(i+900)*1.3]); for(i=0;i<170;i++) lights.push([rnd(i+50),rnd(i+77),rnd(i+99)]); for(i=0;i<16;i++) clouds.push([rnd(i+300),0.35+rnd(i+333)*0.55,0.6+rnd(i+366)*1.2]); } }
 
   // avion vu de côté, livrée Hakvision : fuselage blanc, nez bleu nuit, bande or, emblème H sur la dérive
@@ -80,7 +84,7 @@
   function caption(txt,k,y,size){ if(k<=0) return; g.save(); g.globalAlpha=k; g.textAlign='center'; g.font='700 '+size+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(2,6,23,.55)'; g.fillText(txt,W/2+1.5,y+2); g.fillStyle='#f8fafc'; g.fillText(txt,W/2,y); g.restore(); }
   function wrapCap(txt,k,y,size){ var words=txt.split(' '), lines=[''], max=W*0.86; g.font='700 '+size+'px system-ui'; for(var i=0;i<words.length;i++){ var tt=(lines[lines.length-1]+' '+words[i]).trim(); if(g.measureText(tt).width>max&&lines[lines.length-1]) lines.push(words[i]); else lines[lines.length-1]=tt; } for(i=0;i<lines.length;i++) caption(lines[i],k,y+i*size*1.25,size); }
 
-  function frame(now){ if(done) return; if(!t0) t0=now; var t=(now-t0)/1000; raf=requestAnimationFrame(frame);
+  function frame(now){ if(done) return; if(!t0) t0=now; var t=(now-t0)/1000*SC; raf=requestAnimationFrame(frame);
     var u=Math.min(W,H), horizon=H*0.66;
     // ciel : nuit → aube dorée → plein jour
     var dawn=ease(seg(t,1.5,6.5)), day=ease(seg(t,6.5,10.5));
