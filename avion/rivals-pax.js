@@ -78,7 +78,17 @@ function ownGateMap(code){ const F=S.fleet||[], key=code+'|'+F.length+'|'+(F[0]&
   return _ogM={key,m,used,rem}; }
 function ownGatePt(code,ac){ const v=ownGateMap(code).m.get(ac.id); if(!v) return slotPt(code,gateIdx(code,ac,!!ac.gIntl)); return v.k!=null?slotPt(code,v.k):rivRemotePt(code,v.rem); }
 function rivOwnRes(code){ return ownGateMap(code).used; }
-function rivGateBlock(code,x,seed){ const res=rivOwnRes(code), oRem=ownGateMap(code).rem, ck=code+'|'+x+'|'+(seed?1:0)+'|'+oRem+'|'+[...res].sort((a,b)=>a-b).join(','); let M=_rgM.get(ck); if(M) return M;
+/* Une seule chaîne de jour en jour : le bloc d'un jour part des avions réellement garés la veille (même calcul que celui affiché).
+   Les avions qui passent la nuit sont gardés dans la sauvegarde (S.rgCarry) : après réouverture, pas besoin de tout recalculer. */
+const _rgC=new Map();
+const rgBlockX=(code,t)=>Math.floor((t+(typeof ahStd==='function'?ahStd(code):0)*HOUR-12*HOUR)/DAY);
+function rgCarryKnown(code,y){ if(_rgC.has(code+'|'+y)) return _rgC.get(code+'|'+y).out; const st=S.rgCarry&&S.rgCarry[code]; if(st&&st.x===y&&Array.isArray(st.out)) return st.out; if(y<rgBlockX(code,S.startTime||0)) return []; return null; }
+function rgCarryIn(code,x){ let c=rgCarryKnown(code,x-1); if(c) return c;
+  let y=x-1; while(y>x-60&&!rgCarryKnown(code,y-1)) y--;   /* premier jour dont on connaît la veille (au plus 60 jours en arrière) */
+  for(let z=y;z<x;z++) rivGateBlock(code,z,true,z===y&&!rgCarryKnown(code,z-1));
+  return rgCarryKnown(code,x-1)||[]; }
+function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownGateMap(code).rem, rkey=oRem+'|'+[...res].sort((a,b)=>a-b).join(','), ck=code+'|'+x+'|'+(seed?1:0)+'|'+rkey; let M;
+  if(seed){ const e=_rgC.get(code+'|'+x); if(e&&e.key===rkey) return e.M; } else { M=_rgM.get(ck); if(M) return M; }
   const off=(typeof ahStd==='function'?ahStd(code):0)*HOUR, b0=x*DAY+12*HOUR-off, b1=b0+DAY, V=[], n=rivGateN(code);
   for(const [R,r] of rivRoutesAt(code)){ const K=rivalSched(r); if(!K) continue; const rk=(r.c||'')+r.a+r.b, intl=AP(r.a)&&AP(r.b)&&AP(r.a).cc!==AP(r.b).cc;
     for(let i=0;i<K.nP;i++){ const c0=Math.floor((b0-K.anchors[i])/K.P)-2, c1=Math.floor((b1-K.anchors[i])/K.P)+2;
@@ -88,18 +98,24 @@ function rivGateBlock(code,x,seed){ const res=rivOwnRes(code), oRem=ownGateMap(c
         if(s0>=b0&&s0<b1) V.push({rk,i,s:s0,e:e0,pref:gateIdx(code,{id:r.a+r.b+i},intl)}); } } }
   V.sort((a,b)=>Math.min(a.e-a.s,4*HOUR)-Math.min(b.e-b.s,4*HOUR)||a.s-b.s||(a.rk<b.rk?-1:a.rk>b.rk?1:a.i-b.i));   /* escales courtes d'abord : les avions garés toute la journée prennent ce qui reste */
   const occ=new Map(), add=(k,s0,e0)=>(occ.get(k)||occ.set(k,[]).get(k)).push([s0,e0]);
-  if(seed){ const P0=rivGateBlock(code,x-1,false); for(const L of P0.values()) for(const v of L) if(v.e>b0) add(v.k,v.s,v.e); }
+  const carry=seed&&!noCarry? rgCarryIn(code,x).filter(c=>c[2]>b0) : []; for(const [k,s0,e0] of carry) add(k,s0,e0);   /* avions qui passent la nuit : à la place qu'ils occupent vraiment */
   M=new Map(); let cur=null; const free=k=>!(occ.get(k)||[]).some(([s0,e0])=>s0<cur.e&&e0>cur.s), put=(v,k)=>{ v.k=k; add(k,v.s,v.e); const kk=v.rk+'|'+v.i; (M.get(kk)||M.set(kk,[]).get(kk)).push(v); };
   // moments où l'avion est montré (juste après l'arrivée, avant le départ) : deux avions peuvent partager une place éloignée s'ils ne sont jamais montrés en même temps
-  const win=v=>v.e-v.s<5*HOUR?[[v.s,v.e]]:[[v.s,v.s+125*MIN],[v.e-185*MIN,v.e]], wocc=new Map(), freeW=k=>{ const W=win(cur); return !(wocc.get(k)||[]).some(([a,b])=>W.some(([c,d])=>a<d&&b>c)); };
+  const win=v=>v.e-v.s<5*HOUR?[[v.s,v.e]]:[[v.s,v.s+125*MIN],[v.e-185*MIN,v.e]], wocc=new Map(); for(const [k,s0,e0] of carry) (wocc.get(k)||wocc.set(k,[]).get(k)).push(...win({s:s0,e:e0}));   /* places partagées : les avions de la veille comptent aussi */
+  const freeW=k=>{ const W=win(cur); return !(wocc.get(k)||[]).some(([a,b])=>W.some(([c,d])=>a<d&&b>c)); };
   for(const v of V){ cur=v; let k=null; for(let j=0;j<n&&k==null;j++){ const c=(v.pref+j)%n; if(res.has(c)) continue; if(free(c)) k=c; }   /* jamais le poste d'un de vos avions */
     if(k==null){ for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++) if(free(c)){ k=c; break; } }   /* tout est pris : aire de stationnement éloignée (rangées au bout de l'aire) */
     if(k==null){ for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++) if(freeW(c)){ k=c; break; } }   /* aire éloignée pleine : place partagée avec un avion qui attend toute la journée */
     if(k==null){ let best=n+oRem, bo=1e18; for(let c=n+oRem;c<n+oRem+RIV_REMOTE;c++){ const o=(occ.get(c)||[]).reduce((t,[a,b])=>t+Math.max(0,Math.min(b,v.e)-Math.max(a,v.s)),0); if(o<bo){ bo=o; best=c; } } k=best; }
     put(v,k); for(const w of win(v)) (wocc.get(k)||wocc.set(k,[]).get(k)).push(w); }
+  if(seed){ const out=[]; for(const [k,L] of occ) for(const [s0,e0] of L) if(e0>b1) out.push([k,s0,e0]); _rgC.set(code+'|'+x,{key:rkey,M,out});
+    for(const kk of [..._rgC.keys()]){ const xx=+kk.split('|')[1]; if(kk.startsWith(code+'|')&&xx<x-12) _rgC.delete(kk); }
+    if(typeof S!=='undefined'&&S&&x===rgBlockX(code,S.time)){ S.rgCarry=S.rgCarry||{}; S.rgCarry[code]={x,out}; }   /* gardé dans la sauvegarde */
+    return M; }
   _rgM.set(ck,M); if(_rgM.size>80) _rgM.delete(_rgM.keys().next().value); return M; }
 function rivGateK(code,r,i,t){ const rk=(r.c||'')+r.a+r.b, off=(typeof ahStd==='function'?ahStd(code):0)*HOUR, x=Math.floor((t+off-12*HOUR)/DAY);
-  for(const xx of [x,x-1,x-2]){ const L=rivGateBlock(code,xx,true).get(rk+'|'+i); if(L) for(const v of L) if(t>=v.s-30*MIN&&t<=v.e+30*MIN) return v.k; } return null; }
+  let late=null; for(const xx of [x,x-1,x-2]){ const L=rivGateBlock(code,xx,true).get(rk+'|'+i); if(L) for(const v of L){ if(t>=v.s-30*MIN&&t<=v.e+30*MIN) return v.k; if(t>v.e&&t<v.e+8*HOUR&&(!late||v.s>late.s)) late=v; } }
+  return late? late.k : null; }   /* départ très retardé : l'avion reste à son poste (pas de saut vers un autre poste déjà occupé) */
 // aire éloignée : aux deux bouts de l'aire principale, 2 rangées (la seconde côté piste), avions espacés de 75 m
 const _rgEnd={};
 function rivGateEnds(code,ap){ const k=code+'|'+rivGateN(code); if(_rgEnd[k]) return _rgEnd[k]; let lo=0, hi=0; const g=(typeof apGates==='function'&&apGates(code))||[]; for(const p of g){ const o=toRw(ap.rw,p).a-ap.a; lo=Math.min(lo,o); hi=Math.max(hi,o); } if(!g.length){ hi=Math.ceil(rivGateN(code)/2)*85; lo=-hi; } return _rgEnd[k]={lo,hi}; }   /* bout de la dernière porte de chaque côté (terminaux 2 à 4 compris) */

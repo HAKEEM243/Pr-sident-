@@ -325,6 +325,13 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       let late=0; for(const g of [...TM.L.deps,...TM.L.later]) for(const x of g.sched){ n++; if(x.late){ late++; continue; } if((x.ckArr!=null?x.ckArr:x.ckStart)>g.f.D.ci.close+MIN) missed++; }   /* déjà dans la file à la fermeture : enregistré quand même (comme en vrai) */ S.time=T0; return {mx:Math.round(mx/MIN),own,missed,n,late}; });
     ok(pk.own>400&&pk.mx<=45&&pk.missed===0,'Heure de pointe à votre hub : assez de comptoirs d’enregistrement',`${pk.own} passagers de votre compagnie, attente maximale ${pk.mx} min, ${pk.missed} vol(s) manqué(s) à cause de la file sur ${pk.n}`);
     ok(pk.late>0&&pk.late<pk.n*0.22,'Certains passagers ratent leur vol (arrivés trop tard : embouteillages, pluie, imprévus)',`${pk.late} passager(s) arrivé(s) trop tard sur ${pk.n} (${(pk.late/pk.n*100).toFixed(1)} %)`);
+    // 11. N'Djili sur plusieurs jours : les avions qui passent la nuit gardent leur poste, jamais deux avions au même poste (même après 1, 2, 3… jours de jeu)
+    const md=await p.evaluate(()=>{ let ov=0, pairs=0, days=0, ex=[]; const T00=S.time;
+      for(let it=0;it<8;it++){ S.time=T00+(it+1)*(10*HOUR+37*MIN); const T0=S.time; TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const L=TM.L;
+        for(let t=T0;t<T0+3*HOUR;t+=15*MIN){ const P=[]; for(const d of L.deps){ const q=tmDepPlane(d,t); if(q&&q.at) P.push([d.stand.x,d.stand.y,d.f.reg,d.f.fn]); } for(const a of L.arrs){ const q=tmArrPlane(a,t); if(q&&q.at) P.push([a.door.x,a.sy,a.f.reg,a.f.fn]); }
+          for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ pairs++; if(Math.abs(P[i][0]-P[j][0])<60&&P[i][1]===P[j][1]&&P[i][2]!==P[j][2]){ ov++; if(ex.length<3) ex.push(P[i][3]+'/'+P[j][3]); } } } }
+      days=((S.time-T00)/DAY).toFixed(1); S.time=T00; return {ov,pairs,days,ex,carry:!!(S.rgCarry&&S.rgCarry.FIH)}; });
+    ok(md.ov===0&&md.pairs>1000&&md.carry,'N’Djili sur plusieurs jours : jamais deux avions au même poste, les avions de la nuit gardent leur place',`${md.ov} chevauchement(s) sur ${md.pairs} sur ${md.days} jours ${md.ex.join(' ')}`);
   }catch(e){ ok(false,'Le test lui-même a planté',e.message); }
   finally{ try{ b&&await b.close(); }catch(e){} srv.close(); console.log(fails?`\n❌ ${fails} contrôle(s) en échec : NE PAS mettre en ligne.`:'\n✅ Tous les contrôles sont bons.'); process.exit(fails?1:0); }
 })();
