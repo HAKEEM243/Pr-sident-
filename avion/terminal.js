@@ -245,7 +245,16 @@ function tmSched(L){
   const ALL=[...L.deps,...(L.later||[])];
   for(const g of ALL){ const f=g.f, D=f.D, N=Math.min(f.Nv||f.N,1600), sc=[], ckL=[]; g._ckL=ckL; g.sched=sc;
     for(let i=0;i<N;i++){ const r=pfRng(D.key+'|sc'+i), tIn=D.ci.open+(D.ci.close-D.ci.open)*Math.pow(r(),0.85)*0.97, online=r()<(D.ci.online||0)/Math.max(1,f.N), bags=r()<0.8, kiosk=!(online&&!bags)&&(online||r()<0.3);
-      const row=f.man&&f.man.rows&&f.man.rows[i]; const x={i,tIn,online,bags:row?row.bags>0:bags,kiosk,r:r(),wc:r()<0.12,alarm:r()<0.1,row}; if(row&&(row.star||row.vip)){ x.tIn=D.ci.open+12*MIN; x.alarm=false; x.wc=false; x.vip=1; if(row.ptype) x.vipT=row.ptype; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
+      const row=f.man&&f.man.rows&&f.man.rows[i]; const x={i,tIn,online,bags:row?row.bags>0:bags,kiosk,r:r(),wc:r()<0.12,alarm:r()<0.1,row}; if(row&&(row.star||row.vip)){
+        // une personnalité arrive à SON heure, pas à l’ouverture de l’enregistrement :
+        // sinon elle poireaute trois heures au salon avant le vol
+        let tin=D.ci.open+12*MIN;
+        try{ const P=TM_PERS_BY_ID[row.pers]; if(P){ const dI=tmPersDayNo(TM.code,D.P), m=tmPersDaySched(dI);
+          // l’heure de la personnalité la plus tardive encore compatible avec la fermeture de l’enregistrement
+          let ts=null; for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue;
+            const t=tmPersTs(TM.code,e); if(t<=D.ci.close-45*MIN&&(ts==null||t>ts)) ts=t; }
+          if(ts!=null) tin=Math.max(D.ci.open+5*MIN,ts); } }catch(e){}
+        x.tIn=tin; x.alarm=false; x.wc=false; x.vip=1; if(row.ptype) x.vipT=row.ptype; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
       if(L.tf&&D.intl&&!(row&&(row.star||row.vip))&&pfRng(D.key+'|tr'+i)()<L.tf){ x.transit=1; x.online=true; x.bags=false; x.kiosk=false; x.wc=false; x.alarm=false; const rm=pfRng(D.key+'|trm'+i)(); if(rm<0.04&&!g.later){ x.missed=1; x.tIn=D.gate.close+(2+rm*400)*MIN; } }   /* en correspondance : pas d'enregistrement ni de sûreté côté ville, valises transférées d'avion à avion */
       if(!x.transit&&!(row&&(row.star||row.vip))){ const lt=tmLateArr(D,x,row,i); if(lt){ x.tIn=lt.t; x.late=lt.why; if(!(x.online&&!x.bags)) x.kiosk=false; } }   /* arrive trop tard : ça dépend des embouteillages, de la pluie, du voyageur… */
       sc.push(x); if(x.transit){ x.ckStart=x.ckDone=x.tIn; continue; }
@@ -675,11 +684,13 @@ function tmParked(g,L,now){ const P=((TM.F&&TM.F.parked)||[]).map(p=>({reg:p.reg
   try{ if(typeof rivPresent==='function'){ const onStand=new Set(); for(const d of L.deps||[]) if(d.f.reg&&tmDepPlane(d,now)) onStand.add(d.f.reg); for(const a of L.arrs||[]) if(a.f.reg&&tmArrPlane(a,now)) onStand.add(a.f.reg);
       for(const x of rivPresentShown(TM.code,now)) if(!onStand.has(x.reg)) P.push({reg:x.reg,col:x.col,sc:x.cat==='prop'?0.5:x.cat==='wb'?1:0.66,tag:''}); TM.remote=P.map(p=>p.reg); } }catch(e){ console.warn(e); }
   if(L.nd){ const occ=[]; for(const d of L.deps||[]) if(tmDepPlane(d,now)) occ.push([d.stand.x,d.stand.y]); for(const a of L.arrs||[]) if(tmArrPlane(a,now)) occ.push([a.door.x,a.sy]); { const pq=tmPres(now); if(pq) occ.push([pq.X,-64]); }   /* poste de l'avion présidentiel */
-    const used=new Set(), N=((typeof apGates==='function'&&apGates(TM.code))||[]).length||40, own=((TM.F&&TM.F.parked)||[]).slice().sort((a,b)=>a.a.id<b.a.id?-1:1), gp=new Map();
-    for(const p of own) gp.set(p.reg,gateSlot(TM.code,p.a));   /* comme sur la carte et en 3D : vos avions garés, un poste chacun */
-    try{ for(const x of rivPresentShown(TM.code,now)) if(x.gate&&!gp.has(x.reg)) gp.set(x.reg,x.gate); }catch(e){}
-    const rest=[]; for(const p of P){ const q=gp.get(p.reg), x=ndjX(q), y=ndjY(q); if(x!=null&&!occ.some(o=>Math.abs(o[0]-x)<60&&o[1]===y)){ occ.push([x,y]); tmPlane(g,x,y,p.col,y<TM_TWY?Math.PI:0,p.sc); g.fillStyle='#f8fafc'; g.font='700 7px system-ui'; g.fillText(p.reg+p.tag,x+6,y<TM_TWY?y+12:y-4); } else rest.push(p); }
-    P.length=0; P.push(...rest); if(!P.length) return; }   /* N'Djili : chaque avion garé à son poste de la 3D ; s'il est pris, sur une aire éloignée */
+    const gp=new Map();
+    // seuls les avions des AUTRES compagnies réellement à une porte y sont dessinés : un avion garé (le vôtre,
+    // en attente ou en maintenance) n'occupe JAMAIS un poste passager devant l'aérogare — sinon on voit
+    // toujours un avion planté là, immobile. Ils vont tous sur l'aire éloignée, comme les avions parqués.
+    try{ for(const x of rivPresentShown(TM.code,now)) if(x.gate&&!(TM.F&&TM.F.parked||[]).some(p=>p.reg===x.reg)) gp.set(x.reg,x.gate); }catch(e){}
+    const rest=[]; for(const p of P){ const q=gp.get(p.reg), x=q?ndjX(q):null, y=q?ndjY(q):null; if(x!=null&&!occ.some(o=>Math.abs(o[0]-x)<60&&o[1]===y)){ occ.push([x,y]); tmPlane(g,x,y,p.col,y<TM_TWY?Math.PI:0,p.sc); g.fillStyle='#f8fafc'; g.font='700 7px system-ui'; g.fillText(p.reg+p.tag,x+6,y<TM_TWY?y+12:y-4); } else rest.push(p); }
+    P.length=0; P.push(...rest); if(!P.length) return; }   /* N'Djili : postes du plan réservés aux vols du moment ; les avions garés vont sur l'aire éloignée */
   if(!P.length) return; const x0=(L.rx0!=null?L.rx0:L.bx0)+60, step=TM_PK_X, per=L.parkPer||Math.max(1,Math.floor(((L.rx1!=null?L.rx1:L.bx1)-40-x0)/step)+1);
   P.forEach((p,k)=>{ const row=Math.floor(k/per); if(row>7) return; const x=x0+(k%per)*step, y=(L.parkTop!=null?L.parkTop:L.top)+30+row*TM_PK_Y; tmPlane(g,x,y,p.col,Math.PI,p.sc); g.fillStyle='#f8fafc'; g.font='700 7px system-ui'; g.fillText(p.reg+p.tag,x-14,y-8); }); }
 // une valise vue de dessus : valise rigide (nervures, poignée, roulettes), sac de voyage (sangle), sac à dos, carton scotché, étiquette du vol
@@ -906,11 +917,58 @@ const TM_PERS_BY_ID={}; for(const P of TM_PERS) TM_PERS_BY_ID[P.id]=P;
 const TM_PERS_DAY=86400000;
 function tmPersDayNo(code,now){ const tz=typeof tzAt==='function'?tzAt(code,now):1; return Math.floor((now+tz*HOUR)/DAY); }
 function tmPersDate(code,dayI){ const tz=typeof tzAt==='function'?tzAt(code,dayI*DAY):1; return new Date(dayI*DAY-tz*HOUR); }
-// événements de la personnalité autour du jour courant : arrivée (in) et départ (out)
-function tmPersEvents(P,dayI){ const k=Math.floor((dayI-P.off)/P.cyc), out=[]; for(let j=k-1;j<=k+2;j++){ const inD=P.off+j*P.cyc; out.push({kind:'in',day:inD,k:j},{kind:'out',day:inD+P.stay,k:j}); } return out; }
-function tmPersToday(P,dayI){ for(const e of tmPersEvents(P,dayI)) if(e.day===dayI) return e; return null; }
-function tmPersNextEvent(P,dayI){ const ev=tmPersEvents(P,dayI).filter(e=>e.day>dayI).sort((a,b)=>a.day-b.day); return ev[0]||null; }
+// --- créneaux : UN SEUL groupe par créneau, jamais deux à la même heure -----------------
+// Le jour est découpé en minutes (0 → 1439), heure locale de l’aéroport. Tous les groupes
+// du jour sont répartis d’un bout à l’autre de la journée, chacun à SA minute : deux
+// personnalités ne peuvent donc pas arriver en même temps. L’ordre est stable : le même
+// jour redonne toujours le même planning, d’une construction de l’aérogare à la suivante.
+const TM_DAYMAP=new Map();   // jour → Map('id|kind' → événement, avec sa minute)
+function tmPersDaySched(dayI){
+  if(TM_DAYMAP.has(dayI)) return TM_DAYMAP.get(dayI);
+  const list=[];
+  for(const P of TM_PERS){
+    const k=Math.floor((dayI-P.off)/P.cyc);
+    for(let j=k-2;j<=k+2;j++){
+      const inD=P.off+j*P.cyc;
+      if(inD===dayI) list.push({P,kind:'in',day:inD,k:j});
+      if(inD+P.stay===dayI) list.push({P,kind:'out',day:inD+P.stay,k:j});
+    }
+  }
+  list.sort((a,b)=>hashStr(a.P.id+'|'+a.kind)-hashStr(b.P.id+'|'+b.kind));
+  const n=list.length, span=960, m0=330, step=n>1?Math.floor(span/n):0;   // de 05h30 jusque vers 21h30
+  list.forEach((e,i)=>{ e.min=Math.min(1400,m0+i*step); e.until=e.min+(e.P.type==='team'||e.P.type==='club'?90:60); });
+  const m=new Map(); for(const e of list) m.set(e.P.id+'|'+e.kind,e);
+  if(TM_DAYMAP.size>256) TM_DAYMAP.clear();
+  TM_DAYMAP.set(dayI,m); return m;
+}
+function tmPersEvents(P,dayI){   // les événements du groupe ce jour-là, avec leur minute
+  const m=tmPersDaySched(dayI), out=[];
+  for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(e) out.push(e); }
+  return out;
+}
+function tmPersToday(P,dayI,now){   // l’événement en cours à l’instant `now` (UN SEUL par personnalité)
+  const m=tmPersDaySched(dayI), tz=typeof tzAt==='function'?tzAt(TM.code,now!=null?now:dayI*DAY):1;
+  const mm=now!=null?Math.floor(((now+tz*HOUR)/60000)%1440):null;
+  for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue; if(mm==null||(mm>=e.min&&mm<e.until)) return e; }
+  return null;
+}
+function tmPersNextEvent(P,dayI,now){   // prochain événement (arrivée ou départ), avec sa minute
+  const tz=typeof tzAt==='function'?tzAt(TM.code,now!=null?now:dayI*DAY):1;
+  const cur=now!=null?Math.floor(((now+tz*HOUR)/60000)%1440):-1;
+  let best=null;
+  for(let d=dayI;d<=dayI+45;d++){
+    const m=tmPersDaySched(d);
+    for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue;
+      if(d===dayI&&e.min<=cur) continue;
+      const ord=d*1440+e.min; if(!best||ord<best.ord) best={e,ord}; }
+    if(best) break;
+  }
+  return best?best.e:null;
+}
 function tmPersWhen(code,dayI){ const d=tmPersDate(code,dayI); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
+function tmPersHM(min){ const h=Math.floor(min/60)%24, m=Math.floor(min)%60; return String(h).padStart(2,'0')+'h'+String(m).padStart(2,'0'); }
+// instant précis (ms) d'un événement : jour local + minute
+function tmPersTs(code,ev){ return ev.day*DAY-((typeof tzAt==='function'?tzAt(code,ev.day*DAY):1))*HOUR+ev.min*60000; }
 // --- qui voyage : la personnalité et son entourage ---------------------------------
 function tmPersPeople(P,kind,n,dayKey){
   const r=seeded(hashS(P.id+'|'+dayKey+'|'+kind)), pk=a=>a[Math.floor(r()*a.length)];
@@ -944,38 +1002,60 @@ function tmPersPeople(P,kind,n,dayKey){
   return out;
 }
 // --- choix du vol ---------------------------------------------------------------
-function tmPersWin(g,kind){ const D=g.f.D; if(kind==='out') return [D.ci.open-15*MIN,D.gate.close]; const c=D.cus&&D.cus.close?D.cus.close:D.arr+70*MIN; return [D.arr,c]; }
-function tmPersScore(g,kind,now,P){
-  const [a,b]=tmPersWin(g,kind); if(now>b+25*MIN) return 1e9;
-  let sc=(now<a)?(a-now)/MIN:0;
+// fenêtre utile d’un vol : au DÉPART c’est l’heure de décollage qui compte (on arrive ~75 min
+// avant), pas l’ouverture de l’enregistrement trois heures plus tôt — sinon la personnalité
+// poireaute des heures au salon. À l’ARRIVÉE c’est l’heure de pose.
+// fenêtre utile d’un vol. Au DÉPART, le créneau de la personnalité est son heure d’ARRIVÉE
+// dans l’aérogare : on choisit donc un vol qui décolle ~70 min plus tard (enregistrement,
+// sûreté, salon). À l’ARRIVÉE, c’est l’heure de pose qui compte.
+function tmPersWin(g,kind){ const D=g.f.D;
+  if(kind==='out'){ const P=D.P; return [P-85*MIN,P-55*MIN]; }
+  return [D.arr-10*MIN,D.arr+25*MIN];
+}
+function tmPersScore(g,kind,now,P,ts){
+  const [a,b]=tmPersWin(g,kind), target=(ts!=null?ts:now);
+  let dt=0; if(target<a) dt=(a-target)/MIN; else if(target>b) dt=(target-b)/MIN;
+  if(dt>95) return 1e9;   /* le vol est trop loin du créneau : on n’y met personne */
   const o=kind==='out'?g.f.D.B:g.f.D.A, code=(o&&o.code)||'';
-  let pref=70; const i=P.pref?P.pref.indexOf(code):-1;
-  if(i>=0) pref=i*4; else if(g.f.D.intl) pref=30;
-  return sc+pref;
+  let pref=40; const i=P.pref?P.pref.indexOf(code):-1;
+  if(i>=0) pref=i*3; else if(g.f.D.intl) pref=20;
+  return dt*6+pref;
 }
 const TM_PM=new Map();   // mémoire : quelle personnalité est montée dans quel vol, et jusqu'à quand
 // place les personnalités du jour sur les vols visibles (avant le calcul des fiches)
+// chaque groupe n'occupe QUE son créneau horaire : jamais tout le monde en même temps
 function tmPersAssign(L,now){
   const code=TM.code; if(!code||!L) return;
   const dayI=tmPersDayNo(code,now), list=[], seen=new Set();
   // chaque construction ré-assigne depuis zéro : les lignes marquées lors de la précédente redeviennent libres
   TM.persGen=(TM.persGen||0)+1; const GEN=TM.persGen;
   if(TM.persDay!==dayI){ TM.persDay=dayI; TM.persSeen=new Set(); }
-  const outF=[...L.deps,...(L.later||[]),...(L.taxi||[])].filter(g=>g.f&&g.f.D&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10);
+  // seulement les vols qui ONT une porte : sur un vol « pas encore affiché » (L.later) le parcours
+  // s’arrête au salon et la personnalité reste plantée des heures — c’est ce qui donnait l’impression
+  // qu’elle ne partait jamais. On ne prend un vol sans porte que s’il n’y a vraiment rien d’autre.
+  const okG=g=>g.f&&g.f.D&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10;
+  const gateF=[...L.deps,...(L.taxi||[])].filter(okG);
+  const outF=gateF.length?gateF:[...(L.later||[])].filter(okG);
   const inF=(L.arrs||[]).filter(g=>g.f&&g.f.D&&!g.f.soon&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10);
-  // les personnalités du jour, les plus « lourdes » d’abord (chefs d’État, sélections), plafonnées pour rester crédible
+  // le créneau et l'instant exact de chaque groupe présent aujourd'hui
+  const tz=typeof tzAt==='function'?tzAt(code,now):1, nowMin=Math.floor(((now+tz*HOUR)/60000)%1440);
   const tod=[];
-  for(const P of TM_PERS){ const ev=tmPersToday(P,dayI); if(ev) tod.push({P,ev}); }
+  for(const P of TM_PERS){
+    const ev=tmPersToday(P,dayI,now); if(!ev) continue;
+    // en avance (le vol doit décoller avant le créneau) ou en retard (le vol arrive après) :
+    // on garde le groupe visible pendant tout son créneau, avec une tolérance d'une heure
+    tod.push({P,ev,ts:tmPersTs(code,ev),dt:Math.max(0,(nowMin-ev.min))});
+  }
   const rank=T=>({pres:0,org:1,team:2,club:3,star:4,inv:5})[T]||6;
   tod.sort((a,b)=>rank(a.P.type)-rank(b.P.type)||(b.P.g||0)-(a.P.g||0));
-  for(const {P,ev} of tod.slice(0,TM_PERS_MAX)){
+  for(const {P,ev,ts} of tod.slice(0,TM_PERS_MAX)){
     const pool=(ev.kind==='out'?outF:inF).filter(g=>!g._pers);
     if(!pool.length) continue;
     // même choix qu'à la construction précédente tant que le vol est encore là (pas de doublon)
     const mk=code+'|'+P.id+'|'+ev.kind+'|'+dayI, memo=TM_PM.get(mk);
     let g=null;
     if(memo){ const f2=pool.find(x=>x.f.D.key===memo.fk); if(f2&&now<memo.end+10*MIN) g=f2; }
-    if(!g){ let best=1e9; for(const x of pool){ const sc=tmPersScore(x,ev.kind,now,P); if(sc<best){ best=sc; g=x; } } if(best>=1e9) g=null; }
+    if(!g){ let best=1e9; for(const x of pool){ const sc=tmPersScore(x,ev.kind,now,P,ts); if(sc<best){ best=sc; g=x; } } if(best>=1e9) g=null; }
     if(!g) continue;
     const n=P.type==='team'?14:P.type==='pres'?4:1+(P.g||0);
     const ppl=tmPersPeople(P,ev.kind,n,dayI);
@@ -1021,15 +1101,17 @@ function tmPersAssign(L,now){
 function tmPersBadge(g,p,x,y,r0,s,now){
   const row=p.row||{}, T=TM_PTYPE[row.ptype]||TM_PTYPE.star, P=row.pers?TM_PERS_BY_ID[row.pers]:null;
   const gold=(row.ptype==='star'||(row.star&&!row.ptype));
-  if(gold){ const sz=9/s+2, sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath();
+  if(gold){ const sz=Math.min(4,7/Math.max(0.35,s)+1), sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath();
     for(let j=0;j<10;j++){ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?sz*0.42:sz; g.lineTo(x+Math.cos(a)*rr,sy+Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); return; }
-  const sz=Math.min(9,Math.max(2.6,12/s+0.9)), sy=y-r0*4-sz*1.15, ico=(P&&(P.type==='team'||P.type==='club'||P.type==='pres'))?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
+  // taille bornée en PIXELS ÉCRAN (12 px au plus, quelle que soit la vue) : un drapeau
+  // ne doit jamais devenir énorme en zoom rapproché
+  const sz=Math.min(6.5,12/Math.max(0.35,s)), sy=y-r0*4-sz*1.15, ico=(P&&(P.type==='team'||P.type==='club'||P.type==='pres'))?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
   g.save(); g.translate(x,sy);
   g.fillStyle='rgba(2,6,23,.45)'; g.beginPath(); g.arc(sz*0.12,sz*0.12,sz*0.92,0,6.283); g.fill();
-  g.strokeStyle=col+'55'; g.lineWidth=Math.max(1.2,sz*0.22); g.beginPath(); g.arc(0,0,sz*1.25,0,6.283); g.stroke();
-  g.fillStyle='rgba(15,23,42,.94)'; g.strokeStyle=col; g.lineWidth=Math.max(0.9,sz*0.16);
+  g.strokeStyle=col+'55'; g.lineWidth=Math.max(0.5,sz*0.22); g.beginPath(); g.arc(0,0,sz*1.25,0,6.283); g.stroke();
+  g.fillStyle='rgba(15,23,42,.94)'; g.strokeStyle=col; g.lineWidth=Math.max(0.4,sz*0.16);
   g.beginPath(); g.arc(0,0,sz*0.9,0,6.283); g.fill(); g.stroke();
-  g.font=`${Math.round(sz*1.15)}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
+  g.font=`${Math.max(1,Math.round(sz*1.05))}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
   g.textAlign='left'; g.textBaseline='alphabetic'; g.restore();
 }
 // --- panneau « personnalités » ------------------------------------------------------
@@ -1053,18 +1135,18 @@ function tmPersPanel(){
           `<br><span class="small mut">${esc(P.note||'')}</span></div>`;
       }).join('')+`</div>`;
   }
-  // 2) les prochaines arrivées, triées par date
+  // 2) les prochaines arrivées, triées par jour puis par heure
   const nxt=[];
-  for(const P of TM_PERS){ if(cur.has(P.id)) continue; const e=tmPersNextEvent(P,dayI); if(e) nxt.push({P,e}); }
-  nxt.sort((a,b)=>a.e.day-b.e.day);
-  const byDay=new Map(); for(const z of nxt.slice(0,12)){ const k=z.e.day; if(!byDay.has(k)) byDay.set(k,[]); byDay.get(k).push(z); }
+  for(const P of TM_PERS){ if(cur.has(P.id)) continue; const e=tmPersNextEvent(P,dayI,now); if(e) nxt.push({P,e}); }
+  nxt.sort((a,b)=>(a.e.day*1440+a.e.min)-(b.e.day*1440+b.e.min));
+  const byDay=new Map(); for(const z of nxt.slice(0,14)){ const k=z.e.day; if(!byDay.has(k)) byDay.set(k,[]); byDay.get(k).push(z); }
   if(byDay.size){
-    html+=`<div style="margin-top:10px"><div style="font:800 12px system-ui;color:#93c5fd">📅 PROCHAINES ARRIVÉES</div>`+
+    html+=`<div style="margin-top:10px"><div style="font:800 12px system-ui;color:#93c5fd">📅 PROCHAINES ARRIVÉES · chacune à son heure</div>`+
       [...byDay.entries()].map(([d,arr])=>{
         const when=tmPersWhen(code,d), dd=(d-dayI);
         return `<div style="margin-top:5px"><span class="small" style="color:#fde047;font-weight:800">${when}${dd===1?' · demain':' · dans '+dd+' j'}</span>`+
-          arr.map(({P,e})=>{ const T=TM_PTYPE[P.type]||TM_PTYPE.star;
-            return `<div style="padding:3px 0 3px 6px;border-left:2px solid ${T.col}33">${P.av} <b>${esc(P.first)} ${esc(P.last)}</b> ${tmPersFlag(P.nat)} <span class="small mut">· ${esc(P.role)}</span> <span class="small" style="color:${e.kind==='out'?'#fca5a5':'#86efac'}">${e.kind==='out'?'🛫 repart':'🛬 arrive'}</span>`+
+          arr.sort((a,b)=>a.e.min-b.e.min).map(({P,e})=>{ const T=TM_PTYPE[P.type]||TM_PTYPE.star;
+            return `<div style="padding:3px 0 3px 6px;border-left:2px solid ${T.col}33"><span style="font:700 11px ui-monospace,Menlo,monospace;color:#fde047">${tmPersHM(e.min)}</span> ${P.av} <b>${esc(P.first)} ${esc(P.last)}</b> ${tmPersFlag(P.nat)} <span class="small mut">· ${esc(P.role)}</span> <span class="small" style="color:${e.kind==='out'?'#fca5a5':'#86efac'}">${e.kind==='out'?'🛫 repart':'🛬 arrive'}</span>`+
               (P.comp?`<br><span class="small" style="color:#93c5fd;padding-left:2px">🏆 ${esc(P.comp)}</span>`:'')+`</div>`;
           }).join('')+`</div>`;
       }).join('')+`</div>`;
