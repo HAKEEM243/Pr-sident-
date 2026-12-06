@@ -48,7 +48,7 @@ function autoManage(){
   S.autoMaint=true;
   // carburant et CO₂
   if(S.fuel.stock<S.fuel.cap*0.35){ const l=S.fuel.cap*0.85-S.fuel.stock; if(S.cash>l*fuelPrice()*1.3) buyFuel(l,true); }
-  if(S.co2.stock<S.co2.cap*0.3) buyCO2(S.co2.cap*0.7-S.co2.stock);
+  if(S.co2.stock<S.co2.cap*0.3 && (S.fleet||[]).some(a=>a.status!=='idle')) buyCO2(S.co2.cap*0.7-S.co2.stock);
   // avions livrés ou libres
   autoPlanAll();
 }

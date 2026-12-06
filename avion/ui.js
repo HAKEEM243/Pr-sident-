@@ -94,7 +94,8 @@ function renderTop(){
   $('#tb-name').innerHTML=`<span class="logo" style="background:${c.color}">${esc(c.logo)}</span><span class="nm">${esc(c.name)}</span>${stars(S.reputation)}`;
   $('#tb-cash').innerHTML=`<span class="${S.cash<0?'neg':''}">${fmtMoney(S.cash)}</span>`;
   const wk=ledSum(S.led.week||{},1)+ledSum(S.led.week||{},-1);
-  $('#tb-week').innerHTML=`<span class="mut">Semaine</span> <b class="${wk<0?'neg':'pos'}">${wk>=0?'+':''}${fmtMoney(wk)}</b>`;
+  const stock=ledStock(S.led.week||{});
+  $('#tb-week').innerHTML=`<span class="mut">Semaine</span> <b class="${wk<0?'neg':'pos'}" title="Résultat d'exploitation de la semaine (hors achats de réserve)">${wk>=0?'+':''}${fmtMoney(wk)}</b>${stock?` <span class="mut" title="Réserve de kérosène et de quotas CO₂ achetée cette semaine (ce n'est pas une perte : c'est du stock)">· stock ${fmtMoney(stock)}</span>`:''}`;
   $('#tb-time').innerHTML=`${['dim.','lun.','mar.','mer.','jeu.','ven.','sam.'][new Date(S.time).getUTCDay()]} ${fmtDate(S.time)} <b>${fmtTime(S.time)}</b>`;
   $('#tb-oil').innerHTML=`⛽ $${fuelPrice().toFixed(2)}/L`;
   if(typeof renderMailBadge==='function') renderMailBadge();

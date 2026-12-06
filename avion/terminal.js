@@ -772,13 +772,13 @@ const tmSay=(p,now,list)=>list[((p.i||0)*7+Math.floor(now/(3*MIN))+((p.i||0)%5))
 function tmMood(p,q,now){ if(!p||!p.K||p.staff||p.crew) return null; const K=p.K, k=Math.min(K._k||1,K.length-1), st=q.st||'', w=p.row, D=p.f&&p.f.D, grumpy=w&&/énerv|impatient/.test(w.mood||'')?1:0, m=x=>Math.round(x/MIN);
   const seg0=K[k-1]?K[k-1].t:now, here=now-seg0;   // depuis combien de temps elle fait ce qu'elle fait
   if(/raté|trop tard|clôturé/.test(st)){ const late=K[0]&&/arrive en retard/.test(K[0].st), jamW=late&&/embouteillage|bloquée/.test(K[0].st);
-    return {lvl:-2,t:tmSay(p,now,[...(jamW?['Ces embouteillages sur le boulevard… je le savais !','Deux heures dans les bouchons pour rater mon avion !','Ce trafic de Kinshasa, c’est pas possible !']:[]),'Putain, j’ai raté mon vol ! Je n’y crois pas…','Nzambe na ngai… l’avion est parti sans moi.','Je vais devoir racheter un billet ? Pas question !','Ma famille m’attend à l’arrivée… je les appelle comment ?','Bon, on respire. Il y aura bien un autre vol.','Ils n’ont pas pu attendre deux minutes ?','Je savais que j’aurais dû partir plus tôt.','Mon patron ne va jamais me croire.'])}; }
-  if(/perdue|pas arrivée/.test(st)) return {lvl:-2,t:'Putain, ma valise n’est pas arrivée ! Trois heures de vol pour ça…'};
+    return {lvl:-2,t:tmSay(p,now,[...(jamW?['Ces embouteillages sur le boulevard… je le savais !','Deux heures dans les bouchons pour rater mon avion !','Ce trafic de Kinshasa, c’est pas possible !']:[]),'J’ai raté mon vol ! Je n’y crois pas…','Nzambe na ngai… l’avion est parti sans moi.','Je vais devoir racheter un billet ? Pas question !','Ma famille m’attend à l’arrivée… je les appelle comment ?','Bon, on respire. Il y aura bien un autre vol.','Ils n’ont pas pu attendre deux minutes ?','Je savais que j’aurais dû partir plus tôt.','Mon patron ne va jamais me croire.'])}; }
+  if(/perdue|pas arrivée/.test(st)) return {lvl:-2,t:'Ma valise n’est pas arrivée ! Trois heures de vol pour ça…'};
   if(q.q){ const lim=grumpy?8:12;
-    if(here>2.2*lim*MIN) return {lvl:-2,t:tmSay(p,now,[`Putain, ça fait ${m(here)} minutes que je fais la queue ! J’en ai marre.`,`${m(here)} minutes debout… mes pieds !`,'Il n’y a qu’un seul guichet ouvert ou quoi ?','Eh ! Monsieur, ça avance devant ?',`Ça fait ${m(here)} minutes, je vais rater mon avion !`,'Mama na ngai, cette file ne bouge pas…'])};
+    if(here>2.2*lim*MIN) return {lvl:-2,t:tmSay(p,now,[`Ça fait ${m(here)} minutes que je fais la queue ! J’en ai marre.`,`${m(here)} minutes debout… mes pieds !`,'Il n’y a qu’un seul guichet ouvert ou quoi ?','Eh ! Monsieur, ça avance devant ?',`Ça fait ${m(here)} minutes, je vais rater mon avion !`,'Mama na ngai, cette file ne bouge pas…'])};
     if(here>lim*MIN) return {lvl:-1,t:tmSay(p,now,[`${m(here)} minutes déjà… ça n’avance pas.`,'Patience… patience…','J’aurais dû faire l’enregistrement en ligne.','Ça avance doucement, bon.','Encore un peu et c’est mon tour.'])};
     if(here<3*MIN) return {lvl:0,t:''}; }
-  if(/attend sa valise/.test(st)){ if(here>(grumpy?15:22)*MIN) return {lvl:-2,t:tmSay(p,now,[`Putain, ${m(here)} minutes au tapis et toujours pas ma valise !`,'Toutes les valises sont sorties sauf la mienne…','Ils l’ont mise dans un autre avion ou quoi ?','Je ne bouge pas d’ici sans ma valise.'])}; if(here>12*MIN) return {lvl:-1,t:tmSay(p,now,['Elle arrive quand, cette valise ?','La mienne est noire… comme toutes les autres.','Ah, celle-là ? Non, ce n’est pas la mienne.'])}; }
+  if(/attend sa valise/.test(st)){ if(here>(grumpy?15:22)*MIN) return {lvl:-2,t:tmSay(p,now,[`${m(here)} minutes au tapis et toujours pas ma valise !`,'Toutes les valises sont sorties sauf la mienne…','Ils l’ont mise dans un autre avion ou quoi ?','Je ne bouge pas d’ici sans ma valise.'])}; if(here>12*MIN) return {lvl:-1,t:tmSay(p,now,['Elle arrive quand, cette valise ?','La mienne est noire… comme toutes les autres.','Ah, celle-là ? Non, ce n’est pas la mienne.'])}; }
   if(p.dep===1&&D){ const dl=tmDelay(p.f); if(dl>=30&&/porte|attend|assis|café|restaurant|duty|salle/.test(st)) return {lvl:-2,t:`Encore ${dl} minutes de retard${p.f.dlw?' à cause de la météo':''}… j’en ai marre, j’ai un rendez-vous !`};
     if(dl>=12&&/porte|assis/.test(st)) return {lvl:-1,t:`${dl} minutes de retard, bon… on fait avec.`}; }
   // file d'attente qui vient de se terminer : rapide ou interminable ?
@@ -1075,23 +1075,38 @@ function tmEvHtml(t){ const E=tmEv(t), c=TM.code, hm=x=>ahHM(ahLocalHour(c,x)), 
   return out.join(''); }
 function tmLocalHour(){ const t=tmNow(); if(typeof ahLocalHour==='function') return ahLocalHour(TM.code,t); const A=AP(TM.code)||{}, tz=A.utc!=null?A.utc:Math.round((A.lon||0)/15); return (((t/HOUR+tz)%24)+24)%24; }
 const TM_OPS=[['sec','🔍 Lignes de sûreté',2500],['pol','🛂 Guichets de police (départ)',1800],['ck','🎫 Comptoirs par vol',900]];
-function tmDash(){ const L=TM.L, c=TM.cnt||{}, W=L.W||{}, now=tmNow(), o=tmOps(TM.code);
+function tmDash(){ const L=TM.L, c=TM.cnt||{}, W=L.W||{}, now=tmNow(), o=tmOps(TM.code), A=AP(TM.code)||{};
   const val={sec:[L.nL,c.sec,tmWait(W.sec||[],now)],pol:[L.nB,c.pol,tmWait(W.pol||[],now)],ck:[o.ck,c.ck,tmWait(W.ck||[],now)]};
-  tmInfo(`<b>📊 Gestion de l’aérogare</b><div class="small mut">Renforcez les équipes : les files raccourcissent tout de suite. Chaque renfort est payé une fois.</div>`+
-    TM_OPS.map(([k,l,cost])=>`<div style="display:flex;align-items:center;gap:6px;margin-top:6px"><div style="flex:1"><b>${l}</b><br><span class="small">${k==='ck'?'+'+val.ck[0]+' en renfort':val[k][0]+' ouvert(e)s'} · ${val[k][1]||0} en file · attente ~${val[k][2]} min</span></div>`+
-      `<button class="btn" data-op="${k}" data-d="-1">➖</button><button class="btn" data-op="${k}" data-d="1">➕ ${fmtMoney(cost)}</button></div>`).join('')+
-    `<div style="margin-top:8px"><button class="btn" data-heat>${TM.heat?'🌡️ Masquer la carte de chaleur':'🌡️ Carte de chaleur de la foule'}</button></div>`);
+  const totQ=(c.sec||0)+(c.pol||0)+(c.ck||0), att=Math.round((val.sec[2]+val.pol[2]+val.ck[2])/3)||0;
+  const card=(v,l,col)=>`<div style="flex:1;background:#0f172a;border:1px solid rgba(148,163,184,.25);border-radius:10px;padding:6px 8px;text-align:center"><div style="font:800 18px/1.1 ui-monospace,Menlo,monospace;color:${col}">${v}</div><div style="font:600 9.5px system-ui;color:#94a3b8;text-transform:uppercase;letter-spacing:.4px;margin-top:2px">${l}</div></div>`;
+  const row=(k,l,cost)=>{ const v=val[k], sat=v[2]>18?'#f87171':v[2]>10?'#fbbf24':'#4ade80';
+    return `<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(148,163,184,.14)">`+
+      `<div style="flex:1;min-width:0"><div style="font:700 12.5px system-ui;color:#e2e8f0">${l}</div>`+
+      `<div style="font:500 10.5px system-ui;color:#94a3b8">${k==='ck'?'+'+v[0]+' en renfort':v[0]+' ouvert(e)s'} · ${v[1]||0} en file · <span style="color:${sat};font-weight:700">~${v[2]} min</span></div></div>`+
+      `<button class="btn" data-op="${k}" data-d="-1" style="padding:4px 8px">➖</button><button class="btn" data-op="${k}" data-d="1" style="padding:4px 8px;white-space:nowrap">➕ ${fmtMoney(cost)}</button></div>`; };
+  tmInfo(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font:800 14px system-ui">🏢 Gestion de l’aérogare</b><span style="font:600 10.5px system-ui;color:#94a3b8">${esc(A.city||TM.code)} · ${esc(TM.code)}</span></div>`+
+    `<div style="display:flex;gap:6px;margin:7px 0 4px">${card(totQ,'En attente',totQ>60?'#f87171':totQ>25?'#fbbf24':'#4ade80')}${card(att+'′','Attente moy.',att>15?'#f87171':att>8?'#fbbf24':'#4ade80')}${card(c.board||0,'Embarquement','#60a5fa')}</div>`+
+    `<div class="small mut" style="font-size:10.5px">Renforcez une équipe : la file raccourcit immédiatement. Chaque renfort est facturé une seule fois.</div>`+
+    TM_OPS.map(([k,l,cost])=>row(k,l,cost)).join('')+
+    `<div style="margin-top:8px"><button class="btn" data-heat style="width:100%">${TM.heat?'🌡️ Masquer la carte de chaleur':'🌡️ Afficher la carte de chaleur de la foule'}</button></div>`);
   const el=document.getElementById('tmInfo'); el.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{ const k=b.dataset.op, d=+b.dataset.d, cap=k==='ck'?4:2; if(d>0&&o[k]>=cap) return toast('Maximum atteint pour cet aéroport','warn'); if(d<0&&o[k]<=0) return;
       o[k]+=d; if(d>0){ const cost=TM_OPS.find(x=>x[0]===k)[2]; try{ book('admin',-cost); logMsg(`🏢 Renfort à ${AP(TM.code).city} : ${TM_OPS.find(x=>x[0]===k)[1]} (+1) — ${fmtMoney(cost)}`,'info'); }catch(e){} } TM.built=0; TM.dashAt=0; });
   const h=el.querySelector('[data-heat]'); if(h) h.onclick=()=>{ TM.heat=!TM.heat; TM.dashAt=0; }; }
 // résolution adaptative : si le téléphone peine (moins de ~18 images/s), l'image est un peu moins fine mais fluide
 function tmAdapt(dF){ if(dF>400||document.hidden) return; TM.fa=(TM.fa||33)*0.94+dF*0.06; TM.fn=(TM.fn||0)+1; if(TM.fn%40) return; const tn=performance.now();
-  if(TM.fa>44&&TM.dpr>1.01){ TM.dprHi=TM.dpr; TM.dpr=Math.max(1,TM.dpr-0.25); TM.fa=38; TM.dprAt=tn; }   /* image trop lente (moins de ~23 images/s) : définition réduite */
-  else if(TM.fa>44&&!TM.slow){ TM.slow=1; TM.fa=50; TM.dprAt=tn; }   /* déjà au minimum : 20 images/s régulières plutôt que des à-coups */
+  // Budget d'images adaptatif : on vise 24 im/s sur un appareil à l'aise, et on
+  // descend par paliers jusqu'à 15 im/s seulement si l'appareil peine vraiment.
+  if(TM.fa>46&&TM.dpr>1.01){ TM.dprHi=TM.dpr; TM.dpr=Math.max(1,TM.dpr-0.25); TM.fa=40; TM.dprAt=tn; }   /* image trop lente : définition réduite d'abord */
+  else if(TM.fa>46&&!TM.slow){ TM.slow=1; TM.fa=50; TM.dprAt=tn; }   /* déjà au minimum : ~20 im/s régulières plutôt que des à-coups */
+  else if(TM.fa>60){ TM.slow=2; TM.dprAt=tn; }   /* appareil vraiment à la peine : ~15 im/s, l'aérogare reste utilisable */
   else if(TM.slow&&TM.fa<52&&tn-(TM.dprAt||0)>15000){ TM.slow=0; TM.dprAt=tn; }
   else if(TM.fa<36&&tn-(TM.dprAt||0)>8000&&TM.dpr+0.25<(TM.dprHi||TM.dprMax||2)+0.001&&TM.dpr+0.25<=(TM.dprMax||2)&&TM.dpr+0.25<(TM.dprHi||9)){ TM.dpr+=0.25; TM.dprAt=tn; } }
 function tmDraw(){
-  if(!TM.open) return; TM.raf=requestAnimationFrame(tmDraw); { const tn=performance.now(); if(TM.lastF&&tn-TM.lastF<(TM.slow?48:30)) return; const dF=TM.lastF?tn-TM.lastF:33; TM.lastF=tn; tmAdapt(dF); }   // 30 images par seconde au plus
+  if(!TM.open) return;
+  // Onglet en arrière-plan : on arrête complètement le rendu (économie de batterie).
+  if(typeof document!=='undefined' && document.hidden){ TM.lastF=0; TM.raf=requestAnimationFrame(tmDraw); return; }
+  TM.raf=requestAnimationFrame(tmDraw);
+  { const tn=performance.now(), gap=TM.slow===2?66:TM.slow===1?48:41; if(TM.lastF&&tn-TM.lastF<gap) return; const dF=TM.lastF?tn-TM.lastF:41; TM.lastF=tn; tmAdapt(dF); }   // ~24 im/s (15 en cas d'appareil lent)
   const cv=TM.cv; if(!cv) return; const w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return;
   if(!TM.built){ TM.job=tmBuildGen(); TM.built=performance.now(); TM.loading=1; }   /* ouverture progressive : le jeu ne se fige plus pendant le calcul */
   if(TM.loading){ const t0=performance.now(); try{ while(performance.now()-t0<40){ if(TM.job.next().done){ TM.job=null; TM.loading=0; break; } } }catch(e){ TM.job=null; TM.loading=0; console.warn('aérogare',e); }
@@ -1271,7 +1286,7 @@ function tmDraw(){
   const DP=L.deps.map(d=>tmDepPlane(d,now)), AP2=L.arrs.map(a=>tmArrPlane(a,now)), TP=(L.taxi||[]).map(d=>tmDepPlane(d,now));
   { const key=[s,c.x,c.y,cv.width,cv.height,TM.built,TM.heat,DP.map(p=>p?(p.at?1:2):0).join(''),AP2.map(p=>p?(p.at?1:2):0).join('')].join('|'), stable=key===TM.camKey, tn=performance.now(); TM.camKey=key; TM.cacheOn=stable;
     if(stable){ if(!TM.sc||TM.sc.width!==cv.width||TM.sc.height!==cv.height){ TM.sc=document.createElement('canvas'); TM.sc.width=cv.width; TM.sc.height=cv.height; TM.scKey=null; }
-      if(TM.scKey!==key||tn-(TM.scAt||0)>3000){ g=TM.sc.getContext('2d'); prep(g,true); drawStatic(); TM.scKey=key; TM.scAt=tn; TM.scCam={s,x:c.x,y:c.y,d:TM.dpr,w:cv.width,h:cv.height}; g=main; }
+      if(TM.scKey!==key||tn-(TM.scAt||0)>6000){ g=TM.sc.getContext('2d'); prep(g,true); drawStatic(); TM.scKey=key; TM.scAt=tn; TM.scCam={s,x:c.x,y:c.y,d:TM.dpr,w:cv.width,h:cv.height}; g=main; }
       main.setTransform(1,0,0,1,0,0); main.drawImage(TM.sc,0,0); prep(main,false); }
     else if(TM.sc&&TM.scCam&&TM.scCam.w===cv.width&&TM.scCam.h===cv.height&&TM.scKey&&Math.abs(Math.log(s/TM.scCam.s))<0.9){   /* caméra en mouvement : on déplace l'image déjà dessinée (fluide), le décor exact revient dès l'arrêt */
       const C0=TM.scCam, k=(s*TM.dpr)/(C0.s*C0.d); main.setTransform(1,0,0,1,0,0); main.fillStyle='#1e293b'; main.fillRect(0,0,cv.width,cv.height); main.setTransform(k,0,0,k,(C0.x-c.x)*s*TM.dpr,(C0.y-c.y)*s*TM.dpr); main.drawImage(TM.sc,0,0); prep(main,false); TM.moveDraw=1; }
@@ -1346,7 +1361,7 @@ function tmDraw(){
     hd.innerHTML=`<span data-hdx="1" style="float:right;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:3px 8px;font-weight:800">▴ Réduire</span>`+tmClockHtml(now)+`${document.getElementById('tmPanel')&&document.getElementById('tmPanel').hidden?'📋':'✖'} 👥 ${n.toLocaleString('fr-FR')} personnes · ${nd} départ · ${na} arrivée<br><span style="color:#cbd5e1;font-weight:500">🎫 ${cnt.ck} en file (~${tmWait(W.ck||[],now)} min) · 🔍 ${cnt.sec} (~${tmWait(W.sec||[],now)} min) · 🛂 ${cnt.pol} (~${tmWait(W.pol||[],now)} min) · 🚪 ${cnt.board} · 🛂 arrivées ${cnt.imm} · 🧳 ${cnt.belt} au tapis · 🤗 ${cnt.greet||0} accueillent · 👮 ${cnt.staff||0} agents · 👨‍✈️ ${cnt.crew||0} équipage</span>`; if(Math.random()<0.15) tmBoard(); }
 }
 function tmOpen(code){
-  code=code||tmNearest(); if(!code||typeof pfData!=='function') return; TM.code=code; TM.th=null; TM.open=true; TM.sel=null; TM.selF=null; TM.built=0; TM.cam=null; TM.goal=null; TM.moved=0; TM.dprMax=Math.min(2,window.devicePixelRatio||1); TM.dpr=('ontouchstart' in window)&&TM.dprMax>1.5?1.5:TM.dprMax; TM.dprHi=0; TM.dprAt=performance.now(); TM.job=null; TM.fa=33;
+  code=code||tmNearest(); if(!code||typeof pfData!=='function') return; TM.code=code; TM.th=null; TM.open=true; TM.sel=null; TM.selF=null; TM.built=0; TM.cam=null; TM.goal=null; TM.moved=0; TM.dprMax=Math.min(2,window.devicePixelRatio||1); TM.dpr=('ontouchstart' in window)&&TM.dprMax>1.35?1.35:TM.dprMax; TM.dprHi=0; TM.dprAt=performance.now(); TM.job=null; TM.fa=41; TM.slow=0; TM.sc=null; TM.scKey=null; TM.scAt=0;
   let ov=document.getElementById('tmOv'); if(ov) ov.remove();
   ov=document.createElement('div'); ov.id='tmOv'; const A=AP(code);
   ov.innerHTML=`<style>#tmOv{position:fixed;inset:0;z-index:2000;background:#0b1220;color:#e2e8f0;overflow:hidden}
