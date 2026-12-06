@@ -883,13 +883,13 @@ function tmPersBadge(g,p,x,y,r0,s,now){
   const gold=(row.ptype==='star'||(row.star&&!row.ptype));
   if(gold){ const sz=9/s+2, sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath();
     for(let j=0;j<10;j++){ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?sz*0.42:sz; g.lineTo(x+Math.cos(a)*rr,sy+Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); return; }
-  const sz=Math.max(7,13/s+2.4), sy=y-r0*4-sz*1.15, ico=(P&&P.type==='team')?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
+  const sz=Math.min(9,Math.max(2.6,12/s+0.9)), sy=y-r0*4-sz*1.15, ico=(P&&P.type==='team')?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
   g.save(); g.translate(x,sy);
   g.fillStyle='rgba(2,6,23,.45)'; g.beginPath(); g.arc(sz*0.12,sz*0.12,sz*0.92,0,6.283); g.fill();
   g.strokeStyle=col+'55'; g.lineWidth=Math.max(1.2,sz*0.22); g.beginPath(); g.arc(0,0,sz*1.25,0,6.283); g.stroke();
   g.fillStyle='rgba(15,23,42,.94)'; g.strokeStyle=col; g.lineWidth=Math.max(0.9,sz*0.16);
   g.beginPath(); g.arc(0,0,sz*0.9,0,6.283); g.fill(); g.stroke();
-  g.font=`${Math.round(sz*1.25)}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
+  g.font=`${Math.round(sz*1.15)}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
   g.textAlign='left'; g.textBaseline='alphabetic'; g.restore();
 }
 // --- panneau « personnalités » ------------------------------------------------------
@@ -1575,7 +1575,7 @@ function tmDraw(){
               `<b>${esc(w.first)} ${esc(w.last)}</b><br><span class="small">${esc(w.prole||w.job)}${main?' · '+esc(P.role||''):''}</span></div></div>`+
               `<div class="small" style="margin-top:5px;color:#fde68a;font-weight:700">🎖️ ${esc(ent?'Embarquement prioritaire · coupe-file':'Passage prioritaire · salon d’honneur')}</div>`+
               `<div class="small mut" style="margin-top:4px">${esc(P.note||w.story||'')}${w.pwhy?' · <b style="color:#93c5fd">'+esc(w.pwhy)+'</b>':''}</div>`+
-              `<div class="small" style="margin-top:5px">✈️ <b>${esc(tmAirline(p.f).name)}</b> · vol <b>${esc(p.f.fn)}</b> · ${p.dep?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):'arrivé de '+esc(p.f.D.A.city)}<br>Siège <b>${esc(w.seat)}</b> · ${w.age} ans · ${esc(COUNTRY_NAMES&&COUNTRY_NAMES[P.nat]||(COUNTRIES[P.nat]?COUNTRIES[P.nat][0]:''))}</div>`+
+              `<div class="small" style="margin-top:5px">✈️ <b>${esc(tmAirline(p.f).name)}</b> · vol <b>${esc(p.f.fn)}</b> · ${p.dep?esc(p.f.D.A.city)+' → '+esc(p.f.D.B.city):'arrivé de '+esc(p.f.D.A.city)}<br>Siège <b>${esc(w.seat)}</b> · ${w.age} ans · ${esc((COUNTRIES[P.nat]&&COUNTRIES[P.nat][0])||'')}</div>`+
               `<div class="small" style="margin-top:4px">En ce moment : <b>${esc(q.st)}</b>${tmThought(p,q)}</div>`);
           } }
         else if(p.row){ const w=p.row, cl={f:'👑 Première',j:'💼 Affaires',w:'💺 Premium',y:'💺 Économique'}[w.cls]||'';
