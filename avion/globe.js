@@ -62,8 +62,28 @@ setInterval(()=>{ try{ if(typeof G==='undefined'||!G||!G.viewer||$('#globe').hid
 function live3D(on){ try{ if(on&&!$('#globe').hidden&&!document.hidden) localStorage.setItem('se-3d-live','1'); else localStorage.removeItem('se-3d-live'); }catch(e){} }
 document.addEventListener('visibilitychange',()=>{ live3D(!document.hidden); if(!document.hidden&&G&&G.snowOn) snowStart3D(); });
 window.addEventListener('pagehide',()=>live3D(false));
+// téléphone : 30 s après la fermeture, la 3D est entièrement libérée (mémoire graphique rendue à l'iPhone) ; elle se reconstruit à la prochaine ouverture
+/* Vue 3D détruite : chaque module lâche ses objets de l'ancienne scène (sinon la mémoire n'est jamais rendue,
+   et certains objets « déjà créés » pointaient vers une scène morte : lumières de ville, véhicules au sol…).
+   Tous les modules recréent leurs objets dès qu'ils voient une vue différente. */
+/* Cesium garde dans ses caches internes l'ancienne scène et l'ancien canvas : nos écouteurs ne doivent plus y pointer vers la vue */
+function unhook3D(V){ try{ V.entities.removeAll(); }catch(e){} try{ V.dataSources.removeAll(true); }catch(e){} try{ V.scene.primitives.removeAll(); }catch(e){} try{ V.scene.canvas.removeEventListener('webglcontextlost',V._seLost); }catch(e){} try{ V.scene.renderError.removeEventListener(V._seErr); }catch(e){} try{ V._seLost=V._seErr=null; }catch(e){} }
+function forget3D(){
+  const nul=(o,...ks)=>{ if(o&&typeof o==='object') for(const k of ks) try{ o[k]=null; }catch(e){} };
+  const T=f=>{ try{ return f(); }catch(e){ return null; } };
+  nul(T(()=>VIS),'viewer','stage'); T(()=>{ _visHooked=null; });
+  for(const o of [T(()=>LIVE),T(()=>RD),T(()=>RW),T(()=>BT),T(()=>TK),T(()=>CL),T(()=>TR),T(()=>P3),T(()=>CINE),T(()=>PPL),T(()=>GR3D),T(()=>HUD3)]) nul(o,'viewer');
+  nul(T(()=>RW),'prim'); nul(T(()=>CL),'col'); nul(T(()=>TM),'hv'); nul(T(()=>OFF),'w'); nul(T(()=>VY),'hooked'); nul(T(()=>WP),'fl','flV','flB');
+  nul(T(()=>FX2),'ctr','ctrV','rab','rabV','rabFor'); T(()=>{ FX2.trail=[]; FX2.sp=[]; });
+  nul(T(()=>FX),'lights','smoke','papi','rain','cabin','cabinFor','spot');
+  nul(T(()=>AP3D),'veh','gate'); T(()=>{ AP3D.bridges={}; }); T(()=>{ X3D.lmCity.clear(); X3D.cells.clear(); });
+  T(()=>rdReset()); T(()=>{ BT.boats=[]; BT.z=null; }); T(()=>{ try{ TK.handler&&TK.handler.destroy(); }catch(e){} TK.handler=null; TK.list=[]; TK.follow=null; });
+  T(()=>{ TR.list=[]; }); T(()=>{ PPL.ents={}; }); T(()=>{ GR3D.veh={}; }); T(()=>LIVE.ents.clear()); nul(T(()=>CINE),'stage'); nul(T(()=>HUD3),'sh');
+  nul(T(()=>AP3D),'lc','rc','ib','nt');   // propriétés partagées : elles gardaient la trace de chaque avion/bâtiment de l'ancienne vue
+  G3labels=[]; G3night=null;
+}
 function close3D(){
-  live3D(false);
+  live3D(false);   /* la vue reste en mémoire : la détruire puis la recréer coûte ~40 Mo à chaque fois (caches internes de Cesium) */
   globeFollow(null);
   document.body.classList.remove('globe-on'); $('#globe').hidden=true; $('#globeHud').hidden=true;
   const h=$('#rfsHud'); if(h) h.hidden=true;
@@ -173,16 +193,16 @@ function initGlobe(){
   try{ sc.globe.showGroundAtmosphere=true; sc.globe.atmosphereLightIntensity=12; sc.skyAtmosphere.atmosphereLightIntensity=40; }catch(e){}
   // filet de sécurité : si le rendu plante, on retire les décors optionnels et on redémarre
   viewer.showRenderLoopErrors=false;
-  sc.canvas.addEventListener('webglcontextlost',ev=>{ ev.preventDefault(); log3D('contexte graphique perdu',GQ.mode); cityLiteBump();
+  sc.canvas.addEventListener('webglcontextlost',viewer._seLost=ev=>{ ev.preventDefault(); log3D('contexte graphique perdu',GQ.mode); cityLiteBump();
     const again=Date.now()-(window._se3dLost||0)<30000; window._se3dLost=Date.now();
     GQ.mode='l'; GQ.mini=true; GQ.hq=false; try{ localStorage.setItem('se-q','l'); }catch(e){}
-    const g=G, fol=g&&g.follow; G=null; setTimeout(()=>{ try{ clearInterval(g.loop); g.viewer.destroy(); }catch(e){} },0);
+    const g=G, fol=g&&g.follow; G=null; setTimeout(()=>{ try{ clearInterval(g.loop); unhook3D(g.viewer); g.viewer.destroy(); }catch(e){} forget3D(); },0);
     if(again){ live3D(false); try{ close3D(); }catch(e){} fail3D('Le téléphone a coupé la carte graphique deux fois de suite (mémoire graphique pleine).'); return; }
     // première coupure : on relance tout seul la 3D en mode Minimal, sans quitter l'écran
     toast('⚙️ Le téléphone a manqué de mémoire graphique : relance de la 3D en mode Minimal…','warn');
     setTimeout(()=>{ if($('#globe').hidden) return; try{ initGlobe(); globeSync(true); if(fol&&S.fleet.some(a=>a.id===fol)) globeFollow(fol); renderGlobeHud(); log3D('relance minimale','ok'); }
       catch(e){ log3D('relance impossible',String(e&&e.message||e)); try{ close3D(); }catch(_){} toast('⛔ La 3D ne peut pas redémarrer sur cet appareil','bad'); } },700); },false);
-  sc.renderError.addEventListener((scene,err)=>{
+  sc.renderError.addEventListener(viewer._seErr=(scene,err)=>{
     console.warn('rendu 3D',err); log3D('erreur de rendu',String(err&&err.message||err)); G.safe=(G.safe||0)+1;
     // on compte les erreurs rapprochées : quelques erreurs isolées sur une longue session ne doivent pas figer la 3D
     const now=Date.now(); G.errT=(G.errT||[]).filter(t=>now-t<30000); G.errT.push(now); const burst=G.errT.length; if(GQ.mode!=='e'&&GQ.mode!=='l'){ GQ.mode='e'; try{ localStorage.setItem('se-q','e'); }catch(e){} try{ applyQuality(); }catch(e){} }

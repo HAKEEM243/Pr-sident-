@@ -285,6 +285,14 @@ const AC3D=(function(){
 
   /* ---------- assemblage glTF ---------- */
   const _cache={};
+  /* modèle binaire (.glb) dans un Blob : adresse courte « blob:… ». Avant : une adresse « data: » de plusieurs centaines de Ko,
+     que Cesium recopiait dans chacune de ses clés de cache (≈ 100 Mo de texte en 3D) — ce qui faisait fermer la page sur iPhone. */
+  function glbUrl(gltf,bin){ const js=new TextEncoder().encode(JSON.stringify(gltf)), jl=(js.length+3)&~3, bl=(bin.length+3)&~3, out=new Uint8Array(28+jl+bl), dv=new DataView(out.buffer);
+    dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,out.length,true);
+    dv.setUint32(12,jl,true); dv.setUint32(16,0x4E4F534A,true); out.set(js,20); for(let i=20+js.length;i<20+jl;i++) out[i]=0x20;
+    dv.setUint32(20+jl,bl,true); dv.setUint32(24+jl,0x004E4942,true); out.set(bin,28+jl);
+    try{ return URL.createObjectURL(new Blob([out],{type:'model/gltf-binary'})); }
+    catch(e){ let b=''; for(let i=0;i<out.length;i+=0x8000) b+=String.fromCharCode.apply(null,out.subarray(i,i+0x8000)); return 'data:model/gltf-binary;base64,'+btoa(b); } }
   function hexc(c){ if(!c) return [0.9,0.9,0.92,1]; if(c.startsWith('hsl')){ const m=c.match(/[\d.]+/g).map(Number); const h=m[0]/360,s=m[1]/100,l=m[2]/100; const q=l<.5?l*(1+s):l+s-l*s, p=2*l-q; const f=t=>{ t=(t+1)%1; return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }; return [f(h+1/3),f(h),f(h-1/3),1]; }
     const n=parseInt(c.replace('#',''),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,1]; }
   // texture du décor : nom de la compagnie (haut) et logo (bas, à gauche) — dessinés une fois par compagnie
@@ -308,7 +316,7 @@ const AC3D=(function(){
     for(let i=0;i<Pz.length;i++){ mn[i%3]=Math.min(mn[i%3],Pz[i]); mx[i%3]=Math.max(mx[i%3],Pz[i]); }
     const vp=addView(Pz,34962), vn=addView(N,34962), vt=addView(T,34962), vi=addView(I,34963);
     gltf.accessors.push({bufferView:vp,componentType:5126,count:Pz.length/3,type:'VEC3',min:mn,max:mx},{bufferView:vn,componentType:5126,count:N.length/3,type:'VEC3'},{bufferView:vt,componentType:5126,count:T.length/2,type:'VEC2'},{bufferView:vi,componentType:5123,count:I.length,type:'SCALAR'});
-    const a=gltf.accessors.length; gltf.images=[{uri:decoTexture(lv)}]; gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071}]; gltf.textures=[{source:0,sampler:0}];
+    const a=gltf.accessors.length; const du=decoTexture(lv), raw=atob(du.slice(du.indexOf(',')+1)), png=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) png[i]=raw.charCodeAt(i); gltf.images=[{bufferView:addView(png),mimeType:'image/png'}]; gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071}]; gltf.textures=[{source:0,sampler:0}];
     gltf.materials.push({pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0.05,roughnessFactor:0.32},alphaMode:'MASK',alphaCutoff:0.45,doubleSided:true});
     gltf.meshes.push({primitives:[{attributes:{POSITION:a-4,NORMAL:a-3,TEXCOORD_0:a-2},indices:a-1,material:gltf.materials.length-1}]});
     gltf.nodes.push({mesh:gltf.meshes.length-1,name:'deco'}); gltf.scenes[0].nodes.push(gltf.nodes.length-1);
@@ -344,9 +352,8 @@ const AC3D=(function(){
     for(const an of B.anim) node(an.name,an.P,an.T,an.kind==='rev'||an.kind==='win'||an.kind==='pdisc');
     if(B.deco) try{ decoNode(gltf,B.deco,lv,addView); }catch(e){ console.warn('décor avion',e); }
     const all=new Uint8Array(off); let o=0; for(const c of chunks){ all.set(c,o); o+=c.length; }
-    let bin=''; for(let i=0;i<all.length;i+=0x8000) bin+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));
-    gltf.buffers.push({byteLength:off, uri:'data:application/octet-stream;base64,'+btoa(bin)});
-    return _cache[key]={uri:'data:model/gltf+json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify(gltf)))), R:B.R, gH:B.gH, L:B.L, span:B.span, v:B.v,
+    gltf.buffers.push({byteLength:off});
+    return _cache[key]={uri:glbUrl(gltf,all), R:B.R, gH:B.gH, L:B.L, span:B.span, v:B.v,
       art:B.art, anim:B.anim.map(a=>({name:a.name,kind:a.kind,sg:a.sg,axis:a.axis,fw:a.fw,ang:a.ang,slow:a.slow}))};
   }
   /* ---------- configuration de vol : volets, train, aérofreins, inverseurs ---------- */

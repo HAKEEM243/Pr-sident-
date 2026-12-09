@@ -288,6 +288,17 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       const e=ext([...B.P.white,...B.P.grey]), tires=B.anim.filter(a=>a.kind==='gear').reduce((n,a)=>n+(a.P.tire||[]).length,0), fans=B.anim.filter(a=>a.kind==='fan').map(a=>Math.abs(a.T[0])).sort((x,y)=>x-y);
       return {len:+(e.mx[2]-e.mn[2]).toFixed(1), span:+(e.mx[0]-e.mn[0]).toFixed(1), tires, tiresLite:Bl.P.tire.length, fans:fans.map(x=>+x.toFixed(1)), fences:B.P.tail.length>=5, v:B.v}; });
     ok(a3.v==='a380'&&Math.abs(a3.len-72.7)<1.5&&Math.abs(a3.span-79.8)<1.5&&a3.tires===22&&a3.tiresLite===22&&a3.fans.length===4&&Math.abs(a3.fans[0]-15)<0.6&&Math.abs(a3.fans[3]-25.5)<0.6&&a3.fences,'A380 en 3D : 72,7 m × 79,8 m, 4 réacteurs à 15 m et 25,5 m, clôtures d’extrémité, 22 roues',JSON.stringify(a3));
+    // 3D sans plantage : avions en GLB binaire dans un Blob (pas d'énorme texte base64 en mémoire), texture intégrée ;
+    // relance après perte de la carte graphique : chaque module lâche l'ancienne scène (lumières, véhicules, effets recréés) ; la vue n'est pas détruite à la fermeture
+    const g3=await p.evaluate(async()=>{ const o={}; try{ const r=AC3D.uri(getModel('A388'),{...LV_RDC},false); o.blob=/^blob:/.test(r.uri); const buf=new Uint8Array(await (await fetch(r.uri)).arrayBuffer()), dv=new DataView(buf.buffer);
+        o.glb=dv.getUint32(0,true)===0x46546C67&&dv.getUint32(4,true)===2&&dv.getUint32(8,true)===buf.length; const jl=dv.getUint32(12,true), js=JSON.parse(new TextDecoder().decode(buf.subarray(20,20+jl)));
+        o.noB64=!JSON.stringify(js).includes('base64'); o.img=!js.images||js.images.every(i=>i.bufferView!=null); o.kb=Math.round(buf.length/1024);
+        const r2=AC3D.uri(getModel('A388'),{...LV_RDC},false); o.cached=r2.uri===r.uri; }catch(e){ o.err=e.message; }
+      const sv={l:FX.lights,v:AP3D.veh,c:FX2.ctr}; FX.lights={}; AP3D.veh={}; FX2.ctr={}; FX2.ctrV={}; CL.viewer={}; RD.viewer={};
+      try{ forget3D(); }catch(e){ o.ferr=e.message; } o.forgot=FX.lights===null&&AP3D.veh===null&&FX2.ctr===null&&FX2.ctrV===null&&CL.viewer===null&&RD.viewer===null&&G3labels.length===0;
+      const src=String(initGlobe), cl=String(close3D); o.lost=/webglcontextlost/.test(src)&&/unhook3D\(g\.viewer\)/.test(src)&&/forget3D\(\)/.test(src); o.keep=!/destroy\(/.test(cl);
+      FX.lights=sv.l; AP3D.veh=sv.v; FX2.ctr=sv.c; return o; });
+    ok(g3.blob&&g3.glb&&g3.noB64&&g3.img&&g3.cached&&g3.forgot&&g3.lost&&g3.keep&&!g3.err&&!g3.ferr,'3D sans plantage : avions en GLB binaire (Blob), relance propre après perte de la carte graphique, vue gardée à la fermeture',JSON.stringify(g3));
     // scénario d'ouverture : s'affiche au lancement, se dessine, « Passer » ouvre le jeu, « Ne plus montrer » le désactive
     const it=await (async()=>{ const c3=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); await c3.addInitScript(()=>{ window.SE_FORCE_INTRO=true; }); const p3=await c3.newPage(), e3=[]; p3.on('pageerror',e=>e3.push(e.message));
       await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForTimeout(2500);

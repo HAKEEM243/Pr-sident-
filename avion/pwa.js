@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261346';
+const GAME_VER='20261347';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🛡️ Vue 3D beaucoup plus stable sur téléphone','La vue 3D prend maintenant moitié moins de mémoire (les avions 3D sont stockés en format binaire compact au lieu d’un long texte), ce qui évite que le téléphone coupe la page en ouvrant la 3D. Et si le téléphone coupe quand même la carte graphique, la 3D redémarre proprement en mode Minimal avec tout son décor (lumières des villes, véhicules au sol, effets de vol), qui disparaissait auparavant.'],
   ['🅿️ N’Djili : plus jamais deux avions au même poste','Corrigé : après un ou deux jours de jeu, il arrivait que deux avions d’autres compagnies se retrouvent sur le même poste dans l’aérogare de Kinshasa. Les avions qui passent la nuit gardent maintenant exactement leur place le lendemain, un vol très retardé reste à son poste, et l’aire de stationnement éloignée tient compte des avions de la veille.'],
   ['🔗 Votre logo quand vous partagez le jeu','Quand vous envoyez le lien du jeu (WhatsApp, Messages, X…), l’aperçu montre maintenant le logo Hakvision Empire en grand, avec le nom et une phrase de présentation. L’icône a aussi un nouveau nom de fichier pour que l’iPhone ne garde plus l’ancienne en mémoire. Pour l’icône de l’écran d’accueil : supprimez le jeu de l’écran d’accueil puis rajoutez-le (Partager → Sur l’écran d’accueil).'],
   ['✈️ Airbus A380 refait à ses vraies cotes','En 3D, l’A380 a maintenant sa vraie silhouette : 72,7 m de long, 79,8 m d’envergure, fuselage double pont de 7,14 m sur 8,41 m, aile avec sa cassure (corde de 19 m à l’emplanture, 2,75 m au bout, dièdre 5,5°), clôtures en bout d’aile (haut et bas), 4 réacteurs Trent 900 placés comme sur le vrai avion (15 m et 25,5 m du fuselage), empennage de 30,4 m et train d’atterrissage à 22 roues (2 au nez, 4 sous chaque aile, 6 sous chaque côté du fuselage) qui rentre en vol.'],
