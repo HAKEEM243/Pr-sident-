@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261347';
+const GAME_VER='20261348';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,10 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['👑 Vraies personnalités, vrais vols','Plus de 100 vraies personnalités voyagent maintenant dans le monde du jeu, chacune sur un vrai vol régulier : vous la retrouvez sur la carte, en 3D, dans la fiche du vol et dans l’aérogare, au départ comme à l’arrivée (et en correspondance). Une même personne n’est jamais à deux endroits à la fois : un joueur en déplacement avec sa sélection n’est pas en même temps avec son club.'],
+  ['⚽ Sélections, clubs, jeunes et féminines','Léopards (Desabre, Mbemba, Wissa, Bakambu, Mayele…), Bleus (Deschamps, Mbappé…), Maroc, Sénégal, Côte d’Ivoire, Nigeria, Algérie, Égypte… avec leurs vrais joueurs et leur vrai âge ; Léopards U23, U20 et dames ; TP Mazembe, V.Club, DCMP, Al Ahly, PSG, Real, Barça, Liverpool… Les compétitions suivent les vraies dates : CAN 2025 au Maroc jusqu’au 18 janvier 2026, Coupe du monde 2026 (11 juin – 19 juillet) pour les équipes qualifiées. Quand on ne connaît pas un joueur, il est noté « Joueur n° » : jamais de faux nom.'],
+  ['🎖️ Chefs d’État en visite à N’Djili','L’avion présidentiel ne transporte plus seulement le président Félix Antoine Tshisekedi : des chefs d’État en exercice (João Lourenço, Cyril Ramaphosa, William Ruto, John Dramani Mahama, Bassirou Diomaye Faye…) arrivent en visite officielle dans leur propre avion, avec tapis rouge et cortège. Les présidents ne prennent plus de vol de ligne.'],
+  ['🎤 Célébrités et investisseurs','Fally Ipupa, Koffi Olomidé, Ferre Gola, Gims, Dadju, Mike Tyson (gala de boxe à Kinshasa), Didier Drogba, Burna Boy, Aliko Dangote, Mo Ibrahim… Les erreurs de l’ancienne liste sont corrigées (président du Ghana, du Sénégal, présidente du CIO, Commission de l’Union africaine) et les personnes inventées sont retirées.'],
   ['🛡️ Vue 3D beaucoup plus stable sur téléphone','La vue 3D prend maintenant moitié moins de mémoire (les avions 3D sont stockés en format binaire compact au lieu d’un long texte), ce qui évite que le téléphone coupe la page en ouvrant la 3D. Et si le téléphone coupe quand même la carte graphique, la 3D redémarre proprement en mode Minimal avec tout son décor (lumières des villes, véhicules au sol, effets de vol), qui disparaissait auparavant.'],
   ['🅿️ N’Djili : postes éloignés plus larges','Les postes éloignés de Kinshasa sont maintenant espacés de 85 m, comme les postes au contact (un A380 y tient sans toucher son voisin, en 3D comme dans l’aérogare), et les avions qui attendent leur tour de décoller se rangent entre ces postes et la piste : plus aucun avion collé à un autre.'],
   ['🅿️ N’Djili : plus jamais deux avions au même poste','Corrigé : après un ou deux jours de jeu, il arrivait que deux avions d’autres compagnies se retrouvent sur le même poste dans l’aérogare de Kinshasa. Les avions qui passent la nuit gardent maintenant exactement leur place le lendemain, un vol très retardé reste à son poste, et l’aire de stationnement éloignée tient compte des avions de la veille.'],
