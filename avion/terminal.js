@@ -63,19 +63,24 @@ function tmFakeMan(D,N,m){ try{ const j=Math.round(N*0.08); return manifestFor({
 function tmLazy(o,fl){ let m; Object.defineProperty(o,'man',{get(){ return m!==undefined?m:(m=fl.man||null); },set(v){ m=v; },enumerable:true,configurable:true}); return o; }
 function tmRivals(code,now,F){
   if(typeof rivFlight!=='function') return; const A0=AP(code); let nd=0, na=0; const CAPD=code==='FIH'?120:40, CAPA=code==='FIH'?80:24; const L=typeof rivRoutesAt==='function'?rivRoutesAt(code):[], seen=new Set();
+  const add=(R,r,i,dir,cyc,kind,force)=>{ const fl=rivFlight(R,r,i,dir,cyc); if(!fl||fl.ops===false) return;   /* vol annulé : aéroport fermé à l'heure prévue */ if(seen.has(kind+fl.key)) return; const other=AP(kind==='d'?fl.to:fl.from); if(!other) return;
+    if(kind==='d'&&(force||nd<CAPD)&&now>=fl.P-185*MIN-(fl.depLate||0)*MIN&&now<=Math.max(fl.P+3*MIN,(fl.tko||0)+4*MIN)){ seen.add(kind+fl.key); const D=tmFakeD(fl.key,A0,other,fl.P,fl.arr,fl.N,fl); try{ const pv=rivFlight(R,r,i,dir==='AB'?'BA':'AB',dir==='AB'?cyc-1:cyc); if(pv) D.prevArr=pv.arr; }catch(e){} F.deps.push(tmLazy({rr:fl.r,ri:fl.i,dl:fl.depLate||0,dlw:fl.depLate?(fl.vip?'mouvement présidentiel':fl.fuel?'pénurie de kérosène':fl.wxD?'météo':''):'',a:{id:fl.ac.id},l:null,D,N:fl.N,fn:fl.fn,riv:R,model:fl.ac.modelName,reg:fl.ac.reg,acId:fl.ac.id},fl)); nd++; }
+    if(kind==='a'&&(force||na<CAPA)&&now>=Math.min(fl.arr-25*MIN,fl.holdIn?fl.holdIn[0]-5*MIN:Infinity)&&now<=fl.arr+160*MIN){ seen.add(kind+fl.key); const D=tmFakeD(fl.key,other,A0,fl.P,fl.arr,fl.N,fl);   /* gardé tant que ses passagers peuvent être dans l'aérogare (visa, bagages, douane) */ F.arrs.push(tmLazy({rr:fl.r,ri:fl.i,a:{id:fl.ac.id},l:null,D,N:fl.N,fn:fl.fn,riv:R,model:fl.ac.modelName,reg:fl.ac.reg,acId:fl.ac.id,soon:now<fl.arr},fl)); na++; } };
+  // 👑 d'abord les vols où voyage une personnalité (vip.js) : toujours dans l'aérogare, même très chargée
+  try{ if(typeof vipDayMap==='function'){ const d=Math.floor(now/VIP_DAY); for(const dd of [d-1,d,d+1]) for(const X of vipDayMap(dd).values()){ const f=X.f; if(f.from===code) add(f.R,f.r,f.i,f.dir,f.cyc,'d',1); if(f.to===code) add(f.R,f.r,f.i,f.dir,f.cyc,'a',1); } } }catch(e){ console.warn('vip',e); }
   // les compagnies concurrentes du jeu, puis toutes les compagnies réelles qui desservent l'aéroport (les mêmes avions que sur la carte)
   for(const [R,r] of L){ if(nd>=CAPD&&na>=CAPA) break; const K=rivalSched(r); if(!K) continue; const fromA=r.a===code;
     for(let i=0;i<K.nP;i++) for(const kind of ['d','a']){ const dir=kind==='d'?(fromA?'AB':'BA'):(fromA?'BA':'AB'), x0=rivFlight(R,r,i,dir,0); if(!x0) continue;
       const ref=kind==='d'?x0.P:x0.arr, c0=Math.floor((now+(kind==='d'?180*MIN:0)-ref)/K.P);
       for(const cyc of (kind==='d'?[c0,c0-1]:[c0,c0-1,c0-2])){ { const tt=rivTimes(K,r,i,dir,cyc); if(kind==='d'?(now<tt.P-190*MIN||now>tt.P+45*MIN):(now<tt.arr-60*MIN||now>tt.arr+165*MIN)) continue; }   /* hors de la fenêtre affichée : pas besoin de tout calculer */
-        const fl=rivFlight(R,r,i,dir,cyc); if(!fl||fl.ops===false) continue;   /* vol annulé : aéroport fermé à l'heure prévue */ const other=AP(kind==='d'?fl.to:fl.from); if(!other) continue;
-        if(kind==='d'&&nd<CAPD&&now>=fl.P-185*MIN-(fl.depLate||0)*MIN&&now<=Math.max(fl.P+3*MIN,(fl.tko||0)+4*MIN)){ const D=tmFakeD(fl.key,A0,other,fl.P,fl.arr,fl.N,fl); try{ const pv=rivFlight(R,r,i,dir==='AB'?'BA':'AB',dir==='AB'?cyc-1:cyc); if(pv) D.prevArr=pv.arr; }catch(e){} F.deps.push(tmLazy({rr:fl.r,ri:fl.i,dl:fl.depLate||0,dlw:fl.depLate?(fl.vip?'mouvement présidentiel':fl.fuel?'pénurie de kérosène':fl.wxD?'météo':''):'',a:{id:fl.ac.id},l:null,D,N:fl.N,fn:fl.fn,riv:R,model:fl.ac.modelName,reg:fl.ac.reg,acId:fl.ac.id},fl)); nd++; }
-        if(kind==='a'&&na<CAPA&&now>=Math.min(fl.arr-25*MIN,fl.holdIn?fl.holdIn[0]-5*MIN:Infinity)&&now<=fl.arr+160*MIN){ const D=tmFakeD(fl.key,other,A0,fl.P,fl.arr,fl.N,fl);   /* gardé tant que ses passagers peuvent être dans l'aérogare (visa, bagages, douane) */ F.arrs.push(tmLazy({rr:fl.r,ri:fl.i,a:{id:fl.ac.id},l:null,D,N:fl.N,fn:fl.fn,riv:R,model:fl.ac.modelName,reg:fl.ac.reg,acId:fl.ac.id,soon:now<fl.arr},fl)); na++; } } } }
+        add(R,r,i,dir,cyc,kind,0); } } }
 }
 // garde un mélange réaliste : vos vols n'occupent pas toutes les portes quand d'autres compagnies partent aussi
-function tmMix(list,n,key,noQuota){ list.sort((x,y)=>key(x)-key(y)); if(noQuota){ const pin0=list.filter(f=>f.riv&&f.acId&&typeof tmStarOn==='function'&&tmStarOn({id:f.acId})).slice(0,2), rest0=list.filter(f=>!pin0.includes(f)); return [...pin0,...rest0.slice(0,n-pin0.length)].sort((x,y)=>key(x)-key(y)); }   /* les vols qui partent le plus tôt, quelle que soit la compagnie */
+// ⭐👑 vols toujours affichés : le passager vedette et les personnalités (vip.js) — au plus 2 + 4
+const tmPinF=list=>[...list.filter(f=>f.riv&&f.acId&&typeof tmStarOn==='function'&&tmStarOn({id:f.acId})).slice(0,2),...list.filter(f=>f.riv&&f.acId&&f.D&&typeof vipOnFlight==='function'&&vipOnFlight(f.acId,f.D.P)&&!(typeof tmStarOn==='function'&&tmStarOn({id:f.acId}))).slice(0,4)];
+function tmMix(list,n,key,noQuota){ list.sort((x,y)=>key(x)-key(y)); if(noQuota){ const pin0=tmPinF(list), rest0=list.filter(f=>!pin0.includes(f)); return [...pin0,...rest0.slice(0,n-pin0.length)].sort((x,y)=>key(x)-key(y)); }   /* les vols qui partent le plus tôt, quelle que soit la compagnie */
   // ⭐ le vol Air France Paris ⇄ Kinshasa (passager vedette) est toujours affiché
-  const pin=list.filter(f=>f.riv&&f.acId&&typeof tmStarOn==='function'&&tmStarOn({id:f.acId})).slice(0,2); if(pin.length){ const rest=tmMix(list.filter(f=>!pin.includes(f)),n-pin.length,key); return [...pin,...rest].sort((x,y)=>key(x)-key(y)); } const own=list.filter(f=>!f.riv), riv=list.filter(f=>f.riv); if(!riv.length||!own.length) return list.slice(0,n);
+  const pin=tmPinF(list); if(pin.length){ const rest=tmMix(list.filter(f=>!pin.includes(f)),n-pin.length,key); return [...pin,...rest].sort((x,y)=>key(x)-key(y)); } const own=list.filter(f=>!f.riv), riv=list.filter(f=>f.riv); if(!riv.length||!own.length) return list.slice(0,n);
   const nOwn=Math.min(own.length,Math.max(Math.ceil(n*0.5),n-riv.length)); return [...own.slice(0,nOwn),...riv.slice(0,n-nOwn)].sort((x,y)=>key(x)-key(y)); }
 /* ---------- PLAN DE L'AÉROGARE (coordonnées « monde » fixes : 1 unité ≈ 0,6 m) ----------
    x 0–640 : départs (bas → haut : parvis, hall d'enregistrement, sûreté, police / couloir national,
@@ -214,6 +219,8 @@ function tmLayout(F){
     for(const Y of list){ const st=Y.d.stand, D0=Y.d.f.D; let nx=Infinity; for(const a of L.arrs){ if(Math.abs(a.door.x-st.x)<4&&Math.abs((a.sy||-60)-st.y)<4&&a.f.D.arr>D0.P) nx=Math.min(nx,a.f.D.arr); } Y.cap=D0.P>nowL+20*MIN?0:Math.max(0,Math.min(6*MIN,nx-2*MIN-30000-3*MIN-20000-D0.P)); }   /* départ lointain : replanifié plus tard, quand toutes les arrivées à son poste sont connues */   /* le poste doit être libéré avant l'arrivée de l'avion suivant */
     for(const Y of list){ if(Y.fixed) continue; let last=-1; for(let tt=Y.P;tt<=Y.P+3*MIN;tt+=4000) for(const a of L.arrs){ const xa=arrTw(a,tt); if(xa!=null&&Math.abs(xa-Y.px)<130) last=tt; } if(last>=0){ const w=Math.min(Y.cap,last-Y.P+20000); Y.d.pushW=w; Y.P+=w; Y.s=Y.P+3*MIN; } else Y.d.pushW=0; }   /* un avion qui vient d'atterrir passe derrière : le repoussage attend */
     for(let pass=0;pass<8;pass++){ let ch=false; for(const Y of list) for(const X of list){ if(X===Y||Y.fixed||X.px>=Y.px) continue; const passY=Y.s+(Y.px-X.px)/V; if(passY>X.P-gap&&passY<X.s+gap){ Y.s=X.s+gap-(Y.px-X.px)/V+1; ch=true; } }
+      for(const Y of list) for(const X of list){ if(X===Y||Y.fixed||Math.abs(X.px-Y.px)>=90||Math.abs(X.d.stand.y-Y.d.stand.y)<4) continue; if(!(X.P<Y.P||(X.P===Y.P&&String(X.d.f.D.key)<String(Y.d.f.D.key)))) continue;
+        const need=X.s+gap+30000; if(Y.P+1.5*MIN<need&&Y.s>X.P+1.5*MIN&&Y.s<need+30000){ Y.s=need+30000; ch=true; } }   /* postes face à face (deux rangées, même colonne) : même point de repoussage, le second attend à son poste que le premier soit parti */
       for(const Y of list){ if(Y.fixed) continue; let n2=0; while(n2<15&&arrHit(Y)){ Y.s+=20000; n2++; ch=true; } }   /* il laisse passer les avions qui viennent d'atterrir */
       if(!ch) break; }   /* l'avion qui vient de plus loin attend à son point de repoussage : jamais sur un avion qui repousse ou qui attend, toujours derrière le précédent */
     for(const o of list){ if(o.fixed){ o.d.txW=0; continue; } const w=Math.max(0,o.s-(o.P+3*MIN)), pw=Math.min(o.cap,(o.d.pushW||0)+w); o.d.txW=Math.max(0,(o.d.pushW||0)+w-pw); o.d.pushW=pw; }   /* au-delà, il attend sur son point de repoussage */   /* il attend à sa porte (pas sur la voie) et repousse quand la voie est libre */
@@ -249,11 +256,7 @@ function tmSched(L){
         // une personnalité arrive à SON heure, pas à l’ouverture de l’enregistrement :
         // sinon elle poireaute trois heures au salon avant le vol
         let tin=D.ci.open+12*MIN;
-        try{ const P=TM_PERS_BY_ID[row.pers]; if(P){ const dI=tmPersDayNo(TM.code,D.P), m=tmPersDaySched(dI);
-          // l’heure de la personnalité la plus tardive encore compatible avec la fermeture de l’enregistrement
-          let ts=null; for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue;
-            const t=tmPersTs(TM.code,e); if(t<=D.ci.close-45*MIN&&(ts==null||t>ts)) ts=t; }
-          if(ts!=null) tin=Math.max(D.ci.open+5*MIN,ts); } }catch(e){}
+        if(row.pers) tin=Math.max(D.ci.open+5*MIN,Math.min(D.P-95*MIN,D.ci.close-40*MIN));   /* délégation : arrive groupée, environ 1 h 35 avant le départ */
         x.tIn=tin; x.alarm=false; x.wc=false; x.vip=1; if(row.ptype) x.vipT=row.ptype; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
       if(L.tf&&D.intl&&!(row&&(row.star||row.vip))&&pfRng(D.key+'|tr'+i)()<L.tf){ x.transit=1; x.online=true; x.bags=false; x.kiosk=false; x.wc=false; x.alarm=false; const rm=pfRng(D.key+'|trm'+i)(); if(rm<0.04&&!g.later){ x.missed=1; x.tIn=D.gate.close+(2+rm*400)*MIN; } }   /* en correspondance : pas d'enregistrement ni de sûreté côté ville, valises transférées d'avion à avion */
       if(!x.transit&&!(row&&(row.star||row.vip))){ const lt=tmLateArr(D,x,row,i); if(lt){ x.tIn=lt.t; x.late=lt.why; if(!(x.online&&!x.bags)) x.kiosk=false; } }   /* arrive trop tard : ça dépend des embouteillages, de la pluie, du voyageur… */
@@ -718,14 +721,12 @@ function tmAirline(f){ if(f._al) return f._al; const own=!f.riv, code=own?((S.co
   return (f._al={code,name,col,own}); }
 const tmFKey=F=>(F.later||[]).map(f=>f.D.key).join(',')+'#'+F.deps.map(f=>f.D.key+':'+Math.round(f.D.P/60000)+':'+Math.round((f.D.tko||0)/60000)).join(',')+'|'+F.arrs.map(f=>f.D.key+':'+(f.soon?1:0)+':'+Math.round(f.D.arr/60000)).join(',');
 /* =========================================================
-   👑 PERSONNALITÉS EN VOYAGE
-   Le mécanisme « vedette » (row.star, Air France Paris ⇄ Kinshasa) est ici élargi
-   en un vrai registre : présidents en visite d'État, célébrités de toute nationalité,
-   équipes nationales (CAN, Coupe du monde, tournoi U23…), investisseurs.
-   Chacune voyage à date fixe (cycle de quelques jours) : on les voit ARRIVER sur leur
-   vol d'arrivée, puis REPARTIR quelques jours plus tard — plusieurs fois, tout au long
-   de la partie. Elles passent en priorité (enregistrement prioritaire, coupe-file,
-   salon d'honneur), portent un badge au-dessus de la tête et une fiche au toucher.
+   👑 PERSONNALITÉS EN VOYAGE (registre et voyages : vip.js)
+   Chaque personnalité réelle voyage sur un VRAI vol régulier, choisi une fois pour toutes :
+   la carte, la 3D, la fiche du vol et l'aérogare (au départ comme à l'arrivée) montrent
+   les mêmes personnes, sur le même vol. Ici l'aérogare ne fait que les repérer dans les
+   manifestes et les faire passer en priorité (badge au-dessus de la tête, fiche au toucher).
+   Les chefs d'État arrivent dans leur avion présidentiel, à N'Djili (voir tmPresWin).
    ========================================================= */
 const TM_PTYPE={
   pres:{ico:'🎖️',col:'#facc15',lab:'Chef d’État',prio:'protocole d’État · salon d’honneur'},
@@ -735,367 +736,24 @@ const TM_PTYPE={
   star:{ico:'⭐',col:'#fbbf24',lab:'Célébrité',prio:'passage prioritaire'},
   inv:{ico:'💼',col:'#34d399',lab:'Investisseur',prio:'accueil VIP'}
 };
-// prénoms / noms par nationalité (assez variés pour qu'on ne voie jamais deux fois la même équipe)
-const TM_PERS_NAMES={
-  CD:{m:['Blaise','Fiston','Gloire','Junior','Papy','Trésor','Cédric','Héritier','Dieumerci','Merveil','Josué','Elie'],f:['Grâce','Divine','Esther','Sarah','Mireille','Nadine','Chantal','Bénie'],last:['Kabongo','Mutombo','Nsimba','Ilunga','Lokole','Mabiala','Bokungu','Tshibangu','Mbemba','Kalonji','Batumona','Ngoy']},
-  FR:{m:['Antoine','Lucas','Hugo','Enzo','Théo','Mathis','Nathan','Clément','Baptiste','Yanis','Raphaël','Maxime'],f:['Camille','Chloé','Léa','Manon','Sarah','Inès','Juliette','Louise'],last:['Dubois','Lefèvre','Moreau','Girard','Bernard','Roux','Fontaine','Marchand','Perrin','Faure','Lemoine','Garnier']},
-  CI:{m:['Ibrahim','Serge','Yao','Koffi','Ange','Souleymane','Franck','Bakary','Christian','Ismaël','Lassina','Adama'],f:['Aminata','Awa','Mariam','Fatou','Nadège','Prisca'],last:['Kouassi','Traoré','Bamba','Koné','Diomandé','Gnahoré','Touré','Cissé','Zaha','Bailly','Adingra','Sangaré']},
-  SN:{m:['Moussa','Cheikh','Ibrahima','Pape','Lamine','Ousmane','Babacar','Abdou','Saliou','Krépin'],f:['Aminata','Aïssatou','Khady','Ndèye','Fatou','Mariama'],last:['Diop','Ndiaye','Sarr','Fall','Guèye','Diallo','Faye','Sow','Cissé','Ba','Mendy','Koulibaly']},
-  RW:{m:['Jean-Bosco','Emmanuel','Olivier','Cédric','Kevin'],f:['Claudine','Josiane','Alice','Sandrine'],last:['Habimana','Uwimana','Mukamana','Niyonzima','Rwema','Bizimana']},
-  AO:{m:['Paulo','João','Manuel','Alberto','Domingos'],f:['Ana','Isabel','Rosa','Teresa'],last:['Domingos','Kiala','Neto','Wamba','Ferreira','Mendes']},
-  US:{m:['Marcus','Dwayne','Tyler','Jordan','Brandon','Malik','Ethan','Curtis'],f:['Tiffany','Amanda','Keisha','Laura','Megan','Chloe'],last:['Bell','Harper','Coleman','Reed','Brooks','Ward','Mitchell','Foster']},
-  IR:{m:['Reza','Ali','Hossein','Mehdi','Amir','Sina','Kian','Arman'],f:['Shirin','Neda','Parisa','Laleh','Sara','Mina'],last:['Farahani','Tehrani','Kazemi','Rostami','Ahmadi','Shirazi','Moradi','Jafari']},
-  BR:{m:['Rafael','Diego','Vinícius','Caio','Matheus','Bruno'],f:['Camila','Beatriz','Larissa','Fernanda'],last:['Silva','Souza','Costa','Almeida','Pereira','Lima','Rocha','Barbosa']},
-  MA:{m:['Youssef','Mehdi','Anas','Omar','Hamza'],f:['Yasmine','Salma','Nora','Imane','Hajar'],last:['Haddad','Benali','El Amrani','Bennani','Zeroual','Alaoui','Bouzid']},
-  CN:{m:['Li','Chen','Wang','Zhang','Huang'],f:['Mei','Lan','Xiu','Jing'],last:['Wei','Jian','Hao','Ming','Feng','Tao','Yun']},
-  AE:{m:['Faisal','Omar','Khalid','Saeed'],f:['Rania','Layla','Noor','Amal'],last:['Nasser','Al-Masri','Al-Sayed','Bin Rashid','Al-Farsi']},
-  SE:{m:['Erik','Lars','Anders','Nils'],f:['Ingrid','Astrid','Elin'],last:['Lund','Berg','Nilsson','Sundberg','Ekman']},
-  CG:{m:['Denis','Alphonse','Serge','Brice'],f:['Marie','Léa','Prisca','Clarisse'],last:['Okemba','Mabiala','Ngoma','Samba','Mpassi','Bemba']},
-  GB:{m:['Oliver','Harry','Jamie','Daniel'],f:['Emma','Sophie','Grace'],last:['Turner','Whitfield','Ashby','Clarke','Hayes']},
-  NG:{m:['Chinedu','Emeka','Tunde','Kelechi'],f:['Ngozi','Amaka','Tola'],last:['Okafor','Adebayo','Eze','Balogun','Nwosu']},
-  GH:{m:['Kwame','Kofi','Yaw'],f:['Ama','Akosua'],last:['Mensah','Boateng','Asante','Owusu']},
-  ZA:{m:['Sipho','Thabo','Lucas'],f:['Naledi','Zanele'],last:['Nkosi','Dlamini','Mokoena']},
-  BE:{m:['Lucas','Thomas','Wout'],f:['Emma','Lotte'],last:['Peeters','Janssens','Maes']},
-  DE:{m:['Lukas','Jonas','Felix','Nico'],f:['Anna','Lena'],last:['Müller','Schneider','Weber','Hoffmann']}
-};
-function tmPersFlag(cc){ try{ return String.fromCodePoint(...[...String(cc||'CD').toUpperCase()].map(c=>127397+c.charCodeAt(0))); }catch(e){ return '🏳️'; } }
-// --- le registre ------------------------------------------------------------------
-// cyc : un voyage tous les N jours · off : premier jour · stay : nombre de jours sur place
-// pref : aéroports que la personnalité fréquente (on choisit un vol vers l'un d'eux)
-// format compact : [id,type,prénom,nom,rôle,nationalité,avatar,cycle(jours),premier jour,séjour,
-//                   aéroports fréquentés, entourage, note, compétition]
-// cyc : un voyage tous les N jours · off : premier jour · stay : jours passés sur place
-const TM_PERS_RAW=[
-  // ============ CHEFS D’ÉTAT ============
-  ["p-cd","pres","Félix","Tshisekedi","président de la République démocratique du Congo","CD","🧑🏿‍💼",15,3,3,"FIH,BZV,CDG,ADD",5,"Sommet sur le corridor aérien et inauguration d’un terminal."],
-  ["p-cg","pres","Denis","Sassou-Nguesso","président de la République du Congo","CG","🧑🏿‍💼",17,5,2,"BZV,FIH,CDG",4,"Visite d’État : accords de transport aérien Brazzaville–Kinshasa."],
-  ["p-za","pres","Cyril","Ramaphosa","président de l’Afrique du Sud","ZA","🧑🏿‍💼",21,8,3,"JNB,CPT,ADD,FIH",5,"Mission économique : investissements et coopération douanière."],
-  ["p-ci","pres","Alassane","Ouattara","président de Côte d’Ivoire","CI","🧑🏿‍💼",19,12,2,"ABJ,CDG,CMN",5,"Rencontre au sommet sur la sécurité régionale et le corridor Abidjan–Kinshasa."],
-  ["p-bj","pres","Patrice","Talon","président du Bénin","BJ","🧑🏿‍💼",23,6,2,"COO,ABJ,CDG",4,"Accord de libre circulation et ouverture d’une ligne Cotonou–Kinshasa."],
-  ["p-tg","pres","Faure","Gnassingbé","président du Togo","TG","🧑🏿‍💼",25,14,2,"ACC,COO,ABJ",4,"Médiation régionale et signature d’un accord portuaire."],
-  ["p-gh","pres","Nana","Akufo-Addo","président du Ghana","GH","🧑🏿‍💼",22,9,3,"ACC,LHR,ADD",4,"Forum des affaires : énergie, ports et transport aérien."],
-  ["p-ng","pres","Bola","Tinubu","président du Nigeria","NG","🧑🏿‍💼",18,4,3,"LOS,ABV,LHR",5,"Délégation économique d’une trentaine de ministres et d’industriels."],
-  ["p-sn","pres","Macky","Sall","président du Sénégal","SN","🧑🏿‍💼",20,11,3,"DSS,CDG,CMN",4,"Sommet sur le financement des infrastructures aéroportuaires."],
-  ["p-rw","pres","Paul","Kagame","président du Rwanda","RW","🧑🏿‍💼",16,7,2,"KGL,ADD,NBO",4,"Mission économique : coopération aérienne et numérique."],
-  ["p-ug","pres","Yoweri","Museveni","président de l’Ouganda","UG","🧑🏿‍💼",26,13,2,"EBB,NBO,ADD",4,"Comité de frontière et projet de nouvelle piste."],
-  ["p-tz","pres","Samia","Suluhu Hassan","présidente de Tanzanie","TZ","🧑🏿‍💼",24,10,2,"DAR,ADD,NBO",4,"Accord sur le tourisme et les liaisons régionales."],
-  ["p-ke","pres","William","Ruto","président du Kenya","KE","🧑🏿‍💼",21,15,2,"NBO,ADD,DXB",4,"Partenariat aérien et hub de Nairobi."],
-  ["p-et","pres","Abiy","Ahmed","Premier ministre d’Éthiopie","ET","🧑🏿‍💼",19,2,3,"ADD,NBO,DXB",5,"Cérémonie d’ouverture d’une nouvelle liaison africaine."],
-  ["p-ao","pres","João","Lourenço","président de l’Angola","AO","🧑🏿‍💼",23,16,2,"LAD,JNB,LIS",4,"Comité de frontière : libre circulation des voyageurs du corridor ouest."],
-  ["p-ma","pres","Mohammed","VI","roi du Maroc","MA","🧑🏿‍💼",27,20,3,"CMN,CDG,DXB",6,"Visite officielle : accords économiques et ligne directe Casablanca–Kinshasa."],
-  ["p-tn","pres","Kaïs","Saïed","président de la Tunisie","TN","🧑🏿‍💼",29,18,2,"TUN,CDG,IST",4,"Coopération consulaire et formation aéronautique."],
-  ["p-dz","pres","Abdelmadjid","Tebboune","président de l’Algérie","DZ","🧑🏿‍💼",30,22,2,"ALG,CDG,IST",4,"Commission mixte et desserte aérienne."],
-  ["p-eg","pres","Abdel Fattah","el-Sissi","président de l’Égypte","EG","🧑🏿‍💼",25,19,2,"CAI,ADD,DXB",5,"Sommet africain et coopération sécuritaire."],
-  ["p-fr","pres","Emmanuel","Macron","président de la République française","FR","🧑🏿‍💼",14,9,2,"CDG,ABJ,FIH",6,"Sommet Afrique–France et annonce d’investissements."],
-  ["p-br","pres","Luiz Inácio","Lula da Silva","président du Brésil","BR","🧑🏿‍💼",28,24,2,"GRU,LIS,CDG",5,"Mission commerciale et coopération agricole."],
-  ["p-tr","pres","Recep Tayyip","Erdoğan","président de la Turquie","TR","🧑🏿‍💼",26,17,2,"IST,ADD,DXB",5,"Accords d’infrastructures et ouverture d’une ligne Turkish Airlines."],
-  ["p-in","pres","Narendra","Modi","Premier ministre de l’Inde","IN","🧑🏿‍💼",31,21,2,"DEL,DXB,SIN",5,"Mission commerciale et coopération pharmaceutique."],
-  ["p-com","org","Ursula","von der Leyen","présidente de la Commission européenne","BE","👩🏼‍💼",18,6,2,"BRU,CDG,ADD",5,"Sommet UE–Afrique : financement des transports."],
-  ["p-au","org","Moussa","Faki","président de la Commission de l’Union africaine","TD","🧑🏿‍💼",16,8,3,"ADD,NBO,CDG",5,"Assemblée de l’Union africaine et marché unique du transport aérien."],
-  ["p-un","org","António","Guterres","secrétaire général des Nations unies","PT","👨🏼‍💼",20,12,2,"LIS,ADD,NBO",5,"Mission humanitaire et conférence sur le climat."],
-
-  // ============ SÉLECTIONS NATIONALES ============
-  ["t-cd","team","Léopards","du Congo","équipe nationale de la RDC","CD","🦁",9,1,5,"FIH,BZV,ABJ,CDG,CMN,JNB",0,"Sélection nationale : rassemblement, match officiel puis retour au pays.","les éliminatoires de la Coupe du monde"],
-  ["t-fr","team","Les Bleus","de France","équipe de France","FR","🐓",11,3,4,"CDG,ABJ,CMN,FIH",0,"Rassemblement des internationaux avant un match de qualification.","la Ligue des nations"],
-  ["t-ci","team","Éléphants","de Côte d’Ivoire","équipe nationale de Côte d’Ivoire","CI","🐘",10,6,5,"ABJ,CDG,CMN,FIH",0,"Stage de préparation et match de poule.","la CAN"],
-  ["t-sn","team","Lions de la Teranga","du Sénégal","équipe nationale du Sénégal","SN","🦁",12,2,4,"DSS,CDG,CMN,ABJ",0,"Déplacement pour un match de qualification.","la CAN"],
-  ["t-ma","team","Atlas Lions","du Maroc","équipe nationale du Maroc","MA","🦁",10,9,5,"CMN,CDG,ABJ,FIH",0,"Rassemblement et match amical international.","la Coupe d’Afrique des nations"],
-  ["t-dz","team","Fennecs","d’Algérie","équipe nationale d’Algérie","DZ","🦊",13,5,4,"ALG,CDG,TUN",0,"Double confrontation de qualification.","les éliminatoires de la CAN"],
-  ["t-tn","team","Aigles de Carthage","de Tunisie","équipe nationale de Tunisie","TN","🦅",12,14,4,"TUN,CDG,CMN",0,"Stage et match officiel à l’extérieur.","la CAN"],
-  ["t-ng","team","Super Eagles","du Nigeria","équipe nationale du Nigeria","NG","🦅",11,7,5,"LOS,ABV,ADD,LHR",0,"Rassemblement des joueurs évoluant en Europe.","la CAN"],
-  ["t-gh","team","Black Stars","du Ghana","équipe nationale du Ghana","GH","⭐",14,4,4,"ACC,LHR,ABJ",0,"Match de qualification et retour au pays.","les éliminatoires de la Coupe du monde"],
-  ["t-za","team","Bafana Bafana","d’Afrique du Sud","équipe nationale d’Afrique du Sud","ZA","🦌",15,11,4,"JNB,CPT,ADD",0,"Rassemblement avant un tournoi régional.","la Coupe COSAFA"],
-  ["t-cm","team","Lions Indomptables","du Cameroun","équipe nationale du Cameroun","CM","🦁",12,8,5,"DLA,ABJ,CDG,ADD",0,"Stage de préparation puis match officiel.","la CAN"],
-  ["t-bf","team","Étalons","du Burkina Faso","équipe nationale du Burkina Faso","BF","🐎",16,13,4,"ABJ,ACC,CMN",0,"Déplacement pour un match de qualification.","la CAN"],
-  ["t-bj","team","Écureuils","du Bénin","équipe nationale du Bénin","BJ","🐿️",17,10,4,"COO,ABJ,CDG",0,"Match de barrage et retour.","les éliminatoires de la CAN"],
-  ["t-tg","team","Éperviers","du Togo","équipe nationale du Togo","TG","🦅",18,16,4,"ACC,COO,ABJ",0,"Rassemblement et match amical.","les éliminatoires de la CAN"],
-  ["t-gn","team","Syli National","de Guinée","équipe nationale de Guinée","GN","🐘",15,6,4,"DSS,ABJ,CMN",0,"Stage de préparation à l’étranger.","la CAN"],
-  ["t-ml","team","Aigles","du Mali","équipe nationale du Mali","ML","🦅",16,12,4,"DSS,ABJ,CMN",0,"Match de qualification et retour à Bamako.","la CAN"],
-  ["t-zw","team","Warriors","du Zimbabwe","équipe nationale du Zimbabwe","ZW","🦓",19,9,4,"HRE,JNB,ADD",0,"Rassemblement régional.","la Coupe COSAFA"],
-  ["t-zm","team","Chipolopolo","de Zambie","équipe nationale de Zambie","ZM","🦅",18,15,4,"LUN,NLA,JNB",0,"Déplacement pour un tournoi régional.","la Coupe COSAFA"],
-  ["t-mz","team","Mambas","du Mozambique","équipe nationale du Mozambique","MZ","🐍",20,7,4,"MPM,JNB,LIS",0,"Stage et match amical.","les éliminatoires de la CAN"],
-  ["t-ao2","team","Palancas Negras","d’Angola","équipe nationale de l’Angola","AO","🦌",17,3,5,"LAD,JNB,LIS",0,"Rassemblement avant la phase de poules.","la CAN"],
-
-  // ============ JEUNES SÉLECTIONS ============
-  ["t-ci23","team","Éléphants U23","de Côte d’Ivoire","équipe nationale U23 de Côte d’Ivoire","CI","🐘",8,2,5,"ABJ,CDG,CMN,FIH",0,"Tournoi de qualification olympique : préparation et retour.","le tournoi U23"],
-  ["t-cd20","team","Léopards U20","du Congo","équipe nationale U20 de la RDC","CD","🦁",9,7,5,"FIH,BZV,ABJ,CMN",0,"Coupe d’Afrique des nations des moins de 20 ans.","la CAN U20"],
-  ["t-fr20","team","Bleuets U20","de France","équipe de France U20","FR","🐓",12,11,4,"CDG,ABJ,FIH,CMN",0,"Tournoi international de jeunes.","la Coupe du monde U20"],
-  ["t-ma23","team","Atlas Lions U23","du Maroc","équipe nationale U23 du Maroc","MA","🦁",11,4,5,"CMN,CDG,ABJ",0,"Phase finale du tournoi olympique de football.","le tournoi olympique U23"],
-  ["t-ng20","team","Flying Eagles U20","du Nigeria","équipe nationale U20 du Nigeria","NG","🦅",13,12,4,"LOS,ABV,ADD",0,"Coupe d’Afrique des moins de 20 ans.","la CAN U20"],
-  ["t-sn23","team","Lions U23","du Sénégal","équipe nationale U23 du Sénégal","SN","🦁",14,8,4,"DSS,CDG,CMN",0,"Tournoi de qualification olympique.","le tournoi U23"],
-
-  // ============ CLUBS ============
-  ["c-tpm","club","TP","Mazembe","Tout Puissant Mazembe (Lubumbashi)","CD","🦉",10,3,4,"FIH,BZV,JNB,LUN,ADD",0,"Déplacement de Ligue des champions africaine.","la Ligue des champions CAF"],
-  ["c-vita","club","AS","Vita Club","AS Vita Club (Kinshasa)","CD","🦅",13,6,4,"FIH,BZV,ABJ,LUN",0,"Match de poule africaine à l’extérieur.","la Coupe de la Confédération CAF"],
-  ["c-asec","club","ASEC","Mimosas","ASEC Mimosas (Abidjan)","CI","🐝",12,9,3,"ABJ,FIH,CDG",0,"Déplacement continental et retour au pays.","la Ligue des champions CAF"],
-  ["c-raja","club","Raja","Casablanca","Raja Club Athletic (Casablanca)","MA","🦅",11,2,4,"CMN,CDG,ABJ",0,"Match de Ligue des champions africaine.","la Ligue des champions CAF"],
-  ["c-wac","club","Wydad","Casablanca","Wydad Athletic Club (Casablanca)","MA","🔴",12,13,4,"CMN,ABJ,TUN",0,"Déplacement pour le derby continental.","la Ligue des champions CAF"],
-  ["c-ahl","club","Al","Ahly","Al Ahly SC (Le Caire)","EG","🦅",10,5,4,"CAI,ADD,DXB",0,"Déplacement en Coupe du monde des clubs.","la Coupe du monde des clubs"],
-  ["c-zam","club","Zamalek","SC","Zamalek SC (Le Caire)","EG","⚪",14,10,4,"CAI,ADD,TUN",0,"Match de poule africaine.","la Coupe de la Confédération CAF"],
-  ["c-est","club","Espérance","de Tunis","Espérance sportive de Tunis","TN","🔴",12,7,4,"TUN,CDG,CMN",0,"Déplacement de Ligue des champions africaine.","la Ligue des champions CAF"],
-  ["c-ess","club","Étoile","du Sahel","Étoile sportive du Sahel (Sousse)","TN","⭐",16,15,3,"TUN,CDG",0,"Match continental et retour.","la Coupe de la Confédération CAF"],
-  ["c-sun","club","Mamelodi","Sundowns","Mamelodi Sundowns (Pretoria)","ZA","🟡",11,8,4,"JNB,CPT,ADD",0,"Déplacement de Ligue des champions africaine.","la Ligue des champions CAF"],
-  ["c-kai","club","Kaizer","Chiefs","Kaizer Chiefs (Johannesburg)","ZA","⚫",15,12,3,"JNB,CPT",0,"Tournée de préparation.","la Ligue des champions CAF"],
-  ["c-sim","club","Simba","SC","Simba SC (Dar es Salaam)","TZ","🔴",14,4,4,"DAR,ADD,NBO",0,"Match de poule africaine.","la Ligue des champions CAF"],
-  ["c-yan","club","Young","Africans","Young Africans (Dar es Salaam)","TZ","🟡",17,9,4,"DAR,NBO,ADD",0,"Déplacement continental.","la Coupe de la Confédération CAF"],
-  ["c-eny","club","Enyimba","FC","Enyimba FC (Aba)","NG","🐘",16,6,3,"LOS,ABV,ACC",0,"Match de poule et retour.","la Coupe de la Confédération CAF"],
-  ["c-rm","club","Real","Madrid","Real Madrid CF","ES","👑",13,5,3,"MAD,BCN,CDG,DXB",0,"Tournée de promotion et match de gala.","la Ligue des champions UEFA"],
-  ["c-fcb","club","FC","Barcelone","FC Barcelone","ES","🔵",14,11,3,"BCN,MAD,CDG",0,"Match amical de prestige et clinic pour les jeunes.","la Ligue des champions UEFA"],
-  ["c-psg","club","Paris","Saint-Germain","Paris Saint-Germain","FR","🔴",12,7,3,"CDG,MAD,LHR",0,"Déplacement européen et opération marketing.","la Ligue des champions UEFA"],
-  ["c-mci","club","Manchester","City","Manchester City","GB","🔵",15,9,3,"LHR,CDG,MAD",0,"Match de Ligue des champions.","la Ligue des champions UEFA"],
-  ["c-liv","club","Liverpool","FC","Liverpool FC","GB","🔴",16,13,3,"LHR,CDG,MAD",0,"Déplacement européen.","la Ligue des champions UEFA"],
-  ["c-bay","club","Bayern","Munich","Bayern Munich","DE","🔴",15,2,3,"MUC,FRA,CDG",0,"Stage hivernal et match amical.","la Ligue des champions UEFA"],
-  ["c-mil","club","AC","Milan","AC Milan","IT","🔴",18,8,3,"FCO,CDG,ZRH",0,"Tournée de préparation.","la Ligue des champions UEFA"],
-  ["c-int","club","Inter","Milan","Inter Milan","IT","🔵",17,14,3,"FCO,CDG,ZRH",0,"Match européen à l’extérieur.","la Ligue des champions UEFA"],
-  ["c-hil","club","Al","Hilal","Al Hilal (Riyad)","SA","🔵",13,10,4,"RUH,JED,DXB",0,"Stage de préparation et match amical de prestige.","la Ligue des champions asiatique"],
-  ["c-nas","club","Al","Nassr","Al Nassr (Riyad)","SA","🟡",14,12,4,"RUH,DXB,DOH",0,"Tournée de promotion.","la Ligue des champions asiatique"],
-  ["c-fla","club","CR","Flamengo","Clube de Regatas do Flamengo","BR","🔴",15,6,4,"GRU,GIG,LIS",0,"Tournée internationale et match de gala.","la Copa Libertadores"],
-  ["c-boc","club","Boca","Juniors","Club Atlético Boca Juniors","AR","🔵",17,11,4,"EZE,SCL,MIA",0,"Tournée de préparation.","la Copa Libertadores"],
-  ["c-msk","club","AS","Manema","AS Manema (Kinshasa)","CD","⚽",21,16,3,"FIH,BZV",0,"Match de championnat national et retour.","le championnat national"],
-
-  // ============ INSTANCES & COMPÉTITIONS ============
-  ["o-caf","org","Patrice","Motsepe","président de la CAF","ZA","🏛️",12,4,3,"CAI,ADD,JNB,CDG",8,"Congrès de la Confédération africaine : tirage au sort et commissions."],
-  ["o-fifa","org","Gianni","Infantino","président de la FIFA","CH","🏛️",20,8,2,"ZRH,CDG,ADD",6,"Réunion du conseil et annonce d’un tournoi."],
-  ["o-uefa","org","Aleksander","Čeferin","président de l’UEFA","CH","🏛️",24,14,2,"GVA,ZRH,CDG",5,"Comité exécutif et attribution d’une finale."],
-  ["o-cio","org","Thomas","Bach","président du Comité international olympique","DE","🏛️",28,18,2,"GVA,ZRH,CDG",5,"Commission de coordination des Jeux."],
-  ["o-fecofa","org","Dieudonné","Sanga","président de la FECOFA","CD","🏛️",15,6,2,"FIH,BZV,CAI",5,"Assemblée générale de la fédération et lancement du championnat."],
-  ["o-caf2","org","Véron","Mosengo-Omba","secrétaire général de la CAF","CD","🏛️",13,10,2,"CAI,ADD,FIH",4,"Commission des compétitions et inspection des stades."],
-  ["o-fr","org","Philippe","Diallo","directeur de la compétition (FIFA)","SN","🏛️",18,3,2,"CDG,ZRH,DSS",4,"Inspection des infrastructures et réunion technique."],
-  ["o-wada","org","Witold","Bańka","directeur de l’Agence mondiale antidopage","PL","🏛️",30,21,2,"WAW,CDG,ZRH",3,"Séminaire sur les contrôles antidopage."],
-
-  // ============ CÉLÉBRITÉS ============
-  ["s-tyson","star","Mike","Tyson","légende de la boxe","US","🥊",16,5,4,"CDG,LHR,JNB,DXB,ADD",4,"Retour à Kinshasa sur les traces du combat de 1974 : conférence et gala de boxe."],
-  ["s-mbappe","star","Kylian","Mbappé","attaquant international français","FR","⚽",13,7,3,"CDG,MAD,ABJ,FIH",4,"Match caritatif et inauguration d’un centre de formation."],
-  ["s-salah","star","Mohamed","Salah","attaquant égyptien","EG","⚽",15,11,3,"CAI,DXB,LHR",3,"Campagne de promotion et visite d’une académie."],
-  ["s-mane","star","Sadio","Mané","attaquant sénégalais","SN","⚽",14,2,4,"DSS,CDG,CMN",3,"Inauguration d’un hôpital construit par sa fondation."],
-  ["s-hakimi","star","Achraf","Hakimi","latéral marocain","MA","⚽",12,9,3,"CMN,CDG,MAD",3,"Gala de charité et rencontre avec les jeunes du quartier."],
-  ["s-mahrez","star","Riyad","Mahrez","ailier algérien","DZ","⚽",19,13,3,"ALG,CDG,LHR",3,"Tournoi de jeunes et conférence de presse."],
-  ["s-etoo","star","Samuel","Eto’o","ancien capitaine des Lions Indomptables","CM","⚽",16,16,4,"DLA,CDG,ABJ",4,"Président de la fédération : tournée de développement du football."],
-  ["s-drogba","star","Didier","Drogba","légende ivoirienne du football","CI","⚽",15,6,4,"ABJ,CDG,LHR",4,"Fondation : remise de matériel et match de gala."],
-  ["s-weah","star","George","Weah","ancien Ballon d’or, homme d’État libérien","LR","⚽",24,19,3,"ABJ,ACC,CDG",4,"Mission de paix et promotion du sport africain."],
-  ["s-vini","star","Vinícius","Júnior","ailier brésilien","BR","⚽",14,12,3,"GRU,LIS,MAD",3,"Tournée de promotion et match caritatif."],
-  ["s-cr7","star","Cristiano","Ronaldo","attaquant portugais","PT","⚽",17,8,3,"LIS,MAD,DXB",3,"Opération marketing et rencontre avec les supporters."],
-  ["s-messi","star","Lionel","Messi","attaquant argentin","AR","⚽",21,15,3,"EZE,MIA,BCN",3,"Match de gala et inauguration d’un terrain synthétique."],
-  ["s-haaland","star","Erling","Haaland","buteur norvégien","NO","⚽",26,22,3,"CPH,ARN,LHR",3,"Campagne publicitaire et visite d’un centre d’entraînement."],
-  ["s-bell","star","Jude","Bellingham","milieu anglais","GB","⚽",18,4,3,"LHR,CDG,MAD",3,"Clinique de football pour les jeunes."],
-  ["s-fally","star","Fally","Ipupa","chanteur congolais","CD","🎤",11,3,5,"FIH,BZV,CDG,ABJ",6,"Retour au pays : concert au stade des Martyrs et séance de dédicaces."],
-  ["s-koffi","star","Koffi","Olomidé","chanteur de rumba congolaise","CD","🎶",14,9,5,"FIH,CDG,BRU",5,"Tournée européenne et concert de clôture à Kinshasa."],
-  ["s-innoss","star","Innoss’B","","artiste congolais","CD","🎧",13,6,4,"FIH,CDG,ABJ",4,"Enregistrement d’un clip et showcase."],
-  ["s-youssou","star","Youssou","N’Dour","chanteur sénégalais","SN","🎤",17,10,4,"DSS,CDG,CMN",5,"Concert pour la paix et rencontres culturelles."],
-  ["s-kidjo","star","Angélique","Kidjo","chanteuse béninoise","BJ","🎤",20,14,3,"COO,CDG,ABJ",4,"Masterclass de musique et gala de bienfaisance."],
-  ["s-burna","star","Burna","Boy","artiste nigérian","NG","🎤",15,7,4,"LOS,LHR,ACC",4,"Tournée africaine et concert à guichets fermés."],
-  ["s-wizkid","star","Wizkid","","artiste nigérian","NG","🎵",16,11,4,"LOS,LHR,DXB",4,"Concert et lancement d’un album."],
-  ["s-davido","star","Davido","","artiste nigérian","NG","🎤",18,3,4,"LOS,ACC,CDG",4,"Showcase et événement caritatif."],
-  ["s-diamond","star","Diamond","Platnumz","artiste tanzanien","TZ","🎤",19,13,4,"DAR,NBO,ADD",4,"Tournée régionale et concert."],
-  ["s-tems","star","Tems","","auteure-compositrice nigériane","NG","🎶",21,17,3,"LOS,LHR,CDG",3,"Enregistrement et cérémonie de remise de prix."],
-  ["s-bey","star","Beyoncé","","artiste américaine","US","🎤",32,24,3,"JFK,MIA,CDG",6,"Tournée mondiale : étape africaine et concert privé."],
-  ["s-shakira","star","Shakira","","artiste colombienne","CO","🎤",30,20,3,"BOG,MIA,MAD",5,"Concert de charité et campagne pour l’éducation."],
-  ["s-will","star","Will","Smith","acteur et producteur américain","US","🎬",22,8,4,"JFK,LAX,CDG",4,"Tournage d’un long-métrage sur les bords du fleuve Congo."],
-  ["s-idris","star","Idris","Elba","acteur britannique","GB","🎬",24,12,3,"LHR,CDG,ACC",3,"Festival du film et avant-première."],
-  ["s-rihanna","star","Rihanna","","artiste barbadienne","BB","🎤",34,26,3,"MIA,LHR,CDG",5,"Lancement d’une collection et gala caritatif."],
-  ["s-naomi","star","Naomi","Campbell","mannequin britannique","GB","👗",29,18,3,"LHR,CDG,CPT",3,"Semaine de la mode et défilé de charité."],
-  ["s-serena","star","Serena","Williams","championne de tennis","US","🎾",27,9,3,"JFK,MIA,CDG",3,"Exhibition et clinic de tennis."],
-  ["s-lebron","star","LeBron","James","basketteur américain","US","🏀",25,5,3,"LAX,MIA,CDG",4,"Match d’exhibition et visite d’un centre de jeunes."],
-
-  // ============ INVESTISSEURS ============
-  ["i-dan","inv","Aliko","Dangote","industriel nigérian","NG","💼",17,4,4,"LOS,ABV,ADD",3,"Audit d’une cimenterie et négociation avec l’État."],
-  ["i-mo","inv","Mo","Ibrahim","homme d’affaires et philanthrope soudanais","SD","💼",21,12,3,"KRT,ADD,LHR",3,"Fondation : prix de la gouvernance et financement de projets."],
-  ["i-strive","inv","Strive","Masiyiwa","entrepreneur zimbabwéen","ZW","💼",19,8,3,"HRE,JNB,LHR",3,"Déploiement de la fibre optique et d’un datacenter."],
-  ["i-motsepe","inv","Patrice","Motsepe","homme d’affaires sud-africain","ZA","💼",20,16,3,"JNB,CPT,ADD",3,"Financement d’un stade et d’une académie de football."],
-  ["i-tony","inv","Tony","Elumelu","banquier nigérian","NG","💼",23,10,3,"LOS,ABV,CDG",3,"Programme d’appui aux jeunes entrepreneurs africains."],
-  ["i-sultan","inv","Sultan","Al Jaber","fonds d’investissement émirati","AE","💼",22,14,3,"DXB,AUH,DOH",3,"Financement d’un nouveau terminal et d’un hôtel à l’aéroport."],
-  ["i-li","inv","Li","Wei","investisseur minier chinois","CN","💼",18,6,4,"CAN,PVG,PEK,DXB",3,"Audit des gisements et partenariat avec l’État."],
-  ["i-erik","inv","Erik","Lund","investisseur européen","SE","💼",24,19,3,"ARN,CDG,BRU",2,"Rachat de parts dans une compagnie régionale."],
-  ["i-rania","inv","Rania","Nasser","fonds d’investissement du Golfe","AE","💼",25,7,3,"DXB,DOH,CDG",2,"Financement d’un terminal et d’un hôtel."]
-];
-
-const TM_PERS=TM_PERS_RAW.map(a=>({id:a[0],type:a[1],first:a[2],last:a[3],role:a[4],nat:a[5],av:a[6],
-  cyc:a[7],off:a[8],stay:a[9],pref:String(a[10]).split(','),g:a[11],note:a[12]||'',comp:a[13]||''}));
-const TM_PERS_MAX=16;   // au plus 16 groupes de personnalités par jour (l’aérogare reste crédible)
-const TM_PERS_BY_ID={}; for(const P of TM_PERS) TM_PERS_BY_ID[P.id]=P;
-// --- calendrier ---------------------------------------------------------------
-const TM_PERS_DAY=86400000;
-function tmPersDayNo(code,now){ const tz=typeof tzAt==='function'?tzAt(code,now):1; return Math.floor((now+tz*HOUR)/DAY); }
-function tmPersDate(code,dayI){ const tz=typeof tzAt==='function'?tzAt(code,dayI*DAY):1; return new Date(dayI*DAY-tz*HOUR); }
-// --- créneaux : UN SEUL groupe par créneau, jamais deux à la même heure -----------------
-// Le jour est découpé en minutes (0 → 1439), heure locale de l’aéroport. Tous les groupes
-// du jour sont répartis d’un bout à l’autre de la journée, chacun à SA minute : deux
-// personnalités ne peuvent donc pas arriver en même temps. L’ordre est stable : le même
-// jour redonne toujours le même planning, d’une construction de l’aérogare à la suivante.
-const TM_DAYMAP=new Map();   // jour → Map('id|kind' → événement, avec sa minute)
-function tmPersDaySched(dayI){
-  if(TM_DAYMAP.has(dayI)) return TM_DAYMAP.get(dayI);
-  const list=[];
-  for(const P of TM_PERS){
-    const k=Math.floor((dayI-P.off)/P.cyc);
-    for(let j=k-2;j<=k+2;j++){
-      const inD=P.off+j*P.cyc;
-      if(inD===dayI) list.push({P,kind:'in',day:inD,k:j});
-      if(inD+P.stay===dayI) list.push({P,kind:'out',day:inD+P.stay,k:j});
-    }
-  }
-  list.sort((a,b)=>hashStr(a.P.id+'|'+a.kind)-hashStr(b.P.id+'|'+b.kind));
-  const n=list.length, span=960, m0=330, step=n>1?Math.floor(span/n):0;   // de 05h30 jusque vers 21h30
-  list.forEach((e,i)=>{ e.min=Math.min(1400,m0+i*step); e.until=e.min+(e.P.type==='team'||e.P.type==='club'?90:60); });
-  const m=new Map(); for(const e of list) m.set(e.P.id+'|'+e.kind,e);
-  if(TM_DAYMAP.size>256) TM_DAYMAP.clear();
-  TM_DAYMAP.set(dayI,m); return m;
-}
-function tmPersEvents(P,dayI){   // les événements du groupe ce jour-là, avec leur minute
-  const m=tmPersDaySched(dayI), out=[];
-  for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(e) out.push(e); }
-  return out;
-}
-function tmPersToday(P,dayI,now){   // l’événement en cours à l’instant `now` (UN SEUL par personnalité)
-  const m=tmPersDaySched(dayI), tz=typeof tzAt==='function'?tzAt(TM.code,now!=null?now:dayI*DAY):1;
-  const mm=now!=null?Math.floor(((now+tz*HOUR)/60000)%1440):null;
-  for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue; if(mm==null||(mm>=e.min&&mm<e.until)) return e; }
-  return null;
-}
-function tmPersNextEvent(P,dayI,now){   // prochain événement (arrivée ou départ), avec sa minute
-  const tz=typeof tzAt==='function'?tzAt(TM.code,now!=null?now:dayI*DAY):1;
-  const cur=now!=null?Math.floor(((now+tz*HOUR)/60000)%1440):-1;
-  let best=null;
-  for(let d=dayI;d<=dayI+45;d++){
-    const m=tmPersDaySched(d);
-    for(const kind of ['in','out']){ const e=m.get(P.id+'|'+kind); if(!e) continue;
-      if(d===dayI&&e.min<=cur) continue;
-      const ord=d*1440+e.min; if(!best||ord<best.ord) best={e,ord}; }
-    if(best) break;
-  }
-  return best?best.e:null;
-}
-function tmPersWhen(code,dayI){ const d=tmPersDate(code,dayI); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
-function tmPersHM(min){ const h=Math.floor(min/60)%24, m=Math.floor(min)%60; return String(h).padStart(2,'0')+'h'+String(m).padStart(2,'0'); }
-// instant précis (ms) d'un événement : jour local + minute
-function tmPersTs(code,ev){ return ev.day*DAY-((typeof tzAt==='function'?tzAt(code,ev.day*DAY):1))*HOUR+ev.min*60000; }
-// --- qui voyage : la personnalité et son entourage ---------------------------------
-function tmPersPeople(P,kind,n,dayKey){
-  const r=seeded(hashS(P.id+'|'+dayKey+'|'+kind)), pk=a=>a[Math.floor(r()*a.length)];
-  const pool=TM_PERS_NAMES[P.nat]||TM_PERS_NAMES.CD, used=new Set(), out=[];
-  const mk=(fem,job,role,age)=>{ let f,l,gu=0; do{ f=pk(fem?pool.f:pool.m); l=pk(pool.last); gu++; }while(used.has(f+' '+l)&&gu<10); used.add(f+' '+l);
-    return {first:f,last:l,fem,job,role,age:age||(fem?27+Math.floor(r()*16):24+Math.floor(r()*24))}; };
-  const t=P.type, why=P.comp||'';
-  if(t==='team'||t==='club'){
-    const push=o=>{ o.why=why; out.push(o); };
-    push(Object.assign(mk(false,t==='team'?'sélectionneur national':'entraîneur principal',t==='team'?'sélectionneur':'entraîneur',52+Math.floor(r()*12)),{lead:1}));
-    const POS=t==='team'
-      ?['gardien de but','latéral droit','défenseur central','défenseur central','latéral gauche','milieu défensif','milieu relayeur','milieu offensif','ailier droit','ailier gauche','avant-centre']
-      :['gardien de but','latéral droit','défenseur central','défenseur central','capitaine · défenseur','milieu défensif','milieu relayeur','meneur de jeu','ailier droit','ailier gauche','avant-centre'];
-    for(let i=0;i<11;i++) push(mk(r()<0.02,(t==='team'?'footballeur international · ':'joueur professionnel · ')+POS[i],'joueur',19+Math.floor(r()*14)));
-    for(let i=0;i<2&&out.length<n;i++) push(mk(true,'épouse d’un joueur','épouse',22+Math.floor(r()*14)));   // les joueurs voyagent avec leurs femmes
-    while(out.length<n) push(mk(true,'membre du staff','staff',30+Math.floor(r()*20)));
-    return out.slice(0,n);
-  }
-  if(t==='org'){
-    const push=o=>{ o.why=why||'réunion officielle'; out.push(o); };
-    push({first:P.first,last:P.last,fem:!!P.fem,role:'principal',age:54+Math.floor(r()*14),job:P.role,lead:1});
-    const OJ=['secrétaire général','directeur des compétitions','directeur financier','chef de la délégation','responsable de la sécurité','attaché de presse','interprète'];
-    for(let i=1;i<n;i++) push(mk(r()<0.4,OJ[(i-1)%OJ.length],'délégation',32+Math.floor(r()*26)));
-    return out;
-  }
-  out.push({first:P.first,last:P.last,fem:!!P.fem,role:'principal',age:t==='pres'?58+Math.floor(r()*12):t==='star'?28+Math.floor(r()*28):45+Math.floor(r()*16),job:P.role,lead:1});
-  const JOBS=t==='pres'?['chef du protocole','officier de sécurité','médecin personnel','conseiller diplomatique','porte-parole']
-    :t==='inv'?['directeur financier','assistante de direction','avocat d’affaires','analyste']
-    :['agent artistique','gardien du corps','assistante personnelle','attaché de presse'];
-  for(let i=1;i<n;i++){ const fem=t==='star'?r()<0.5:r()<0.3; out.push(mk(fem,JOBS[(i-1)%JOBS.length]||'membre de la délégation',i===1?'entourage':'entourage',30+Math.floor(r()*24))); }
-  return out;
-}
-// --- choix du vol ---------------------------------------------------------------
-// fenêtre utile d’un vol : au DÉPART c’est l’heure de décollage qui compte (on arrive ~75 min
-// avant), pas l’ouverture de l’enregistrement trois heures plus tôt — sinon la personnalité
-// poireaute des heures au salon. À l’ARRIVÉE c’est l’heure de pose.
-// fenêtre utile d’un vol. Au DÉPART, le créneau de la personnalité est son heure d’ARRIVÉE
-// dans l’aérogare : on choisit donc un vol qui décolle ~70 min plus tard (enregistrement,
-// sûreté, salon). À l’ARRIVÉE, c’est l’heure de pose qui compte.
-function tmPersWin(g,kind){ const D=g.f.D;
-  if(kind==='out'){ const P=D.P; return [P-85*MIN,P-55*MIN]; }
-  return [D.arr-10*MIN,D.arr+25*MIN];
-}
-function tmPersScore(g,kind,now,P,ts){
-  const [a,b]=tmPersWin(g,kind), target=(ts!=null?ts:now);
-  let dt=0; if(target<a) dt=(a-target)/MIN; else if(target>b) dt=(target-b)/MIN;
-  if(dt>95) return 1e9;   /* le vol est trop loin du créneau : on n’y met personne */
-  const o=kind==='out'?g.f.D.B:g.f.D.A, code=(o&&o.code)||'';
-  let pref=40; const i=P.pref?P.pref.indexOf(code):-1;
-  if(i>=0) pref=i*3; else if(g.f.D.intl) pref=20;
-  return dt*6+pref;
-}
-const TM_PM=new Map();   // mémoire : quelle personnalité est montée dans quel vol, et jusqu'à quand
-// place les personnalités du jour sur les vols visibles (avant le calcul des fiches)
-// chaque groupe n'occupe QUE son créneau horaire : jamais tout le monde en même temps
+const tmPersFlag=cc=>typeof vipFlag==='function'?vipFlag(cc):'🏳️';
+const TM_PERS=typeof VIP_LIST!=='undefined'?VIP_LIST:[];
+const TM_PERS_BY_ID=typeof VIP_BY_ID!=='undefined'?VIP_BY_ID:{};
+const TM_PRANK={pres:0,org:1,team:2,club:3,star:4,inv:5};
+function tmPersWhen(t){ const d=new Date(t+(typeof tzAt==='function'?tzAt(TM.code,t):1)*HOUR); return String(d.getUTCDate()).padStart(2,'0')+'/'+String(d.getUTCMonth()+1).padStart(2,'0'); }
+// repère les personnalités déjà à bord des vols visibles (les lignes ont été remplies par manifestFor → vipInject)
 function tmPersAssign(L,now){
-  const code=TM.code; if(!code||!L) return;
-  const dayI=tmPersDayNo(code,now), list=[], seen=new Set();
-  // chaque construction ré-assigne depuis zéro : les lignes marquées lors de la précédente redeviennent libres
-  TM.persGen=(TM.persGen||0)+1; const GEN=TM.persGen;
-  if(TM.persDay!==dayI){ TM.persDay=dayI; TM.persSeen=new Set(); }
-  // seulement les vols qui ONT une porte : sur un vol « pas encore affiché » (L.later) le parcours
-  // s’arrête au salon et la personnalité reste plantée des heures — c’est ce qui donnait l’impression
-  // qu’elle ne partait jamais. On ne prend un vol sans porte que s’il n’y a vraiment rien d’autre.
-  const okG=g=>g.f&&g.f.D&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10;
-  const gateF=[...L.deps,...(L.taxi||[])].filter(okG);
-  const outF=gateF.length?gateF:[...(L.later||[])].filter(okG);
-  const inF=(L.arrs||[]).filter(g=>g.f&&g.f.D&&!g.f.soon&&g.f.man&&g.f.man.rows&&g.f.man.rows.length>10);
-  // le créneau et l'instant exact de chaque groupe présent aujourd'hui
-  const tz=typeof tzAt==='function'?tzAt(code,now):1, nowMin=Math.floor(((now+tz*HOUR)/60000)%1440);
-  const tod=[];
-  for(const P of TM_PERS){
-    const ev=tmPersToday(P,dayI,now); if(!ev) continue;
-    // en avance (le vol doit décoller avant le créneau) ou en retard (le vol arrive après) :
-    // on garde le groupe visible pendant tout son créneau, avec une tolérance d'une heure
-    tod.push({P,ev,ts:tmPersTs(code,ev),dt:Math.max(0,(nowMin-ev.min))});
-  }
-  const rank=T=>({pres:0,org:1,team:2,club:3,star:4,inv:5})[T]||6;
-  tod.sort((a,b)=>rank(a.P.type)-rank(b.P.type)||(b.P.g||0)-(a.P.g||0));
-  for(const {P,ev,ts} of tod.slice(0,TM_PERS_MAX)){
-    const pool=(ev.kind==='out'?outF:inF).filter(g=>!g._pers);
-    if(!pool.length) continue;
-    // même choix qu'à la construction précédente tant que le vol est encore là (pas de doublon)
-    const mk=code+'|'+P.id+'|'+ev.kind+'|'+dayI, memo=TM_PM.get(mk);
-    let g=null;
-    if(memo){ const f2=pool.find(x=>x.f.D.key===memo.fk); if(f2&&now<memo.end+10*MIN) g=f2; }
-    if(!g){ let best=1e9; for(const x of pool){ const sc=tmPersScore(x,ev.kind,now,P,ts); if(sc<best){ best=sc; g=x; } } if(best>=1e9) g=null; }
-    if(!g) continue;
-    const n=P.type==='team'?14:P.type==='pres'?4:1+(P.g||0);
-    const ppl=tmPersPeople(P,ev.kind,n,dayI);
-    const rows=g.f.man.rows;
-    let pref=6, placed=0;
-    for(const who of ppl){
-      let idx=-1;
-      for(let k=0;k<rows.length;k++){ const i=pref+k; const rr=rows[i]; if(i>=6&&i<rows.length&&!rr.star&&(!rr.pers||rr._pg!==GEN)){ idx=i; break; } }
-      if(idx<0) break;
-      const base=rows[idx]; base._pg=GEN;
-      const seatRow=base.cls==='f'?1:base.cls==='j'?3:14;
-      Object.assign(base,{
-        pers:P.id,ptype:P.type,vip:1,pb:((P.type==='team'||P.type==='club')||!!who.lead)?1:0,star:(P.type==='star'&&who.lead)?1:0,prole:who.job,pwhy:who.why||'',
-        first:who.first,last:who.last,name:who.first+' '+who.last,F:!!who.fem,age:who.age,
-        nat:P.nat,passportCC:P.nat,home:P.nat,wealth:'rich',purp:'business',job:who.job,
-        avatar:who.lead?P.av:'🧍',cls:base.cls==='f'?'f':'j',
-        seat:seatRow+'ABCDEF'[(idx+placed)%6],story:who.lead?P.note:((P.type==='team'||P.type==='club')?'Membre de la délégation de '+P.first+' '+P.last+'.':'Membre de l’entourage de '+P.first+' '+P.last+'.'),
-        mood:'ravi(e)',moodWhy:'',assist:'',bags:who.role==='épouse'?2:1,
-        marital:P.type==='team'?'marié(e)':'marié(e)',visa:P.nat==='CD'?'Pas de visa requis':'Visa diplomatique / affaires valide',
-        tier:'Platinum',langs:'français, anglais'
-      });
-      pref=idx+3; placed++;
-    }
-    if(!placed) continue;
-    g._pers=1; seen.add(P.id);
-    const w=tmPersWin(g,ev.kind);
-    TM_PM.set(mk,{fk:g.f.D.key,end:w[1],n:placed});
-    list.push({P,kind:ev.kind,g,day:dayI,at:w[0],n:placed,who:ppl[0]});
-  }
+  const code=TM.code; if(!code||!L) return; const list=[], seen=new Set();
+  const look=(arr,kind)=>{ for(const g of arr||[]){ const m=g.f&&g.f.man; if(!m||!m.vip||g.f.soon) continue; const P=TM_PERS_BY_ID[m.vip.id]; if(!P||seen.has(P.id+'|'+kind)) continue; seen.add(P.id+'|'+kind);
+      const lead=(m.rows||[]).find(r=>r.pers===P.id&&r.pb)||(m.rows||[]).find(r=>r.pers===P.id); list.push({P,kind,g,n:m.vip.n,why:m.vip.why,who:lead}); } };
+  look([...L.deps,...(L.taxi||[]),...(L.later||[])],'out'); look(L.arrs,'in');
+  list.sort((a,b)=>TM_PRANK[a.P.type]-TM_PRANK[b.P.type]);
   TM.persList=list;
-  // annonce unique à chaque nouvelle personnalité présente
-  try{
-    const fresh=list.filter(x=>!TM.persSeen.has(x.P.id+'|'+x.kind));
-    if(fresh.length){ for(const x of fresh) TM.persSeen.add(x.P.id+'|'+x.kind);
-      const x=fresh[0], P=x.P;
-      const quoi=x.kind==='out'?'embarque':'vient d’arriver à '+((AP(TM.code)||{}).city||TM.code);
-      const dest=x.kind==='out'?' vers '+((x.g.f.D.B||{}).city||''):' de '+((x.g.f.D.A||{}).city||'');
-      toast(`${P.av} <b>${esc(P.first)} ${esc(P.last)}</b> (${esc(P.role)}) ${quoi}${esc(dest)} · vol ${esc(x.g.f.fn)}${x.n>1?' · '+x.n+' personnes':''}`,'info');
-    }
-  }catch(e){}
+  if(!TM.persSeen) TM.persSeen=new Set();
+  try{ const fresh=list.filter(x=>!TM.persSeen.has(x.P.id+'|'+x.kind+'|'+x.g.f.D.key));
+    if(fresh.length){ for(const x of fresh) TM.persSeen.add(x.P.id+'|'+x.kind+'|'+x.g.f.D.key); if(TM.persSeen.size>400) TM.persSeen=new Set([...TM.persSeen].slice(-200));
+      const x=fresh[0], P=x.P, quoi=x.kind==='out'?'part de '+((AP(code)||{}).city||code)+' vers '+((x.g.f.D.B||{}).city||''):'arrive à '+((AP(code)||{}).city||code)+' de '+((x.g.f.D.A||{}).city||'');
+      toast(`${P.av} <b>${esc(vipName(P))}</b> (${esc(P.role)}) ${esc(quoi)} · vol ${esc(x.g.f.fn)}${x.n>1?' · '+x.n+' personnes':''}`,'info'); } }catch(e){}
 }
 // --- badge au-dessus de la tête ---------------------------------------------------
 function tmPersBadge(g,p,x,y,r0,s,now){
@@ -1103,9 +761,7 @@ function tmPersBadge(g,p,x,y,r0,s,now){
   const gold=(row.ptype==='star'||(row.star&&!row.ptype));
   if(gold){ const sz=Math.min(4,7/Math.max(0.35,s)+1), sy=y-r0*4-sz; g.fillStyle='#facc15'; g.strokeStyle='#78350f'; g.lineWidth=1/s+0.3; g.beginPath();
     for(let j=0;j<10;j++){ const a=-Math.PI/2+j*Math.PI/5, rr=j%2?sz*0.42:sz; g.lineTo(x+Math.cos(a)*rr,sy+Math.sin(a)*rr); } g.closePath(); g.fill(); g.stroke(); return; }
-  // taille bornée en PIXELS ÉCRAN (12 px au plus, quelle que soit la vue) : un drapeau
-  // ne doit jamais devenir énorme en zoom rapproché
-  const sz=Math.min(6.5,12/Math.max(0.35,s)), sy=y-r0*4-sz*1.15, ico=(P&&(P.type==='team'||P.type==='club'||P.type==='pres'))?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;
+  const sz=Math.min(6.5,12/Math.max(0.35,s)), sy=y-r0*4-sz*1.15, ico=(P&&(P.type==='team'||P.type==='club'))?tmPersFlag(P.nat):(T.ico||'⭐'), col=T.col;   /* 12 px écran au plus */
   g.save(); g.translate(x,sy);
   g.fillStyle='rgba(2,6,23,.45)'; g.beginPath(); g.arc(sz*0.12,sz*0.12,sz*0.92,0,6.283); g.fill();
   g.strokeStyle=col+'55'; g.lineWidth=Math.max(0.5,sz*0.22); g.beginPath(); g.arc(0,0,sz*1.25,0,6.283); g.stroke();
@@ -1114,46 +770,28 @@ function tmPersBadge(g,p,x,y,r0,s,now){
   g.font=`${Math.max(1,Math.round(sz*1.05))}px system-ui`; g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#fff'; g.fillText(ico,0,sz*0.06);
   g.textAlign='left'; g.textBaseline='alphabetic'; g.restore();
 }
-// --- panneau « personnalités » ------------------------------------------------------
+// --- panneau « personnalités » : sur place maintenant, puis les prochains passages (vrais vols) ---
 function tmPersPanel(){
-  const code=TM.code, now=tmNow(), dayI=tmPersDayNo(code,now), A=AP(code)||{};
-  const cur=new Map(); for(const x of TM.persList||[]) cur.set(x.P.id,x);
+  const code=TM.code, now=tmNow(), A=AP(code)||{}, hm=t=>tmHM(t);
   const nb={}; for(const P of TM_PERS) nb[P.type]=(nb[P.type]||0)+1;
   const cnt=Object.keys(TM_PTYPE).filter(k=>nb[k]).map(k=>`${TM_PTYPE[k].ico} ${nb[k]}`).join(' · ');
-  // 1) ceux qui sont là maintenant
-  const here=(TM.persList||[]).slice().sort((a,b)=>({pres:0,org:1,team:2,club:3,star:4,inv:5})[a.P.type]-({pres:0,org:1,team:2,club:3,star:4,inv:5})[b.P.type]);
-  let html='';
-  if(here.length){
-    html+=`<div style="margin-top:8px"><div style="font:800 12px system-ui;color:#86efac">🟢 SUR PLACE · ${here.length} groupe${here.length>1?'s':''}</div>`+
-      here.map(x=>{
-        const P=x.P, T=TM_PTYPE[P.type]||TM_PTYPE.star, D=x.g.f.D, dest=x.kind==='out'?D.B.city:D.A.city;
-        return `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,.16)">`+
-          `<span style="font:800 12px system-ui;color:${T.col}">${T.ico} ${esc(T.lab).toUpperCase()}</span> ${tmPersFlag(P.nat)}<br>`+
-          `<b>${P.av} ${esc(P.first)} ${esc(P.last)}</b> <span class="small mut">· ${esc(P.role)}</span><br>`+
-          `<span style="color:#86efac;font-weight:700">${x.kind==='out'?'🛫 embarque maintenant':'🛬 vient d’arriver'}</span> · vol <b>${esc(x.g.f.fn)}</b> ${x.kind==='out'?'vers':'de'} <b>${esc(dest)}</b> · ${x.n} personne${x.n>1?'s':''}`+
-          (P.comp?`<br><span class="small" style="color:#93c5fd">🏆 ${esc(P.comp)}</span>`:'')+
-          `<br><span class="small mut">${esc(P.note||'')}</span></div>`;
-      }).join('')+`</div>`;
-  }
-  // 2) les prochaines arrivées, triées par jour puis par heure
-  const nxt=[];
-  for(const P of TM_PERS){ if(cur.has(P.id)) continue; const e=tmPersNextEvent(P,dayI,now); if(e) nxt.push({P,e}); }
-  nxt.sort((a,b)=>(a.e.day*1440+a.e.min)-(b.e.day*1440+b.e.min));
-  const byDay=new Map(); for(const z of nxt.slice(0,14)){ const k=z.e.day; if(!byDay.has(k)) byDay.set(k,[]); byDay.get(k).push(z); }
-  if(byDay.size){
-    html+=`<div style="margin-top:10px"><div style="font:800 12px system-ui;color:#93c5fd">📅 PROCHAINES ARRIVÉES · chacune à son heure</div>`+
-      [...byDay.entries()].map(([d,arr])=>{
-        const when=tmPersWhen(code,d), dd=(d-dayI);
-        return `<div style="margin-top:5px"><span class="small" style="color:#fde047;font-weight:800">${when}${dd===1?' · demain':' · dans '+dd+' j'}</span>`+
-          arr.sort((a,b)=>a.e.min-b.e.min).map(({P,e})=>{ const T=TM_PTYPE[P.type]||TM_PTYPE.star;
-            return `<div style="padding:3px 0 3px 6px;border-left:2px solid ${T.col}33"><span style="font:700 11px ui-monospace,Menlo,monospace;color:#fde047">${tmPersHM(e.min)}</span> ${P.av} <b>${esc(P.first)} ${esc(P.last)}</b> ${tmPersFlag(P.nat)} <span class="small mut">· ${esc(P.role)}</span> <span class="small" style="color:${e.kind==='out'?'#fca5a5':'#86efac'}">${e.kind==='out'?'🛫 repart':'🛬 arrive'}</span>`+
-              (P.comp?`<br><span class="small" style="color:#93c5fd;padding-left:2px">🏆 ${esc(P.comp)}</span>`:'')+`</div>`;
-          }).join('')+`</div>`;
-      }).join('')+`</div>`;
-  }
-  tmInfo(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font:800 14px system-ui">👑 Personnalités</b><span class="small mut">${esc(A.city||code)} · aujourd’hui ${tmPersWhen(code,dayI)}</span></div>`+
-    `<div class="small mut" style="font-size:10.5px;margin-top:3px">${cnt} au registre. Chefs d’État, sélections, clubs, instances et célébrités voyagent à date fixe : ils arrivent, repartent et reviennent plusieurs fois dans la partie.</div>`+
-    (html||'<div class="small" style="margin-top:8px">Aucune personnalité au programme.</div>')+
+  const here=TM.persList||[], hk=new Set(here.map(x=>x.P.id+'|'+x.kind)); let html='';
+  const line=(P,kind,f,why,n)=>{ const T=TM_PTYPE[P.type]||TM_PTYPE.star, other=kind==='out'?(AP(f.to)||{}).city||f.to:(AP(f.from)||{}).city||f.from;
+    return `<span style="font:800 11px system-ui;color:${T.col}">${T.ico} ${esc(T.lab).toUpperCase()}</span> ${tmPersFlag(P.nat)}<br><b>${P.av} ${esc(vipName(P))}</b> <span class="small mut">· ${esc(P.role)}</span>`+
+      `<br><span class="small">${kind==='out'?'🛫 vers':'🛬 de'} <b>${esc(other)}</b> · vol <b>${esc(f.fn)}</b> (${esc((f.R&&f.R.name)||'')})${n>1?' · '+n+' personnes':''}</span>`+(why?`<br><span class="small" style="color:#93c5fd">🏆 ${esc(why)}</span>`:''); };
+  if(here.length) html+=`<div style="margin-top:8px"><div style="font:800 12px system-ui;color:#86efac">🟢 DANS L’AÉROGARE · ${here.length} groupe${here.length>1?'s':''}</div>`+
+    here.map(x=>{ const D=x.g.f.D, f={to:D.B&&D.B.code,from:D.A&&D.A.code,fn:x.g.f.fn,R:{name:tmAirline(x.g.f).name}}; return `<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,.16)">${line(x.P,x.kind,f,x.why,x.n)}</div>`; }).join('')+`</div>`;
+  let up=[]; try{ up=vipUpcoming(code,now,7).filter(u=>!hk.has(u.P.id+'|'+u.kind)); }catch(e){}
+  const seenU=new Set(); up=up.filter(u=>{ const k=u.P.id+'|'+u.kind+'|'+u.f.key; if(seenU.has(k)) return false; seenU.add(k); return true; }).slice(0,16);
+  if(up.length){ const byDay=new Map(); for(const u of up){ const k=tmPersWhen(u.t); if(!byDay.has(k)) byDay.set(k,[]); byDay.get(k).push(u); }
+    html+=`<div style="margin-top:10px"><div style="font:800 12px system-ui;color:#93c5fd">📅 PROCHAINS PASSAGES À ${esc((A.city||code).toUpperCase())}</div>`+
+      [...byDay.entries()].map(([d,arr])=>`<div style="margin-top:5px"><span class="small" style="color:#fde047;font-weight:800">${d}</span>`+
+        arr.map(u=>`<div style="padding:3px 0 3px 6px;border-left:2px solid ${(TM_PTYPE[u.P.type]||TM_PTYPE.star).col}55"><span style="font:700 11px ui-monospace,Menlo,monospace;color:#fde047">${hm(u.t)}</span> ${line(u.P,u.kind,u.f,u.T.why,0)}</div>`).join('')+`</div>`).join('')+`</div>`; }
+  try{ const sv=code==='FIH'?[]:vipStateAt(code,now-30*MIN,now+8*DAY).slice(0,10); if(sv.length) html=`<div style="margin-top:8px"><div style="font:800 12px system-ui;color:#facc15">🎖️ CHEFS D’ÉTAT · AVION PRÉSIDENTIEL</div>`+sv.map(e=>{ const W=e.V, o=AP(e.kind==='in'?(W.to===code?W.home:W.to):(W.to===code?W.home:W.to))||{};
+      return `<div style="padding:3px 0 3px 6px;border-left:2px solid #facc1555"><span class="small" style="color:#fde047;font-weight:800">${tmPersWhen(e.t)} ${tmHM(e.t)}</span> ${vipFlag(W.cc)} <b>${esc(W.name)}</b> <span class="small mut">· ${esc(W.title)}</span><br><span class="small">${e.kind==='in'?'🛬 arrive de':'🛫 part pour'} <b>${esc(o.city||'')}</b>${W.to===code?' · visite officielle':''} · avion présidentiel ${esc(W.fn)}</span></div>`; }).join('')+`</div>`+html; }catch(e){}
+  tmInfo(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font:800 14px system-ui">👑 Personnalités</b><span class="small mut">${esc(A.city||code)} · ${tmPersWhen(now)}</span></div>`+
+    `<div class="small mut" style="font-size:10.5px;margin-top:3px">${cnt} au registre (vraies personnes, effectifs 2025-2026). Chacune voyage sur un vrai vol régulier (le même dans la fiche du vol). Les chefs d’État voyagent dans leur avion présidentiel, dans les aérogares du monde entier (visites simulées par le jeu).</div>`+
+    (html||'<div class="small" style="margin-top:8px">Aucune personnalité attendue ces prochains jours.</div>')+
     `<div style="margin-top:8px"><button class="btn" data-pclose style="width:100%">Fermer</button></div>`);
   const el=document.getElementById('tmInfo'); const b=el&&el.querySelector('[data-pclose]'); if(b) b.onclick=()=>{ TM.dash=false; tmInfo(''); };
 }
@@ -1389,7 +1027,7 @@ function tmDepPlane(d,now){ const D=d.f.D, P=D.P+(d.pushW||0), st=d.stand, n={x:
   if(u<3*MIN){ const rt0=d._rt||(d._rt=tmTaxiRoute(d,px,py,st.a+d.turn*Math.PI/2)); let at=st.a+d.turn*Math.PI/2; if(rt0&&rt0.pts.length>1){ const A=rt0.pts[0], B=rt0.pts[1]; at=Math.atan2(-(B.x-A.x),B.y-A.y); let df=((at-st.a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; at=st.a+df; } return {x:px,y:py,a:st.a+(at-st.a)*(u-2.5*MIN)/(0.5*MIN)}; } const a2=st.a+d.turn*Math.PI/2, end=(D.hold?D.hold[0]:(D.tko||P+7*MIN)), tx=Math.max(4*MIN,end-P-3*MIN), wt=D.hold?Math.max(0,(D.tko||end)-end):0, k=Math.min(1,(u-3*MIN)/tx);   // roule jusqu'au point d'arrêt, attend son tour, décolle
   const Lr=TM.L, rt=d._rt||(d._rt=tmTaxiRoute(d,px,py,a2)); if(Lr&&Lr.rx0!=null&&rt){   /* jusqu'à la raquette d'attente par la voie de circulation, puis attente en épi (jamais en file collée) */
     const hx=rt.hx, bx=rt.bx, tw=rt.tw, h0=P+3*MIN+tx, pe=rt.pts[rt.pts.length-1], ae=hx<0?Math.PI/2:-Math.PI/2;
-    const bay=()=>{ const j=tmHoldRank(d,now,hx), sx=bx+hx*(70+j*120), sy=tw-100, sa=hx<0?3*Math.PI/4:-3*Math.PI/4, w=Math.max(0,Math.min(1,(now-Math.max(h0-tx,tArr))/20000));   /* depuis son arrivée réelle à la raquette (jamais de temps négatif : l'avion ne repart plus en arrière à travers le bâtiment) */ return w>=1?{x:sx,y:sy,a:sa,hold:true}:w<0.65?{x:pe.x+(sx-pe.x)*(w/0.65),y:pe.y,a:ae}:{x:sx,y:pe.y+(sy-pe.y)*((w-0.65)/0.35),a:ae+(sa-ae)*((w-0.65)/0.35)}; };   /* le long de la voie jusqu'à sa place, puis tout droit dedans (jamais en travers des autres) */   /* places en épi espacées de 120 px (un gros porteur incliné tient) */
+    const bay=()=>{ const j=tmHoldRank(d,now,hx), sx=bx+hx*(70+j*135), sy=Lr.nd&&tw===TM_TWY?NDJ_R1-150:tw-100, sa=hx<0?3*Math.PI/4:-3*Math.PI/4, w=Math.max(0,Math.min(1,(now-Math.max(h0-tx,tArr))/20000));   /* depuis son arrivée réelle à la raquette (jamais de temps négatif : l'avion ne repart plus en arrière à travers le bâtiment) */ return w>=1?{x:sx,y:sy,a:sa,hold:true}:w<0.65?{x:pe.x+(sx-pe.x)*(w/0.65),y:pe.y,a:ae}:{x:sx,y:pe.y+(sy-pe.y)*((w-0.65)/0.35),a:ae+(sa-ae)*((w-0.65)/0.35)}; };   /* le long de la voie jusqu'à sa place, puis tout droit dedans (jamais en travers des autres) */   /* places en épi espacées de 135 px : deux gros porteurs inclinés côte à côte ne se touchent pas */
     const t0x=P+3*MIN+(d.txW||0), tv=Math.max(20000,rt.len/TM_TXV), tArr=t0x+tv;   /* même vitesse de roulage pour tous, départ quand la voie est libre */
     const taxiAt=t2=>{ if(t2<t0x) return {x:px,y:py,a:a2,hold:true}; const k2=Math.min(1,(t2-t0x)/tv); let dd=rt.len*k2; for(let j=1;j<rt.pts.length;j++){ const A=rt.pts[j-1], B=rt.pts[j], sl=Math.hypot(B.x-A.x,B.y-A.y); if(dd<=sl||j===rt.pts.length-1){ const w=sl?Math.min(1,dd/sl):1; return {x:A.x+(B.x-A.x)*w,y:A.y+(B.y-A.y)*w,a:Math.atan2(-(B.x-A.x),B.y-A.y)}; } dd-=sl; } return {x:pe.x,y:pe.y,a:ae}; };
     const tk=d.tkV||D.tko||end, ry=d.rwy!=null?d.rwy:Lr.rwyY, LU=40000, dirIn=-hx, bxr=bx-hx*130*Math.max(0,(Lr.rwyDs||[ry]).indexOf(ry));   /* chaque piste de décollage a son point d'entrée */
@@ -1447,19 +1085,22 @@ function tmClosed(k,t){ if(typeof apTermOpenAt==='function'&&!apTermOpenAt(TM.co
 const TM_JOURS=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'], TM_MOIS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
 // ✈️ avion présidentiel (Boeing 737 blanc « République démocratique du Congo », bande bleu-jaune-rouge) : poste réservé devant le pavillon présidentiel, à Kinshasa
 // pendant un mouvement présidentiel il décolle (départ du président) ou atterrit (retour), pistes fermées aux autres ; mêmes heures et même poste qu'en 3D quand il est garé
-function tmPresWin(now){ if(typeof ahVip!=='function') return null; for(let h=-4;h<=4;h+=0.5){ const w=ahVip('FIH',now+h*HOUR); if(!w) continue; const dep=(ahH('pres'+w.s)%2)===0, a0=dep?w.s-150*MIN:w.s+3*MIN, a1=dep?w.s+22*MIN:w.e+150*MIN; if(now>=a0&&now<a1) return {w,dep}; } return null; }
+// qui voyage dans l'avion présidentiel : le président Tshisekedi, ou un chef d'État étranger en visite officielle (vip.js)
+function tmPresWho(s){ try{ if(typeof vipStateWho==='function') return vipStateWho(s); }catch(e){} return {cc:'CD',title:'président de la République démocratique du Congo',name:'Félix Antoine Tshisekedi',col:['#007fff','#f7d618'],home:1}; }
+const tmPresCountry=W=>W.home?'République démocratique du Congo':((typeof COUNTRIES!=='undefined'&&COUNTRIES[W.cc]&&COUNTRIES[W.cc][0])||W.cc);
+function tmPresWin(now){ if(typeof ahVip!=='function') return null; for(let h=-4;h<=4;h+=0.5){ const w=ahVip('FIH',now+h*HOUR); if(!w) continue; const dep=(ahH('pres'+w.s)%2)===0, a0=dep?w.s-150*MIN:w.s+3*MIN, a1=dep?w.s+22*MIN:w.e+150*MIN; if(now>=a0&&now<a1) return {w,dep,who:tmPresWho(w.s)}; } return null; }
 // garé au pavillon à l'instant t ? (pour la 3D, même si l'aérogare n'est pas ouverte)
 function tmPresAt(t){ const P=tmPresWin(t); if(!P) return false; const w=P.w; return P.dep?t<w.s+8*MIN:t>=w.s+16*MIN; }
 function tmPres(now){ if(TM.code!=='FIH'||!TM.L||!TM.L.nd) return null; const P=tmPresWin(now); if(!P) return null; const w=P.w, key=w.s+'|'+P.dep; let o=TM._pres;
-  if(!o||o.key!==key){ const X=ndjX(slotPt('FIH',typeof RIV_PRES_K!=='undefined'?RIV_PRES_K:13)); o=TM._pres={key,dep:P.dep,X,
-      d:{f:{D:{P:w.s+8*MIN,tko:w.s+20*MIN,gate:{open:w.s-40*MIN}},fn:'RDC 001'},stand:{x:X,y:-64,a:0},push:182,turn:-1,showFrom:w.s-150*MIN},
+  if(!o||o.key!==key){ const X=ndjX(slotPt('FIH',typeof RIV_PRES_K!=='undefined'?RIV_PRES_K:13)); o=TM._pres={key,dep:P.dep,X,who:P.who,
+      d:{f:{D:{P:w.s+8*MIN,tko:w.s+20*MIN,gate:{open:w.s-40*MIN}},fn:P.who.home?'RDC 001':P.who.cc+' 001'},stand:{x:X,y:-64,a:0},push:182,turn:-1,showFrom:w.s-150*MIN},
       a:{f:{D:{arr:w.s+16*MIN,td:w.s+10*MIN}},door:{x:X,y:38},sy:-64,until:w.e+150*MIN,same:1}}; }
-  const q=o.dep?tmDepPlane(o.d,now):tmArrPlaneR(o.a,now,TM.L); return q?{...q,dep:o.dep,X:o.X}:null; }
+  const q=o.dep?tmDepPlane(o.d,now):tmArrPlaneR(o.a,now,TM.L); return q?{...q,dep:o.dep,X:o.X,who:o.who}:null; }
 function tmPresDraw(g,q){ const sc=0.7, air=q.air||0, s2=sc*(1+air*0.55); if(air>0){ g.save(); g.globalAlpha=0.22*(1-air*0.5); g.fillStyle='#020617'; g.translate(q.x+air*22,q.y+air*30); g.rotate(q.a); g.beginPath(); g.ellipse(0,-50*sc,8*sc,46*sc,0,0,6.283); g.ellipse(0,-50*sc,52*sc,7*sc,0,0,6.283); g.fill(); g.restore(); }
-  tmPlane(g,q.x,q.y,'#0369a1',q.a,s2,1,null); g.save(); g.translate(q.x,q.y); g.rotate(q.a||0); g.scale(s2,s2); for(const [dx,c] of [[-3.2,'#0ea5e9'],[-2.1,'#facc15'],[-1.1,'#dc2626']]){ g.fillStyle=c; g.fillRect(dx,-86,0.9,76); g.fillRect(-dx-0.9,-86,0.9,76); } g.restore();   /* bande aux couleurs du drapeau */
-  if(q.at||q.hold){ g.font='700 7px system-ui'; g.fillStyle='#fef08a'; g.fillText('🇨🇩 Avion présidentiel · République démocratique du Congo',q.x+18,q.y-58); } }
+  const W=q.who||tmPresWho(0), cs=W.home?['#0ea5e9','#facc15','#dc2626']:[W.col[0],W.col[1],W.col[0]]; tmPlane(g,q.x,q.y,W.home?'#0369a1':W.col[0],q.a,s2,1,null); g.save(); g.translate(q.x,q.y); g.rotate(q.a||0); g.scale(s2,s2); for(const [dx,c] of [[-3.2,cs[0]],[-2.1,cs[1]],[-1.1,cs[2]]]){ g.fillStyle=c; g.fillRect(dx,-86,0.9,76); g.fillRect(-dx-0.9,-86,0.9,76); } g.restore();   /* bande aux couleurs du drapeau */
+  if(q.at||q.hold){ g.font='700 7px system-ui'; g.fillStyle='#fef08a'; g.fillText(vipFlag(W.cc)+' Avion présidentiel · '+tmPresCountry(W),q.x+18,q.y-58); } }
 // le président de la République (Félix Antoine Tshisekedi) : descend de son avion, tapis rouge, salon du pavillon présidentiel, cortège (ou l'inverse au départ)
-const TM_PRES_NAME='Félix Antoine Tshisekedi';
+const tmPresName=now=>{ const P=tmPresWin(now); return P?P.who:tmPresWho(0); };
 function tmPresPath(now){ if(TM.code!=='FIH'||!TM.L||!TM.L.nd) return null; const P=tmPresWin(now); if(!P) return null; const w=P.w, o=TM._pres; if(!o) return null;
   const key=o.key+'|path'; if(!TM._presK||TM._presK.key!==key){ const st=tmStairs({x:o.X,y:-64,a:0},{model:'B737',N:150}), door={x:1119,y:82}, car={x:1052+80+5*22+8,y:-26}, mid={x:st.x,y:-44}, top={x:1119,y:-44}, foot={x:1119,y:-10}; const K=[];
       const at=(t,p,txt)=>K.push({t,x:p.x,y:p.y,st:txt});
@@ -1482,8 +1123,31 @@ function tmPresPerson(g,now,sc){ const q=tmPresPath(now); TM._presP=null; if(!q|
   { const xa=Math.min(R.st.x,R.top.x)-4, xb=Math.max(R.st.x,R.top.x)+4; g.fillStyle='#b91c1c'; g.fillRect(xa,-48,xb-xa,8); g.fillRect(R.st.x-4,R.st.y,8,-44-R.st.y+4); g.fillRect(R.top.x-7,-48,14,34); g.fillStyle='#facc15'; g.fillRect(xa,-48,xb-xa,1); g.fillRect(xa,-41,xb-xa,1); }   /* tapis rouge : de l'escalier de l'avion au pavillon présidentiel */
   for(const [dx,dy] of [[-9,-7],[9,-7],[-9,7],[9,7],[-15,0],[15,0]]){ g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x+dx+1,y+dy+4,2.6,1.2,0,0,6.283); g.fill(); g.fillStyle='#14532d'; g.fillRect(x+dx-1.8,y+dy-1,3.6,4.4); g.fillStyle='#3f2516'; g.beginPath(); g.arc(x+dx,y+dy-2.4,1.5,0,6.283); g.fill(); g.fillStyle='#b91c1c'; g.fillRect(x+dx-1.6,y+dy-4.3,3.2,1.2); }   /* garde républicaine autour */
   const k=1.5; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x+1,y+5.5*k,3*k,1.4*k,0,0,6.283); g.fill(); g.fillStyle='#0f172a'; g.fillRect(x-2.2*k,y-1*k,4.4*k,5.6*k); g.fillStyle='#f8fafc'; g.fillRect(x-0.7*k,y-1*k,1.4*k,2.2*k); g.fillStyle='#1d4ed8'; g.fillRect(x-0.3*k,y-0.6*k,0.6*k,2.4*k); g.fillStyle='#4a2c1a'; g.beginPath(); g.arc(x,y-2.6*k,1.8*k,0,6.283); g.fill(); g.fillStyle='#111'; g.fillRect(x-1.4*k,y-3*k,2.8*k,0.5*k);   /* costume sombre, cravate, lunettes */
-  const px=Math.max(8,11/sc), t='🇨🇩 Président '+TM_PRES_NAME; g.font=`800 ${px}px system-ui`; const tw=g.measureText(t).width; g.fillStyle='rgba(127,29,29,.92)'; g.fillRect(x-tw/2-px*0.4,y-6*k-px*1.6,tw+px*0.8,px*1.35); g.fillStyle='#fde68a'; g.fillText(t,x-tw/2,y-6*k-px*0.55);   /* nom lisible à toutes les échelles */
+  const px=Math.max(8,11/sc), W=tmPresName(now), t=vipFlag(W.cc)+' '+W.name; g.font=`800 ${px}px system-ui`; const tw=g.measureText(t).width; g.fillStyle='rgba(127,29,29,.92)'; g.fillRect(x-tw/2-px*0.4,y-6*k-px*1.6,tw+px*0.8,px*1.35); g.fillStyle='#fde68a'; g.fillText(t,x-tw/2,y-6*k-px*0.55);   /* nom lisible à toutes les échelles */
   TM._presP={x,y,st:q.st}; }
+// 🎖️ chef d'État étranger en visite officielle (toutes les aérogares sauf N'Djili, voir vipStateAt) : avion présidentiel à l'aire d'honneur,
+// accueil au pied de l'avion, tapis rouge, salon d'honneur, cortège — ou l'inverse au départ
+const TM_ST={X:1330,Y:-118};
+function tmStStay(now){ if(!TM.code||!TM.L||TM.L.nd||typeof vipStateAt!=='function') return null; const ck=TM.code+'|'+Math.floor(now/(15*MIN));
+  if(!TM._stC||TM._stC.k!==ck){ const ev=vipStateAt(TM.code,now-60*3600000,now+60*3600000), st=[];
+    for(const {V,kind} of ev){ if(V.to===TM.code&&kind==='in') st.push({V,p0:V.arr+5*MIN,p1:V.back,inT:V.arr,outT:V.back,visit:1}); else if(V.home===TM.code&&kind==='out') st.push({V,p0:V.dep-3*HOUR,p1:V.dep,inT:null,outT:V.dep}); else if(V.home===TM.code&&kind==='in') st.push({V,p0:V.ret+5*MIN,p1:V.ret+3*HOUR,inT:V.ret,outT:null}); }
+    TM._stC={k:ck,st:st.sort((a,b)=>a.p0-b.p0)}; }
+  return TM._stC.st.find(x=>now>=x.p0-45*MIN&&now<x.p1+6*MIN)||null; }
+function tmStPath(now){ const S0=tmStStay(now); if(!S0) return null; const key=S0.V.cc+'|'+S0.p0; if(!TM._stK||TM._stK.key!==key){ const st=tmStairs({x:TM_ST.X,y:TM_ST.Y,a:0},{model:'B737',N:150}), door={x:1119,y:54}, car={x:1250,y:-54}, top={x:1119,y:-72}, mid={x:st.x,y:-72}, foot={x:1119,y:-38}, K=[], at=(t,q,txt)=>K.push({t,x:q.x,y:q.y,st:txt}), hostC=(AP(TM.code)||{}).cc, host=(typeof COUNTRIES!=='undefined'&&COUNTRIES[hostC]&&COUNTRIES[hostC][0])||'';
+    if(S0.inT){ const t=S0.inT; at(t+6*MIN,{x:st.x,y:st.y-14},'descend de l’avion présidentiel'); at(t+7*MIN,st,S0.visit?'accueilli au pied de l’avion par les autorités'+(host?' ('+host+')':''):'de retour, accueilli par le gouvernement'); at(t+9*MIN,st,S0.visit?'honneurs militaires, hymnes nationaux':'salue les officiels'); at(t+10*MIN,mid,'marche sur le tapis rouge'); at(t+12*MIN,top,'marche sur le tapis rouge'); at(t+13*MIN,door,'entre au salon d’honneur'); at(t+27*MIN,door,'au salon d’honneur'); at(t+28*MIN,foot,'sort du salon d’honneur'); at(t+29*MIN,car,'monte dans le cortège'); at(t+30*MIN,{x:car.x+60,y:car.y},'le cortège quitte l’aéroport'); }
+    if(S0.outT){ const t=S0.outT; at(t-40*MIN,{x:car.x+60,y:car.y},'arrive avec le cortège'); at(t-38*MIN,car,'descend de voiture'); at(t-37*MIN,foot,'tapis rouge vers le salon d’honneur'); at(t-36*MIN,door,'entre au salon d’honneur'); at(t-14*MIN,door,'au salon d’honneur'); at(t-12*MIN,top,'sort du salon, tapis rouge'); at(t-9*MIN,mid,'marche sur le tapis rouge vers son avion'); at(t-7*MIN,st,S0.visit?'salue les autorités au pied de l’avion':'salue le gouvernement au pied de l’avion'); at(t-5*MIN,{x:st.x,y:st.y-14},'monte à bord de l’avion présidentiel'); }
+    K.sort((a,b)=>a.t-b.t); TM._stK={key,K,st,car,door,mid,top}; }
+  const R=TM._stK; if(!R.K.length||now<R.K[0].t||now>R.K[R.K.length-1].t) return {S0,R,q:null}; const q=tmAt(R.K,now); return {S0,R,q:q?{...q,inside:/au salon/.test(q.st)}:null}; }
+function tmStDraw(g,L,now,sc){ TM._stP=null; const P=tmStPath(now); if(!P) return; const {S0,R,q}=P, W=S0.V, on=!!(R.K.length&&now>=R.K[0].t-6*MIN&&now<=R.K[R.K.length-1].t+3*MIN);
+  if(now>=S0.p0&&now<S0.p1){ tmPresDraw(g,{x:TM_ST.X,y:TM_ST.Y,a:0,at:1,who:{...W,home:0}}); tmStairsDraw(g,{x:TM_ST.X,y:TM_ST.Y,a:0},{model:'B737',N:150}); }   /* avion présidentiel garé à l'aire d'honneur */
+  if(!on) return; tmVipDraw(g,L,now,{vipOn:true});
+  { const xa=Math.min(R.st.x,R.top.x)-4, xb=Math.max(R.st.x,R.top.x)+4; g.fillStyle='#b91c1c'; g.fillRect(xa,-76,xb-xa,8); g.fillRect(R.st.x-4,R.st.y,8,-72-R.st.y+4); g.fillStyle='#facc15'; g.fillRect(xa,-76,xb-xa,1); g.fillRect(xa,-69,xb-xa,1); }   /* tapis rouge de l'avion au salon d'honneur */
+  if(!q||q.inside) return; const x=q.x, y=q.y;
+  for(const [dx,dy] of [[-9,-7],[9,-7],[-9,7],[9,7],[-15,0],[15,0]]){ g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x+dx+1,y+dy+4,2.6,1.2,0,0,6.283); g.fill(); g.fillStyle='#111827'; g.fillRect(x+dx-1.8,y+dy-1,3.6,4.4); g.fillStyle='#3f2516'; g.beginPath(); g.arc(x+dx,y+dy-2.4,1.5,0,6.283); g.fill(); g.fillStyle='#111'; g.fillRect(x+dx-1.2,y+dy-2.8,2.4,0.5); }   /* gardes du corps */
+  for(let k=0;k<4;k++){ const bx=x-6+k*4, by=y+14+(k%2)*3; g.fillStyle='#334155'; g.fillRect(bx-1.6,by-1,3.2,4); g.fillStyle='#4a2c1a'; g.beginPath(); g.arc(bx,by-2.2,1.4,0,6.283); g.fill(); }   /* délégation */
+  const k=1.5; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x+1,y+5.5*k,3*k,1.4*k,0,0,6.283); g.fill(); g.fillStyle='#0f172a'; g.fillRect(x-2.2*k,y-1*k,4.4*k,5.6*k); g.fillStyle='#f8fafc'; g.fillRect(x-0.7*k,y-1*k,1.4*k,2.2*k); g.fillStyle=W.col[0]; g.fillRect(x-0.3*k,y-0.6*k,0.6*k,2.4*k); g.fillStyle='#6b4a32'; g.beginPath(); g.arc(x,y-2.6*k,1.8*k,0,6.283); g.fill();
+  const px=Math.max(8,11/sc), t=vipFlag(W.cc)+' '+W.name; g.font=`800 ${px}px system-ui`; const tw=g.measureText(t).width; g.fillStyle='rgba(30,41,59,.92)'; g.fillRect(x-tw/2-px*0.4,y-6*k-px*1.6,tw+px*0.8,px*1.35); g.fillStyle='#fde68a'; g.fillText(t,x-tw/2,y-6*k-px*0.55);
+  TM._stP={x,y,st:q.st,W,visit:S0.visit}; }
 // mouvement présidentiel : cortège (motards, berlines noires, ambulance) devant le salon d'honneur, tapis rouge
 function tmVipDraw(g,L,now,E){ const x0=1052, y0=L.nd?-24:-52, on=E.vipOn; g.save();
   g.fillStyle='#b91c1c'; g.fillRect(x0+60,y0+8,14,90); g.fillStyle='#facc15'; g.fillRect(x0+60,y0+8,2,90); g.fillRect(x0+72,y0+8,2,90);   // tapis rouge vers le salon d'honneur
@@ -1525,10 +1189,11 @@ function tmEv(t){ const c=TM.code, k=c+'|'+Math.floor(t/MIN); if(TM._evK===k) re
   const v=typeof ahVip==='function'?ahVip(c,t):null, pw=typeof ahPower==='function'?ahPower(c,t):null, fu=typeof ahFuel==='function'?ahFuel(c,t):null;
   return TM._ev={vip:v, vipOn:!!(v&&t>=v.s&&t<v.e), vipSoon:!!(v&&t<v.s), pw, fu, why:typeof ahDemandWhy==='function'?ahDemandWhy(c,'',t):''}; }
 function tmEvHtml(t){ const E=tmEv(t), c=TM.code, hm=x=>ahHM(ahLocalHour(c,x)), out=[], row=(col,txt)=>out.push(`<div style="color:${col};font-weight:700;font-size:12px">${txt}</div>`);
+  try{ const Z=c!=='FIH'&&typeof tmStStay==='function'?tmStStay(t):null; if(Z){ const W=Z.V; row('#fde68a',`🎖️ ${vipFlag(W.cc)} ${esc(W.name)} (${esc(W.title)}) : ${Z.inT&&t<Z.inT+30*MIN?(Z.visit?'visite officielle, arrivée':'retour')+' à '+hm(Z.inT):Z.outT?'départ de l’avion présidentiel à '+hm(Z.outT):'avion présidentiel à l’aire d’honneur'} · tapis rouge, cortège`); } }catch(e){}
   if(E.vipOn) row('#f87171',`🚨 Mouvement présidentiel : pistes fermées jusqu’à ${hm(E.vip.e)} · cortège sur le tarmac, salon d’honneur · les avions attendent`);
   else if(E.vipSoon) row('#fbbf24',`🚨 Mouvement présidentiel prévu à ${hm(E.vip.s)} : pistes fermées environ ${Math.round((E.vip.e-E.vip.s)/MIN)} min`);
   else if(E.vip) row('#fbbf24',`🚨 Mouvement présidentiel terminé à ${hm(E.vip.e)} : le trafic reprend, avec des retards`);
-  { const P=tmPresWin(t); if(P&&TM.code==='FIH') row('#fde68a',P.dep?`✈️ Avion présidentiel au pavillon : décollage à ${hm(P.w.s+20*MIN)}`:`✈️ Avion présidentiel : atterrissage à ${hm(P.w.s+9*MIN)}, puis au pavillon présidentiel`); }
+  { const P=tmPresWin(t); if(P&&TM.code==='FIH') row('#fde68a',(P.dep?`✈️ Avion présidentiel au pavillon : décollage à ${hm(P.w.s+20*MIN)}`:`✈️ Avion présidentiel : atterrissage à ${hm(P.w.s+9*MIN)}, puis au pavillon présidentiel`)+` · ${vipFlag(P.who.cc)} ${esc(P.who.name)}${P.who.home?'':' ('+esc(P.who.title)+', visite officielle)'}`); }
   { const J=tmJam(c,t); if(J.lvl===2) row('#f87171','🚗 Embouteillages monstres aujourd’hui : beaucoup de passagers risquent de rater leur vol'); else if(J.lvl===1) row('#fbbf24','🚗 Circulation difficile aujourd’hui sur la route de l’aéroport'); }
   if(E.pw) row('#fbbf24',`⚡ Coupure de courant depuis ${hm(E.pw.s)} : l’aérogare tourne sur le groupe électrogène (éclairage de secours)`);
   if(E.fu) row('#fb923c',`⛽ Pénurie de kérosène : vols retardés${E.fu.sev===2?', certains annulés':''}`);
@@ -1760,7 +1425,8 @@ function tmDraw(){
     { const pq=tmPres(now); if(pq){ tmPresDraw(g,pq); if(pq.at) tmStairsDraw(g,{x:pq.x,y:pq.y,a:0},{model:'B737',N:150}); } }   /* avion présidentiel */
     if(TM.storm){ g.strokeStyle='rgba(191,219,254,.55)'; g.lineWidth=1; g.beginPath(); for(let k=0;k<90;k++){ const x=L.bx0+((k*137+now/9)%(L.bx1-L.bx0)), y=TW.top+((k*71+now/4)%(-TW.top+30)); g.moveTo(x,y); g.lineTo(x-3,y+9); } g.stroke(); } }
   { const E=tmEv(now); if(E.vipOn||E.vipSoon) tmVipDraw(g,L,now,E); }
-  try{ tmPresSecurity(g,now,s); tmPresPerson(g,now,s); }catch(e){}   /* sécurité (FARDC, police) et le président en personne */
+  try{ tmPresSecurity(g,now,s); tmPresPerson(g,now,s); }catch(e){}
+  try{ tmStDraw(g,L,now,s); }catch(e){}   /* chef d'État étranger en visite officielle (toutes les aérogares sauf N'Djili) */   /* sécurité (FARDC, police) et le président en personne */
   // valises : tapis, tri, soutes, tapis de livraison
   for(const b of TM.bags||[]){ let q=null;
     if(now>=b.t0&&now<b.t0+b.dur) q=tmPathAt(b.P,(now-b.t0)/b.dur);
@@ -1883,7 +1549,8 @@ function tmOpen(code){
     const dx=e.clientX-o.x, dy=e.clientY-o.y; moved+=Math.abs(dx)+Math.abs(dy); TM.cam.x-=dx/TM.cam.s; TM.cam.y-=dy/TM.cam.s; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
   const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!had||moved>8||!TM.cam) return;
     const r=TM.cv.getBoundingClientRect(), wx=tmFx(TM.cam.x+(e.clientX-r.left)/TM.cam.s), wy=tmFy(TM.cam.y+(e.clientY-r.top)/TM.cam.s); let best=null, bd=(16/TM.cam.s)**2;
-    if(TM._presP&&Math.hypot(TM._presP.x-wx,TM._presP.y-wy)<Math.max(14,24/TM.cam.s)){ tmInfo(`<b>🇨🇩 Son Excellence ${TM_PRES_NAME}</b><br>Président de la République démocratique du Congo<br>En ce moment : <b>${esc(TM._presP.st)}</b><br><span style="color:#94a3b8">Garde républicaine · tapis rouge · cortège présidentiel · pistes fermées pendant le mouvement</span>`); return; }
+    if(TM._stP&&Math.hypot(TM._stP.x-wx,TM._stP.y-wy)<Math.max(14,24/TM.cam.s)){ const Z=TM._stP, W=Z.W, hc=(AP(TM.code)||{}).cc; tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${Z.visit?' · visite officielle'+(COUNTRIES[hc]?' ('+esc(COUNTRIES[hc][0])+')':''):''}<br>En ce moment : <b>${esc(Z.st)}</b><br><span style="color:#94a3b8">Avion présidentiel ${esc(W.fn)} · gardes du corps · tapis rouge · cortège · visite simulée par le jeu</span>`); return; }
+    if(TM._presP&&Math.hypot(TM._presP.x-wx,TM._presP.y-wy)<Math.max(14,24/TM.cam.s)){ const W=tmPresName(tmNow()); tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${W.home?'':' · visite officielle en RD Congo, accueilli par le président Félix Antoine Tshisekedi'}<br>En ce moment : <b>${esc(TM._presP.st)}</b><br><span style="color:#94a3b8">Garde républicaine · tapis rouge · cortège présidentiel · pistes fermées pendant le mouvement</span>`); return; }
     for(const z of TM.pts||[]){ const d=(z[0]-wx)**2+(z[1]-wy)**2; if(d<bd){ bd=d; best=z[2]; } }
     if(best){ TM.sel=best; TM.selAt=0; TM.dash=false; return; } TM.sel=null; if(TM.dash) return;
     const g=(TM.L.deps.find(d=>(wx>=d.lounge.x0&&wx<=d.lounge.x1&&wy>=d.lounge.y0&&wy<=d.lounge.y1)||Math.hypot(wx-d.stand.x,wy-d.stand.y)<60))||(TM.L.arrs.find(a=>wx>=a.x0&&wx<=a.x1&&wy>=-130&&wy<=60));

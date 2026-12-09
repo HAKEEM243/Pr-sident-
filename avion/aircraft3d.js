@@ -91,8 +91,8 @@ const AC3D=(function(){
     prof.sort((a,b)=>a[0]-b[0]);
     const fz=z=>{ const t=1-(z-z0)/L; let i=0; const P=prof.map(p=>[1-p[0],p[1],p[2],p[3]]).sort((a,b)=>a[0]-b[0]);
       while(i<P.length-2&&P[i+1][0]<t) i++; const a=P[i], b=P[i+1], u=Math.max(0,Math.min(1,(t-a[0])/((b[0]-a[0])||1)));
-      return {r:R*lerp(a[1],b[1],u), yc:R*lerp(a[2],b[2],u), top:lerp(a[3],b[3],u), tall:v==='a380'?1.12:1}; };
-    const body=tube(z0,z1,prof,R,{n:lite?20:30,tall:v==='a380'?1.12:1});
+      return {r:R*lerp(a[1],b[1],u), yc:R*lerp(a[2],b[2],u), top:lerp(a[3],b[3],u), tall:v==='a380'?1.08:1}; };
+    const body=tube(z0,z1,prof,R,{n:lite?20:30,tall:v==='a380'?1.08:1});
     const P={white:[body], line:[], spin:[], grey:[], tail:[], dark:[], glass:[], stripe:[], eng:[], fan:[], prop:[], gear:[], tire:[], rdcY:[], rdcR:[]};
     // pièces mobiles (nœuds glTF animés) : volets, aérofreins, inverseurs de poussée, hublots éclairés
     const anim=[], revs=[], wins=[];
@@ -145,15 +145,16 @@ const AC3D=(function(){
       const w=loft(secs,{capEnd:[1,0,0]}); P.grey.push(w,mirrorX(w));
     } else {
       const sweep = high? 0.02 : v==='rear'?0.42 : v==='nb'?0.47 : 0.56;   // tan de la flèche
-      const dihed = high? -0.01 : 0.09;
-      const cr = high? L*0.11 : v==='rear'?L*0.15 : v==='nb'? L*0.17 : L*0.155, ct=cr*(high?0.6:0.27);
-      const zr = high? z1-L*0.4 : z1-L*0.36;
-      const kink=half*0.35, zk=zr-(kink-xr)*sweep, ck=lerp(cr,ct,0.25)*(high?1:0.82);
-      const secs=[wingSec(xr,wingYr,zr,cr,0.14), wingSec(kink,wingYr+(kink-xr)*dihed,zk,ck,0.12), wingSec(half,wingYr+(half-xr)*dihed,zr-(half-xr)*sweep-cr*0.05,ct,0.1)];
+      const a380=v==='a380';
+      const dihed = high? -0.01 : a380? 0.096 : 0.09;
+      let cr = high? L*0.11 : v==='rear'?L*0.15 : v==='nb'? L*0.17 : L*0.155, ct=cr*(high?0.6:0.27);
+      let zr = high? z1-L*0.4 : z1-L*0.36;
+      let kink=half*0.35, zk=zr-(kink-xr)*sweep, ck=lerp(cr,ct,0.25)*(high?1:0.82), zt=zr-(half-xr)*sweep-cr*0.05, tR=0.14, tK=0.12, tT=0.1;
+      if(a380){ const sc=half/39.875, k0=xr/(17*sc); kink=17*sc; zr=(9-10*k0)*sc; cr=(19-8.4*k0)*sc; zk=-1*sc; ck=10.6*sc; zt=-9.2*sc; ct=2.75*sc; tR=0.145; tK=0.118; tT=0.088; }   /* A380 : forme en plan réelle (cassure à 17 m) */
+      const secs=[wingSec(xr,wingYr,zr,cr,tR), wingSec(kink,wingYr+(kink-xr)*dihed,zk,ck,tK), wingSec(half,wingYr+(half-xr)*dihed,zt,ct,tT)];
       const w=loft(secs,{capEnd:[1,0,0]}); P.grey.push(w,mirrorX(w));
       // géométrie de l'aile à l'envergure x (bord d'attaque, corde, hauteur, épaisseur relative)
-      const zt=zr-(half-xr)*sweep-cr*0.05;
-      const wAt=x=>{ const y=wingYr+(x-xr)*dihed; if(x<=kink){ const k=(x-xr)/(kink-xr); return {zl:lerp(zr,zk,k),c:lerp(cr,ck,k),y,t:lerp(0.14,0.12,k)}; } const k=(x-kink)/(half-kink); return {zl:lerp(zk,zt,k),c:lerp(ck,ct,k),y,t:lerp(0.12,0.1,k)}; };
+      const wAt=x=>{ const y=wingYr+(x-xr)*dihed; if(x<=kink){ const k=(x-xr)/(kink-xr); return {zl:lerp(zr,zk,k),c:lerp(cr,ck,k),y,t:lerp(tR,tK,k)}; } const k=(x-kink)/(half-kink); return {zl:lerp(zk,zt,k),c:lerp(ck,ct,k),y,t:lerp(tK,tT,k)}; };
       // volets Fowler : rangés dans l'aile, ils sortent vers l'arrière et s'abaissent
       const flapSeg=(name,xa,xb)=>{ const sec=x=>{ const a=wAt(x), fc=a.c*0.28, zh=a.zl-a.c*0.7; return AF_U.map((u,i)=>[x, a.y+AF_S[i]*naca(u)*a.t*0.8*fc, zh-u*fc]); };
         const ha=wAt(xa), hb=wAt(xb), T=[xa,ha.y,ha.zl-ha.c*0.7], Tb=[xb,hb.y,hb.zl-hb.c*0.7], cm=(ha.c+hb.c)/2;
@@ -176,11 +177,12 @@ const AC3D=(function(){
           pair(name,'spl',loft([sec(xa),sec(xb)],{capStart:[-1,0,0],capEnd:[1,0,0]}),T,norm(sub(H(xb),T))); };
         const sx0=xr+0.5, sx1=half*0.66; if(kink>sx0+0.5){ splSeg('splI',sx0,kink); splSeg('splO',kink,sx1); } else splSeg('splO',sx0,sx1); }
       // ailettes (winglets / sharklets)
-      if(!high&&v!=='rear'){ const yt=wingYr+(half-xr)*dihed, zt=zr-(half-xr)*sweep-cr*0.05; const wl=loft([finSec(yt,zt,ct*0.9,0.08,half), finSec(yt+span*0.045,zt-ct*0.55,ct*0.35,0.08,half)],{capEnd:[0,1,0]}); P.tail.push(wl,mirrorX(wl)); }
+      if(a380){ const yt=wingYr+(half-xr)*dihed, up=loft([finSec(yt,zt+ct*0.1,ct*1.05,0.09,half), finSec(yt+2.55,zt-ct*0.1,ct*0.62,0.08,half)],{capEnd:[0,1,0]}), dn=loft([finSec(yt-1.4,zt-ct*0.05,ct*0.55,0.08,half), finSec(yt,zt+ct*0.1,ct*1.05,0.09,half)],{capStart:[0,-1,0]}); P.tail.push(up,mirrorX(up),dn,mirrorX(dn)); }   /* clôtures d'extrémité, signature de l'A380 */
+      else if(!high&&v!=='rear'){ const yt=wingYr+(half-xr)*dihed; const wl=loft([finSec(yt,zt,ct*0.9,0.08,half), finSec(yt+span*0.045,zt-ct*0.55,ct*0.35,0.08,half)],{capEnd:[0,1,0]}); P.tail.push(wl,mirrorX(wl)); }
       // moteurs sous l'aile
       const nac=(x,y,z,len,r)=>{ const t=tube(z-len,z,[[0,.55,0],[.12,.82,0],[.55,1,0],[.9,1,0],[1,.94,0]],r,{x,y,n:16}); const f=lite?disc(x,y,z-0.05,r*0.82):merge(disc(x,y,z-0.18,r*0.84), tube(z-len-r*0.75,z-len+0.15,[[0,.12,0],[.6,.42,0],[1,.55,0]],r,{x,y,n:12})); if(!lite) P.spin.push(tube(z-0.2,z+0.05-r*0.05,[[0,.32,0],[.6,.22,0],[1,.03,0]],r,{x,y,n:12}),tube(z-0.04,z+0.02,[[0,.97,0],[1,.97,0]],r,{x,y,n:16})); const py=box(x-r*0.12,x+r*0.12,y+r*0.7,wingYr+(Math.abs(x)-xr)*dihed,z-len*0.75,z-len*0.15); return [t,f,py]; };
-      const engAt=(fx)=>{ const x=half*fx, z=zr-(x-xr)*sweep+L*0.05, r= v==='nb'?R*0.52 : v==='rear'?R*0.5 : R*0.62, len=L*(v==='nb'?0.11:0.1);
-        const y=wingYr+(x-xr)*dihed-r*1.05; const [t,f,py]=nac(x,y,z,len,r); P.eng.push(t,mirrorX(t)); P.fan.push(f,mirrorX(f)); P.grey.push(py,mirrorX(py));
+      const engG=fx=>{ const x=half*fx, z=a380? wAt(x).zl+4.55 : zr-(x-xr)*sweep+L*0.05, r= a380? 1.6 : v==='nb'?R*0.52 : v==='rear'?R*0.5 : R*0.62, len=a380? 7.3 : L*(v==='nb'?0.11:0.1); return {x,z,r,len,y:wingYr+(x-xr)*dihed-r*1.05}; };
+      const engAt=(fx)=>{ const {x,z,r,len,y}=engG(fx); const [t,f,py]=nac(x,y,z,len,r); P.eng.push(t,mirrorX(t)); P.fan.push(f,mirrorX(f)); P.grey.push(py,mirrorX(py));
         const rv=tube(z-len*0.62,z-len*0.4,[[0,1.05,0],[1,1.05,0]],r,{x,y,n:16}); revs.push(rv,mirrorX(rv)); };
       // soufflante : aubes et cône avec sa virgule blanche, dans un nœud qui tourne
       const fanNode=(x,y,z,r,sd,i)=>{ const T=[x,y,z-0.15], nb=22, pos=[], nor=[], idx=[];
@@ -190,9 +192,10 @@ const AC3D=(function(){
         const cone=tube(-0.06,0.2-r*0.05,[[0,.3,0],[.6,.2,0],[1,.02,0]],r,{n:12});
         const zt=0.2-r*0.05, zb=-0.02, rb=r*0.29*1.04, sw={pos:[0,0,zt+0.004, rb*Math.cos(-0.5),rb*Math.sin(-0.5),zb, rb*Math.cos(0.15),rb*Math.sin(0.15),zb],nor:[0,0.5,0.86,0,0.5,0.86,0,0.5,0.86],idx:[0,1,2]};
         anim.push({name:'fan'+i,kind:'fan',T,axis:[0,0,1],sg:sd,P:{blade:[{pos,nor,idx},cone]}}); };
-      let fanI=0; const _engAt=engAt, engFan=fx=>{ _engAt(fx); if(lite) return; const x=half*fx, z=zr-(x-xr)*sweep+L*0.05, r= v==='nb'?R*0.52 : v==='rear'?R*0.5 : R*0.62, y=wingYr+(x-xr)*dihed-r*1.05; fanNode(x,y,z,r,1,fanI++); fanNode(-x,y,z,r,-1,fanI++); };
+      let fanI=0; const _engAt=engAt, engFan=fx=>{ _engAt(fx); if(lite) return; const {x,z,r,y}=engG(fx); fanNode(x,y,z,r,1,fanI++); fanNode(-x,y,z,r,-1,fanI++); };
       if(v==='nb'||v==='wb'||v==='md11') engFan(v==='nb'?0.33:0.31);
-      if(v==='747'||v==='a380'||v==='quadwb'){ engFan(0.27); engFan(0.53); }
+      if(a380){ engFan(15/39.875); engFan(25.5/39.875); }
+      else if(v==='747'||v==='quadwb'){ engFan(0.27); engFan(0.53); }
       if(v==='md11'){ const r=R*0.5, t=tube(z0+L*0.06,z0+L*0.19,[[0,.8,0],[.2,1,0],[1,.9,0]],r,{y:R*1.25,n:16}); P.eng.push(t); P.fan.push(disc(0,R*1.25,z0+L*0.19,r*0.8)); revs.push(tube(z0+L*0.09,z0+L*0.12,[[0,1.05,0],[1,1.05,0]],r,{y:R*1.25,n:16})); }
       if(v==='rear'){ const r=R*0.48, len=L*0.13; for(const s of [1,-1]){ const x=s*(R+r*1.15), z=z0+L*0.33; P.eng.push(tube(z-len,z,[[0,.6,0],[.15,.95,0],[.6,1,0],[1,.9,0]],r,{x,y:R*0.35,n:14})); revs.push(tube(z-len*0.62,z-len*0.4,[[0,1.04,0],[1,1.04,0]],r,{x,y:R*0.35,n:14})); P.fan.push(disc(x,R*0.35,z-0.05,r*0.8)); P.grey.push(box(Math.min(x,s*R*0.6),Math.max(x,s*R*0.6),R*0.25,R*0.45,z-len*0.7,z-len*0.25)); } }
       if(high){ // hélices
@@ -220,8 +223,8 @@ const AC3D=(function(){
     const fin=loft([finSec(yf0,zf0+finC,finC,0.11), finSec(yf0+finH,zf0+finC-finH*finSweep*0.65,finC*0.42,0.1)],{capEnd:[0,1,0]});
     P.tail.push(fin);
     if(!conc){
-      const hy = tTail? yf0+finH*0.96 : R*0.15, hz = tTail? zf0+finC-finH*finSweep*0.6 : z0+L*0.13, hc=L*0.075, hs=span*(high?0.3:0.21);
-      const hs1=loft([wingSec(tTail?0:R*0.4,hy,hz,hc,0.1), wingSec(hs,hy+hs*0.05,hz-hs*0.55,hc*0.4,0.09)],{capEnd:[1,0,0]});
+      const hy = tTail? yf0+finH*0.96 : R*0.15, hz = tTail? zf0+finC-finH*finSweep*0.6 : z0+L*0.13, hc=v==='a380'?6.8:L*0.075, hs=v==='a380'?15.2:span*(high?0.3:0.21);
+      const hs1=loft([wingSec(tTail?0:R*0.4,hy,hz,hc,0.1), wingSec(hs,hy+hs*0.05,hz-hs*0.55,hc*(v==='a380'?0.32:0.4),0.09)],{capEnd:[1,0,0]});
       P.grey.push(hs1,mirrorX(hs1));
     }
     // train d'atterrissage (nœud séparé : rentré en vol)
@@ -231,7 +234,7 @@ const AC3D=(function(){
     const vcyl=(x,y0,y1,z,r,n=10)=>{ const ring=y=>{ const o=[]; for(let k=0;k<n;k++){ const t=k/n*Math.PI*2; o.push([x+Math.cos(t)*r,y,z+Math.sin(t)*r]); } return o; }; return loft([ring(y0),ring(y1)],{centers:[[x,y0,z],[x,y1,z]]}); };
     if(!lite&&!conc&&v!=='otter'&&v!=='single'){ art=true;
       // train principal : jambe, amortisseur chromé, essieu, roues avec jantes, trappe ; il se replie vers le fuselage
-      const wr=gH*0.32, yw=-R-gH, bogie=v!=='nb'&&!high;
+      const big=v==='a380', wr=big?0.7:gH*0.32, yw=-R-gH-(big?gH*0.32-0.7:0), bogie=v!=='nb'&&!high;   /* A380 : vrais pneus (1,4 m), même point de contact au sol */
       for(const sd of [1,-1]){ const x=sd*(high?R*1.1:span*0.12), z=high?z1-L*0.45:z1-L*0.43, top=high?-R*0.3:wingYr, T=[x,top,z], G_=[], Ti=[], Hu=[], Sp=[], Wh=[];
         G_.push(vcyl(x,yw+wr*0.9,top,z,0.17), box(x-0.5,x+0.5,yw-0.07,yw+0.07,z-0.07,z+0.07), box(x-0.05,x+0.05,yw+wr*0.9,top-(top-yw)*0.25,z-0.55,z-0.45), box(x-0.04,x+0.04,yw+wr*1.0,yw+wr*1.12,z-0.5,z+0.02));
         Sp.push(vcyl(x,yw,yw+wr*0.95,z,0.1));
@@ -239,6 +242,10 @@ const AC3D=(function(){
         for(const zz of zs) for(const o of [-1,1]){ Ti.push(wheel(x+o*0.33,yw,zz,wr,0.38)); Hu.push(wheel(x+o*0.535,yw,zz,wr*0.56,0.03), wheel(x+o*0.125,yw,zz,wr*0.5,0.03)); }
         Wh.push(box(x+sd*0.3,x+sd*0.34,yw+wr*1.5,top-0.05,z-0.6,z+0.6));
         anim.push({name:'gear'+(sd>0?'R':'L'),kind:'gear',T,axis:[0,0,1],sg:sd,ang:1.5,P:{gear:[...G_,...Hu,...Sp,...Wh].map(g=>relT(g,T)),tire:Ti.map(g=>relT(g,T))}}); }
+      // A380 : deux trains de fuselage à 6 roues, derrière les trains d'aile (22 roues en tout)
+      if(big) for(const sd of [1,-1]){ const x=sd*R*0.95, z=z1-L*0.43-3.4, top=-R*0.8, T=[x,top,z], G_=[vcyl(x,yw+wr*0.9,top,z,0.2), box(x-0.12,x+0.12,yw-0.1,yw+0.1,z-1.95,z+1.95)], Ti=[], Hu=[];
+        for(const zz of [z-1.6,z,z+1.6]){ G_.push(box(x-0.45,x+0.45,yw-0.06,yw+0.06,zz-0.06,zz+0.06)); for(const o of [-1,1]){ Ti.push(wheel(x+o*0.33,yw,zz,wr,0.36)); Hu.push(wheel(x+o*0.525,yw,zz,wr*0.56,0.03)); } }
+        anim.push({name:'gearB'+(sd>0?'R':'L'),kind:'gear',T,axis:[1,0,0],sg:1,ang:1.5,P:{gear:[...G_,...Hu].map(g=>relT(g,T)),tire:Ti.map(g=>relT(g,T))}}); }
       // train avant : il se replie vers l'avant, deux trappes
       { const nz=z1-L*0.12, top=-R*0.6, wr2=gH*0.25, yw2=-R-gH+(gH*0.32-gH*0.25), T=[0,top,nz];
         const G_=[vcyl(0,yw2+wr2*0.9,top,nz,0.12), box(-0.3,0.3,yw2-0.05,yw2+0.05,nz-0.05,nz+0.05), box(-0.035,0.035,yw2+wr2,top-(top-yw2)*0.3,nz+0.3,nz+0.38)], Sp=[vcyl(0,yw2,yw2+wr2*0.95,nz,0.075)];
@@ -247,7 +254,8 @@ const AC3D=(function(){
         anim.push({name:'gearN',kind:'gear',T,axis:[1,0,0],sg:1,ang:1.45,P:{gear:[...G_,...Hu,...Sp,...Wh].map(g=>relT(g,T)),tire:Ti.map(g=>relT(g,T))}}); }
     } else {
       if(!conc&&v!=='otter'&&v!=='single'){ for(const s of [1,-1]){ const x=s*(high?R*1.1:span*0.12), z=high?z1-L*0.45:z1-L*0.43;
-        legs.push(box(x-0.12,x+0.12,-R-gH*0.9,high?-R*0.3:wingYr,z-0.15,z+0.15)); P.tire.push(wheel(x-0.25,-R-gH,z,gH*0.32,0.35),wheel(x+0.25,-R-gH,z,gH*0.32,0.35)); if(v!=='nb'&&!high) P.tire.push(wheel(x-0.25,-R-gH,z-1.6,gH*0.32,0.35),wheel(x+0.25,-R-gH,z-1.6,gH*0.32,0.35)); } }
+        legs.push(box(x-0.12,x+0.12,-R-gH*0.9,high?-R*0.3:wingYr,z-0.15,z+0.15)); P.tire.push(wheel(x-0.25,-R-gH,z,gH*0.32,0.35),wheel(x+0.25,-R-gH,z,gH*0.32,0.35)); if(v!=='nb'&&!high) P.tire.push(wheel(x-0.25,-R-gH,z-1.6,gH*0.32,0.35),wheel(x+0.25,-R-gH,z-1.6,gH*0.32,0.35));
+        if(v==='a380'){ const xb=s*R*0.95, zb=z-3.4, yb=-R-gH-gH*0.32+0.7; legs.push(box(xb-0.12,xb+0.12,yb,-R*0.8,zb-0.15,zb+0.15)); for(const zz of [zb-1.6,zb,zb+1.6]) P.tire.push(wheel(xb-0.33,yb,zz,0.7,0.36),wheel(xb+0.33,yb,zz,0.7,0.36)); } } }
       const nz=z1-L*0.12; legs.push(box(-0.1,0.1,-R-gH*0.9,-R*0.6,nz-0.12,nz+0.12)); P.tire.push(wheel(-0.18,-R-gH,nz,gH*0.25,0.25),wheel(0.18,-R-gH,nz,gH*0.25,0.25));
       if(v==='otter'||v==='single'){ for(const s of [1,-1]) { legs.push(box(s*R*0.4,s*R*1.6,-R-gH*0.9,-R*0.5,z1-L*0.42,z1-L*0.4)); P.tire.push(wheel(s*R*1.6,-R-gH,z1-L*0.41,gH*0.35,0.3)); } }
     }
@@ -277,6 +285,14 @@ const AC3D=(function(){
 
   /* ---------- assemblage glTF ---------- */
   const _cache={};
+  /* modèle binaire (.glb) dans un Blob : adresse courte « blob:… ». Avant : une adresse « data: » de plusieurs centaines de Ko,
+     que Cesium recopiait dans chacune de ses clés de cache (≈ 100 Mo de texte en 3D) — ce qui faisait fermer la page sur iPhone. */
+  function glbUrl(gltf,bin){ const js=new TextEncoder().encode(JSON.stringify(gltf)), jl=(js.length+3)&~3, bl=(bin.length+3)&~3, out=new Uint8Array(28+jl+bl), dv=new DataView(out.buffer);
+    dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,out.length,true);
+    dv.setUint32(12,jl,true); dv.setUint32(16,0x4E4F534A,true); out.set(js,20); for(let i=20+js.length;i<20+jl;i++) out[i]=0x20;
+    dv.setUint32(20+jl,bl,true); dv.setUint32(24+jl,0x004E4942,true); out.set(bin,28+jl);
+    try{ return URL.createObjectURL(new Blob([out],{type:'model/gltf-binary'})); }
+    catch(e){ let b=''; for(let i=0;i<out.length;i+=0x8000) b+=String.fromCharCode.apply(null,out.subarray(i,i+0x8000)); return 'data:model/gltf-binary;base64,'+btoa(b); } }
   function hexc(c){ if(!c) return [0.9,0.9,0.92,1]; if(c.startsWith('hsl')){ const m=c.match(/[\d.]+/g).map(Number); const h=m[0]/360,s=m[1]/100,l=m[2]/100; const q=l<.5?l*(1+s):l+s-l*s, p=2*l-q; const f=t=>{ t=(t+1)%1; return t<1/6?p+(q-p)*6*t:t<.5?q:t<2/3?p+(q-p)*(2/3-t)*6:p; }; return [f(h+1/3),f(h),f(h-1/3),1]; }
     const n=parseInt(c.replace('#',''),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255,1]; }
   // texture du décor : nom de la compagnie (haut) et logo (bas, à gauche) — dessinés une fois par compagnie
@@ -300,7 +316,7 @@ const AC3D=(function(){
     for(let i=0;i<Pz.length;i++){ mn[i%3]=Math.min(mn[i%3],Pz[i]); mx[i%3]=Math.max(mx[i%3],Pz[i]); }
     const vp=addView(Pz,34962), vn=addView(N,34962), vt=addView(T,34962), vi=addView(I,34963);
     gltf.accessors.push({bufferView:vp,componentType:5126,count:Pz.length/3,type:'VEC3',min:mn,max:mx},{bufferView:vn,componentType:5126,count:N.length/3,type:'VEC3'},{bufferView:vt,componentType:5126,count:T.length/2,type:'VEC2'},{bufferView:vi,componentType:5123,count:I.length,type:'SCALAR'});
-    const a=gltf.accessors.length; gltf.images=[{uri:decoTexture(lv)}]; gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071}]; gltf.textures=[{source:0,sampler:0}];
+    const a=gltf.accessors.length; const du=decoTexture(lv), raw=atob(du.slice(du.indexOf(',')+1)), png=new Uint8Array(raw.length); for(let i=0;i<raw.length;i++) png[i]=raw.charCodeAt(i); gltf.images=[{bufferView:addView(png),mimeType:'image/png'}]; gltf.samplers=[{magFilter:9729,minFilter:9987,wrapS:33071,wrapT:33071}]; gltf.textures=[{source:0,sampler:0}];
     gltf.materials.push({pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0.05,roughnessFactor:0.32},alphaMode:'MASK',alphaCutoff:0.45,doubleSided:true});
     gltf.meshes.push({primitives:[{attributes:{POSITION:a-4,NORMAL:a-3,TEXCOORD_0:a-2},indices:a-1,material:gltf.materials.length-1}]});
     gltf.nodes.push({mesh:gltf.meshes.length-1,name:'deco'}); gltf.scenes[0].nodes.push(gltf.nodes.length-1);
@@ -336,9 +352,8 @@ const AC3D=(function(){
     for(const an of B.anim) node(an.name,an.P,an.T,an.kind==='rev'||an.kind==='win'||an.kind==='pdisc');
     if(B.deco) try{ decoNode(gltf,B.deco,lv,addView); }catch(e){ console.warn('décor avion',e); }
     const all=new Uint8Array(off); let o=0; for(const c of chunks){ all.set(c,o); o+=c.length; }
-    let bin=''; for(let i=0;i<all.length;i+=0x8000) bin+=String.fromCharCode.apply(null,all.subarray(i,i+0x8000));
-    gltf.buffers.push({byteLength:off, uri:'data:application/octet-stream;base64,'+btoa(bin)});
-    return _cache[key]={uri:'data:model/gltf+json;base64,'+btoa(unescape(encodeURIComponent(JSON.stringify(gltf)))), R:B.R, gH:B.gH, L:B.L, span:B.span, v:B.v,
+    gltf.buffers.push({byteLength:off});
+    return _cache[key]={uri:glbUrl(gltf,all), R:B.R, gH:B.gH, L:B.L, span:B.span, v:B.v,
       art:B.art, anim:B.anim.map(a=>({name:a.name,kind:a.kind,sg:a.sg,axis:a.axis,fw:a.fw,ang:a.ang,slow:a.slow}))};
   }
   /* ---------- configuration de vol : volets, train, aérofreins, inverseurs ---------- */

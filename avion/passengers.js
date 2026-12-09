@@ -240,7 +240,8 @@ function manifestFor(ac,leg,maxN){
       visa:visaReq?'Visa obtenu':'Pas de visa requis', lastTrip:Math.max(1,Math.round(12/trips*(0.5+rnd()))),
       F, avatar:avatarOf(age,F,nat,rnd), ...extraDetails(rnd,{age,F,nat,wealth,purp,k,trips,tier,A,B,mood,home,first,last})});
   }
-  const out={leg, from:A, to:B, total, shown:N, pr, rows}; _manC.set(ck,out); if(_manC.size>80) _manC.delete(_manC.keys().next().value); return out;
+  const out={leg, from:A, to:B, total, shown:N, pr, rows}; if(typeof vipInject==='function') vipInject(out,ac,leg);   /* 👑 personnalités à bord de ce vol (vip.js) : les mêmes partout */
+  _manC.set(ck,out); if(_manC.size>80) _manC.delete(_manC.keys().next().value); return out;
 }
 const pick2=(rnd,arr)=>arr[Math.floor(rnd()*arr.length)];
 const PX_MONTHS=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
@@ -394,6 +395,7 @@ function manifestHtml(ac){
   const hdr=`<div class="mf-head"><div class="mf-route">${esc(S.company.code)}${flightNumber(ac)} · <b>${esc(A.city)}</b> → <b>${esc(B.city)}</b></div>
     <div class="kpis mf-k"><div class="kpi"><div class="kl">À bord</div><div class="kv">${m.total}</div></div><div class="kpi"><div class="kl">Billet moyen</div><div class="kv">${fmtMoney(avg)}</div></div>
     <div class="kpi"><div class="kl">Recette estimée</div><div class="kv">${fmtMoney(avg*m.total)}</div></div><div class="kpi"><div class="kl">Humeur</div><div class="kv">😄 ${happy} · 😠 ${angry}</div></div></div></div>`;
+  const vipB=(m.vip&&typeof VIP_BY_ID!=='undefined'&&VIP_BY_ID[m.vip.id])?(P=>`<div class="mf-leg" style="border-left:3px solid #facc15;padding-left:6px"><span>👑 À bord : ${P.av} <b>${esc(vipName(P))}</b> ${vipFlag(P.nat)} · ${esc(P.role)}${m.vip.n>1?' · délégation de '+m.vip.n+' personnes':''}${m.vip.why?' · 🏆 '+esc(m.vip.why):''}</span></div>`)(VIP_BY_ID[m.vip.id]):'';
   const leg=`<div class="mf-leg"><span>🟣 Aisés <b>${wc.rich}</b></span><span>🔵 Classe moyenne <b>${wc.mid}</b></span><span>🟠 Modestes <b>${wc.poor}</b></span></div>
     <div class="mf-leg">${Object.entries(nc).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([c,n])=>`<span>${COUNTRIES[c]?COUNTRIES[c][2]:'🌍'} ${esc(COUNTRIES[c]?COUNTRIES[c][0]:c)} <b>${n}</b></span>`).join('')}</div>`;
   const advanced=[['family','👨‍👩‍👧 Familles',r=>r.purp==='family'||r.age<18||(r.kids||0)>0],['assist','♿ Assistance',r=>!!r.assist],['check','🛂 Vérification',r=>String(r.control||'').includes('approfondi')],['connect','🔁 Correspondance',r=>!!r.conn],['first','✨ Premier vol',r=>!!r.firstFlight],['bags','🧳 Bagage soute',r=>(r.bags||0)>0]].map(([k,l,test])=>[k,`${l} (${m.rows.filter(test).length})`,test]).filter(x=>m.rows.some(x[2]));
@@ -402,7 +404,7 @@ function manifestHtml(ac){
   const q=(UI.manQ||'').trim().toLocaleLowerCase('fr'), rows0=m.rows.filter(r=>f==='all'||(f==='angry'?r.mood==='énervé(e)':f==='vip'?r.tier!=='Aucun':f==='y'?(r.cls==='y'||r.cls==='w'):advanced.find(x=>x[0]===f)?advanced.find(x=>x[0]===f)[2](r):r.cls===f));
   const rowsQ=q?rows0.filter(r=>(r.first+' '+r.last+' '+r.seat+' '+(COUNTRIES[r.nat]?COUNTRIES[r.nat][0]:r.nat)+' '+r.job+' '+r.story).toLocaleLowerCase('fr').includes(q)):rows0, lim=UI.manLim||100, rows=rowsQ.slice(0,lim);
   const clsL={f:'👑 1ʳᵉ',j:'💼 Affaires',w:'💺 Premium',y:'💺 Éco'}, moodI=r=>r.mood==='énervé(e)'?'😠':r.mood==='ravi(e)'?'😄':r.mood==='impatient(e)'?'😬':'🙂';
-  return hdr+leg+`<div class="man-search"><input type="search" data-in="manQ" value="${esc(UI.manQ||'')}" placeholder="Rechercher nom, nationalité, siège…"><span id="manCount" class="small mut">${rowsQ.length} fiche${rowsQ.length>1?'s':''}</span></div>`+filt+`<div class="manifest" id="mfList">${rows.map(r=>`<div class="mrow" data-act="paxCard" data-id="${ac.id}" data-i="${r.i}">
+  return hdr+vipB+leg+`<div class="man-search"><input type="search" data-in="manQ" value="${esc(UI.manQ||'')}" placeholder="Rechercher nom, nationalité, siège…"><span id="manCount" class="small mut">${rowsQ.length} fiche${rowsQ.length>1?'s':''}</span></div>`+filt+`<div class="manifest" id="mfList">${rows.map(r=>`<div class="mrow" data-act="paxCard" data-id="${ac.id}" data-i="${r.i}">
     <div class="mr-av">${r.avatar}</div>
     <div class="mr-body"><div class="mh"><b>${esc(r.first)} ${esc(r.last)}</b> <span class="mut">${r.age} ans</span></div>
       <div class="small">${COUNTRIES[r.nat]?COUNTRIES[r.nat][2]:'🌍'} ${esc(r.job)} · <span class="w-${r.wealth}">${WEALTH_LABEL[r.wealth]}</span></div>
