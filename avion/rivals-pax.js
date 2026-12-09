@@ -131,8 +131,9 @@ function rgOverflow(code,rk,i,t,x){ const key=code+'|'+rk+'|'+i+'|'+Math.round(t
 // aire éloignée : aux deux bouts de l'aire principale, 2 rangées (la seconde côté piste), avions espacés de 75 m
 const _rgEnd={};
 function rivGateEnds(code,ap){ const k=code+'|'+rivGateN(code); if(_rgEnd[k]) return _rgEnd[k]; let lo=0, hi=0; const g=(typeof apGates==='function'&&apGates(code))||[]; for(const p of g){ const o=toRw(ap.rw,p).a-ap.a; lo=Math.min(lo,o); hi=Math.max(hi,o); } if(!g.length){ hi=Math.ceil(rivGateN(code)/2)*85; lo=-hi; } return _rgEnd[k]={lo,hi}; }   /* bout de la dernière porte de chaque côté (terminaux 2 à 4 compris) */
+const RIV_REM_DX=85;   /* postes éloignés espacés comme les postes au contact (85 m) : un A380 (79,8 m d'envergure) y tient sans toucher son voisin */
 function rivRemotePt(code,j){ const ap=apronOf(code), rw=ap&&ap.rw, n=rivGateN(code); if(!rw) return slotPt0(code,n+j); const sd=j%2?1:-1, jj=Math.floor(j/2), col=Math.floor(jj/2), row=jj%2, E=rivGateEnds(code,ap);
-  const a=ap.a+(sd>0?E.hi+150+col*75:E.lo-150-col*75), x=ap.x-ap.side*row*95; return {...fromRw(rw,a,x), hdg:(rw.hdg+90*ap.side+360)%360, code, remote:1}; }
+  const a=ap.a+(sd>0?E.hi+150+col*RIV_REM_DX:E.lo-150-col*RIV_REM_DX), x=ap.x-ap.side*row*95; return {...fromRw(rw,a,x), hdg:(rw.hdg+90*ap.side+360)%360, code, remote:1}; }
 const RIV_GATE_AP=new Set(['FIH']);   /* N'Djili : postes attribués comme dans l'aérogare du jeu (ailleurs : poste habituel de la ligne) */
 function rivGatePt(code,r,i,t,intl){ if(!RIV_GATE_AP.has(code)) return gateSlot(code,{id:r.a+r.b+i},intl); try{ const k=rivGateK(code,r,i,t); if(k!=null){ const n=rivGateN(code); return k<n?slotPt(code,k):rivRemotePt(code,k-n); } }catch(e){} return gateSlot(code,{id:r.a+r.b+i},intl); }
 const _rivPresC=new Map();

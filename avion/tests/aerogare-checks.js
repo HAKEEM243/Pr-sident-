@@ -123,13 +123,13 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     // 6 sexies. aucun avion collé à un autre : aux postes et dans les raquettes d'attente (jamais en file serrée sur la voie de circulation)
     const cl=await p.evaluate(()=>{ const T0=S.time, o={};
       /* emprise réelle de l'avion dessiné : envergure 108 × longueur 104 (× échelle), nez au point donné ; chevauchement si les emprises se recouvrent (marge 15 %) */
-      const box=(q,f)=>{ const sc=tmPSc(f), dx=-Math.sin(q.a||0), dy=Math.cos(q.a||0), cx=q.x-dx*52*sc, cy=q.y-dy*52*sc, hw=Math.abs(dy)*54*sc+Math.abs(dx)*52*sc, hh=Math.abs(dx)*54*sc+Math.abs(dy)*52*sc; return [cx,cy,f.reg,hw,hh]; };
+      const box=(q,f,k)=>{ const sc=tmPSc(f), dx=-Math.sin(q.a||0), dy=Math.cos(q.a||0), cx=q.x-dx*52*sc, cy=q.y-dy*52*sc, hw=Math.abs(dy)*54*sc+Math.abs(dx)*52*sc, hh=Math.abs(dx)*54*sc+Math.abs(dy)*52*sc; return [cx,cy,f.reg,hw,hh,{fn:f.fn,k,riv:!!f.rr,ty:f.ty||f.m,hold:!!q.hold,x:Math.round(q.x),y:Math.round(q.y),a:+(q.a||0).toFixed(2)}]; }; let dg=null;
       const hit=(A,B)=>Math.abs(A[0]-B[0])<(A[3]+B[3])*0.85&&Math.abs(A[1]-B[1])<(A[4]+B[4])*0.85;
-      for(const code of ['FIH','ADD','BZV','NBO','CDG','LTN']){ S.time=T0+(((9-ahLocalHour(code,T0))+24)%24)*HOUR; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const L=TM.L, t0=S.time; let ov=0,n=0,hold=0;
-        for(let t=t0;t<t0+3*HOUR;t+=5*MIN){ const P=[]; for(const d of [...L.deps,...(L.taxi||[])]){ const q=tmDepPlane(d,t); if(q&&(q.at||q.hold)){ P.push(box(q,d.f)); if(q.hold) hold++; } } for(const a of L.arrs){ const q=tmArrPlane(a,t); if(q&&q.at) P.push(box(q,a.f)); }
-          for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ n++; if(P[i][2]!==P[j][2]&&hit(P[i],P[j])) ov++; } }
-        o[code]={ov,n,hold}; } S.time=T0; TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; return o; });
-    ok(Object.values(cl).every(x=>x.ov===0)&&cl.FIH.n>50,'Aucun avion collé : postes et raquettes d’attente (6 aéroports, emprise réelle des avions)',Object.entries(cl).map(([c,x])=>`${c} ${x.ov}/${x.n}`).join(' · '));
+      for(const code of ['FIH','ADD','BZV','NBO','CDG','LTN']){ const fih=code==='FIH'; S.time=T0+((((fih?6:9)-ahLocalHour(code,T0))+24)%24)*HOUR; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const L=TM.L, t0=S.time; let ov=0,n=0,hold=0;
+        for(let t=t0;t<t0+(fih?12:3)*HOUR;t+=5*MIN){   /* Kinshasa : 12 h (postes éloignés et raquettes d'attente pleins) */ const P=[]; for(const d of [...L.deps,...(L.taxi||[])]){ const q=tmDepPlane(d,t); if(q&&(q.at||q.hold)){ P.push(box(q,d.f,L.deps.includes(d)?'dep':'taxi')); if(q.hold) hold++; } } for(const a of L.arrs){ const q=tmArrPlane(a,t); if(q&&q.at) P.push(box(q,a.f,'arr')); }
+          for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ n++; if(P[i][2]!==P[j][2]&&hit(P[i],P[j])){ ov++; if(!dg) dg={code,dt:Math.round((t-T0)/MIN),A:P[i][5],B:P[j][5]}; } } }
+        o[code]={ov,n,hold}; } o.dg=dg; S.time=T0; TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; return o; });
+    const cdg=cl.dg; delete cl.dg; ok(Object.values(cl).every(x=>x.ov===0)&&cl.FIH.n>50,'Aucun avion collé : postes, postes éloignés (85 m) et raquettes d’attente (6 aéroports, emprise réelle des avions, Kinshasa sur 12 h)',Object.entries(cl).map(([c,x])=>`${c} ${x.ov}/${x.n}`).join(' · ')+(cdg?' · '+JSON.stringify(cdg):''));
 
     // 6 septies. zoom : on peut toujours zoomer assez pour voir les gens en détail, même à Kinshasa (tarmac très large)
     const zm=await p.evaluate(async()=>{ const o={}; for(const c of ['FIH','ADD']){ TM.code=null; TM.th=null; tmOpen(c); await new Promise(r=>setTimeout(r,2500)); const w=TM.cv.clientWidth, h=TM.cv.clientHeight; for(let k=0;k<50;k++) tmZoomAt(1.25,w/2,h/2); o[c]=Math.round(3.3*TM.cam.s*10)/10; tmClose(); } return o; });
