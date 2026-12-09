@@ -323,4 +323,27 @@ function vipUpcoming(code,now,days){ vipSync(); const out=[], d0=Math.floor(now/
 // --- chefs d'État : visites officielles à Kinshasa dans leur avion présidentiel -----------------
 // fenêtre de mouvement présidentiel s (début de fermeture) → qui ? Tshisekedi la plupart du temps, sinon un chef d'État en visite officielle
 function vipStateWho(s){ const h=vipH('state|'+s); if(h%100<62) return {cc:VIP_TSH[0],title:VIP_TSH[1],name:VIP_TSH[2],by:VIP_TSH[3],col:VIP_TSH[4],home:1};
-  const ok=VIP_STATE.filter(a=>!a[5]||s<=vipYmd(a[5])); const a=ok[(h>>>8)%ok.length]; return {cc:a[0],title:a[1],name:a[2],by:a[3],col:a[4],home:0}; }
+  const ok=VIP_STATE.filter(a=>(!a[5]||s<=vipYmd(a[5]))&&!(typeof vipStateBusy==='function'&&vipStateBusy(a[0],s))); if(!ok.length) return {cc:VIP_TSH[0],title:VIP_TSH[1],name:VIP_TSH[2],by:VIP_TSH[3],col:VIP_TSH[4],home:1};   /* jamais un chef d'État déjà en visite ailleurs */ const a=ok[(h>>>8)%ok.length]; return {cc:a[0],title:a[1],name:a[2],by:a[3],col:a[4],home:0}; }
+// --- chefs d'État en visite officielle DANS LE MONDE (aérogare) ---------------------------------
+// Chaque chef d'État (sauf le président Tshisekedi, que l'on voit à N'Djili) fait une visite officielle tous les
+// 10 à 15 jours : décollage de sa capitale dans son avion présidentiel, arrivée dans un autre pays (tapis rouge,
+// cortège), 1 à 2 jours sur place, retour. Jamais deux visites à la fois pour la même personne.
+// Visites simulées par le jeu (pas l'agenda officiel réel).
+const VIP_CAP={AO:'LAD',CG:'BZV',ZA:'JNB',KE:'NBO',TZ:'DAR',BI:'BJM',ZM:'LUN',NG:'ABV',SN:'DSS',CI:'ABJ',CM:'NSI',GA:'LBV',CF:'BGF',TD:'NDJ',GH:'ACC',EG:'CAI',MA:'RBA',ET:'ADD',TG:'LFW',MZ:'MPM',NA:'WDH',BW:'GBE',ZW:'HRE',FR:'CDG',BE:'BRU',QA:'DOH',AE:'AUH',TR:'ESB',US:'IAD'};
+const VIP_SDEST=['JNB','CDG','LHR','JFK','IAD','ADD','NBO','CAI','CMN','RBA','DSS','ABJ','LOS','ABV','ACC','LAD','DXB','AUH','DOH','IST','BRU','FCO','MAD','FRA','BER','GVA','PEK','GRU','DAR','KGL','EBB','LBV','BZV','NSI','DLA','HRE','LUN','MPM','WDH','GBE','RUH','JED','LFW','BKO','NDJ','DEL','TYO','NRT'];
+const _vipSV=new Map();
+function vipStateHeads(){ return VIP_STATE.filter(a=>VIP_CAP[a[0]]&&typeof AP==='function'&&AP(VIP_CAP[a[0]])); }
+function vipStateVisit(a,j){ const k=a[0]+'|'+j; if(_vipSV.has(k)) return _vipSV.get(k); const h=vipH('sv|'+k), cyc=10+vipH('svc|'+a[0])%6, off=vipH('svo|'+a[0])%cyc, day=off+j*cyc, home=VIP_CAP[a[0]], H=AP(home);
+  let V=null; const until=a[5]?vipYmd(a[5]):0;
+  if(H&&!(until&&day*VIP_DAY>until)){ const ds=VIP_SDEST.filter(c=>c!==home&&c!=='FIH'&&AP(c)&&AP(c).cc!==a[0]); const to=ds[h%ds.length], B=AP(to);
+    if(B){ const km=typeof gcDist==='function'?gcDist(H,B):3000, fly=Math.round((km/820+0.6)*60)*60000, tzB=(typeof tzAt==='function'?tzAt(to,day*VIP_DAY):0)*3600000, tzA=(typeof tzAt==='function'?tzAt(home,day*VIP_DAY):0)*3600000;
+      const arr=day*VIP_DAY-tzB+(10+(h>>>4)%7)*3600000+((h>>>8)%4)*900000, dep=arr-fly, stay=1+(h>>>12)%2, back=(day+stay)*VIP_DAY-tzB+(9+(h>>>14)%6)*3600000+((h>>>18)%4)*900000, home2=back+fly;
+      V={cc:a[0],title:a[1],name:a[2],by:a[3],col:a[4],home,to,dep,arr,back,ret:home2,j,fn:a[0]+' 001'}; } }
+  _vipSV.set(k,V); if(_vipSV.size>3000) _vipSV.delete(_vipSV.keys().next().value); return V; }
+function vipStateVisitsAround(a,t){ const cyc=10+vipH('svc|'+a[0])%6, off=vipH('svo|'+a[0])%cyc, j0=Math.floor((Math.floor(t/VIP_DAY)-off)/cyc), out=[]; for(let j=j0-1;j<=j0+1;j++){ const V=vipStateVisit(a,j); if(V) out.push(V); } return out; }
+// en voyage à l'instant t ? (de son décollage au retour, avec une marge)
+function vipStateBusy(cc,t){ const a=VIP_STATE.find(x=>x[0]===cc); if(!a||!VIP_CAP[cc]) return false; return vipStateVisitsAround(a,t).some(V=>t>=V.dep-4*3600000&&t<=V.ret+4*3600000); }
+// les mouvements présidentiels dans un aéroport entre t0 et t1 : arrivées (in) et départs (out)
+function vipStateAt(code,t0,t1){ const out=[]; for(const a of vipStateHeads()) for(const V of vipStateVisitsAround(a,(t0+t1)/2)){
+    const ev=[[V.home,'out',V.dep],[V.to,'in',V.arr],[V.to,'out',V.back],[V.home,'in',V.ret]]; for(const [c,kind,t] of ev) if(c===code&&t>=t0&&t<=t1) out.push({V,kind,t}); }
+  return out.sort((x,y)=>x.t-y.t); }

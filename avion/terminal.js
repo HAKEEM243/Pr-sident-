@@ -787,8 +787,10 @@ function tmPersPanel(){
     html+=`<div style="margin-top:10px"><div style="font:800 12px system-ui;color:#93c5fd">📅 PROCHAINS PASSAGES À ${esc((A.city||code).toUpperCase())}</div>`+
       [...byDay.entries()].map(([d,arr])=>`<div style="margin-top:5px"><span class="small" style="color:#fde047;font-weight:800">${d}</span>`+
         arr.map(u=>`<div style="padding:3px 0 3px 6px;border-left:2px solid ${(TM_PTYPE[u.P.type]||TM_PTYPE.star).col}55"><span style="font:700 11px ui-monospace,Menlo,monospace;color:#fde047">${hm(u.t)}</span> ${line(u.P,u.kind,u.f,u.T.why,0)}</div>`).join('')+`</div>`).join('')+`</div>`; }
+  try{ const sv=code==='FIH'?[]:vipStateAt(code,now-30*MIN,now+8*DAY).slice(0,10); if(sv.length) html=`<div style="margin-top:8px"><div style="font:800 12px system-ui;color:#facc15">🎖️ CHEFS D’ÉTAT · AVION PRÉSIDENTIEL</div>`+sv.map(e=>{ const W=e.V, o=AP(e.kind==='in'?(W.to===code?W.home:W.to):(W.to===code?W.home:W.to))||{};
+      return `<div style="padding:3px 0 3px 6px;border-left:2px solid #facc1555"><span class="small" style="color:#fde047;font-weight:800">${tmPersWhen(e.t)} ${tmHM(e.t)}</span> ${vipFlag(W.cc)} <b>${esc(W.name)}</b> <span class="small mut">· ${esc(W.title)}</span><br><span class="small">${e.kind==='in'?'🛬 arrive de':'🛫 part pour'} <b>${esc(o.city||'')}</b>${W.to===code?' · visite officielle':''} · avion présidentiel ${esc(W.fn)}</span></div>`; }).join('')+`</div>`+html; }catch(e){}
   tmInfo(`<div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap"><b style="font:800 14px system-ui">👑 Personnalités</b><span class="small mut">${esc(A.city||code)} · ${tmPersWhen(now)}</span></div>`+
-    `<div class="small mut" style="font-size:10.5px;margin-top:3px">${cnt} au registre (vraies personnes, effectifs 2025-2026). Chacune voyage sur un vrai vol régulier : vous la retrouvez sur la carte, en 3D, dans la fiche du vol et ici. Les chefs d’État arrivent à N’Djili dans leur avion présidentiel.</div>`+
+    `<div class="small mut" style="font-size:10.5px;margin-top:3px">${cnt} au registre (vraies personnes, effectifs 2025-2026). Chacune voyage sur un vrai vol régulier (le même dans la fiche du vol). Les chefs d’État voyagent dans leur avion présidentiel, dans les aérogares du monde entier (visites simulées par le jeu).</div>`+
     (html||'<div class="small" style="margin-top:8px">Aucune personnalité attendue ces prochains jours.</div>')+
     `<div style="margin-top:8px"><button class="btn" data-pclose style="width:100%">Fermer</button></div>`);
   const el=document.getElementById('tmInfo'); const b=el&&el.querySelector('[data-pclose]'); if(b) b.onclick=()=>{ TM.dash=false; tmInfo(''); };
@@ -1123,6 +1125,29 @@ function tmPresPerson(g,now,sc){ const q=tmPresPath(now); TM._presP=null; if(!q|
   const k=1.5; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x+1,y+5.5*k,3*k,1.4*k,0,0,6.283); g.fill(); g.fillStyle='#0f172a'; g.fillRect(x-2.2*k,y-1*k,4.4*k,5.6*k); g.fillStyle='#f8fafc'; g.fillRect(x-0.7*k,y-1*k,1.4*k,2.2*k); g.fillStyle='#1d4ed8'; g.fillRect(x-0.3*k,y-0.6*k,0.6*k,2.4*k); g.fillStyle='#4a2c1a'; g.beginPath(); g.arc(x,y-2.6*k,1.8*k,0,6.283); g.fill(); g.fillStyle='#111'; g.fillRect(x-1.4*k,y-3*k,2.8*k,0.5*k);   /* costume sombre, cravate, lunettes */
   const px=Math.max(8,11/sc), W=tmPresName(now), t=vipFlag(W.cc)+' '+W.name; g.font=`800 ${px}px system-ui`; const tw=g.measureText(t).width; g.fillStyle='rgba(127,29,29,.92)'; g.fillRect(x-tw/2-px*0.4,y-6*k-px*1.6,tw+px*0.8,px*1.35); g.fillStyle='#fde68a'; g.fillText(t,x-tw/2,y-6*k-px*0.55);   /* nom lisible à toutes les échelles */
   TM._presP={x,y,st:q.st}; }
+// 🎖️ chef d'État étranger en visite officielle (toutes les aérogares sauf N'Djili, voir vipStateAt) : avion présidentiel à l'aire d'honneur,
+// accueil au pied de l'avion, tapis rouge, salon d'honneur, cortège — ou l'inverse au départ
+const TM_ST={X:1330,Y:-118};
+function tmStStay(now){ if(!TM.code||!TM.L||TM.L.nd||typeof vipStateAt!=='function') return null; const ck=TM.code+'|'+Math.floor(now/(15*MIN));
+  if(!TM._stC||TM._stC.k!==ck){ const ev=vipStateAt(TM.code,now-60*3600000,now+60*3600000), st=[];
+    for(const {V,kind} of ev){ if(V.to===TM.code&&kind==='in') st.push({V,p0:V.arr+5*MIN,p1:V.back,inT:V.arr,outT:V.back,visit:1}); else if(V.home===TM.code&&kind==='out') st.push({V,p0:V.dep-3*HOUR,p1:V.dep,inT:null,outT:V.dep}); else if(V.home===TM.code&&kind==='in') st.push({V,p0:V.ret+5*MIN,p1:V.ret+3*HOUR,inT:V.ret,outT:null}); }
+    TM._stC={k:ck,st:st.sort((a,b)=>a.p0-b.p0)}; }
+  return TM._stC.st.find(x=>now>=x.p0-45*MIN&&now<x.p1+6*MIN)||null; }
+function tmStPath(now){ const S0=tmStStay(now); if(!S0) return null; const key=S0.V.cc+'|'+S0.p0; if(!TM._stK||TM._stK.key!==key){ const st=tmStairs({x:TM_ST.X,y:TM_ST.Y,a:0},{model:'B737',N:150}), door={x:1119,y:54}, car={x:1250,y:-54}, top={x:1119,y:-72}, mid={x:st.x,y:-72}, foot={x:1119,y:-38}, K=[], at=(t,q,txt)=>K.push({t,x:q.x,y:q.y,st:txt}), hostC=(AP(TM.code)||{}).cc, host=(typeof COUNTRIES!=='undefined'&&COUNTRIES[hostC]&&COUNTRIES[hostC][0])||'';
+    if(S0.inT){ const t=S0.inT; at(t+6*MIN,{x:st.x,y:st.y-14},'descend de l’avion présidentiel'); at(t+7*MIN,st,S0.visit?'accueilli au pied de l’avion par les autorités'+(host?' ('+host+')':''):'de retour, accueilli par le gouvernement'); at(t+9*MIN,st,S0.visit?'honneurs militaires, hymnes nationaux':'salue les officiels'); at(t+10*MIN,mid,'marche sur le tapis rouge'); at(t+12*MIN,top,'marche sur le tapis rouge'); at(t+13*MIN,door,'entre au salon d’honneur'); at(t+27*MIN,door,'au salon d’honneur'); at(t+28*MIN,foot,'sort du salon d’honneur'); at(t+29*MIN,car,'monte dans le cortège'); at(t+30*MIN,{x:car.x+60,y:car.y},'le cortège quitte l’aéroport'); }
+    if(S0.outT){ const t=S0.outT; at(t-40*MIN,{x:car.x+60,y:car.y},'arrive avec le cortège'); at(t-38*MIN,car,'descend de voiture'); at(t-37*MIN,foot,'tapis rouge vers le salon d’honneur'); at(t-36*MIN,door,'entre au salon d’honneur'); at(t-14*MIN,door,'au salon d’honneur'); at(t-12*MIN,top,'sort du salon, tapis rouge'); at(t-9*MIN,mid,'marche sur le tapis rouge vers son avion'); at(t-7*MIN,st,S0.visit?'salue les autorités au pied de l’avion':'salue le gouvernement au pied de l’avion'); at(t-5*MIN,{x:st.x,y:st.y-14},'monte à bord de l’avion présidentiel'); }
+    K.sort((a,b)=>a.t-b.t); TM._stK={key,K,st,car,door,mid,top}; }
+  const R=TM._stK; if(!R.K.length||now<R.K[0].t||now>R.K[R.K.length-1].t) return {S0,R,q:null}; const q=tmAt(R.K,now); return {S0,R,q:q?{...q,inside:/au salon/.test(q.st)}:null}; }
+function tmStDraw(g,L,now,sc){ TM._stP=null; const P=tmStPath(now); if(!P) return; const {S0,R,q}=P, W=S0.V, on=!!(R.K.length&&now>=R.K[0].t-6*MIN&&now<=R.K[R.K.length-1].t+3*MIN);
+  if(now>=S0.p0&&now<S0.p1){ tmPresDraw(g,{x:TM_ST.X,y:TM_ST.Y,a:0,at:1,who:{...W,home:0}}); tmStairsDraw(g,{x:TM_ST.X,y:TM_ST.Y,a:0},{model:'B737',N:150}); }   /* avion présidentiel garé à l'aire d'honneur */
+  if(!on) return; tmVipDraw(g,L,now,{vipOn:true});
+  { const xa=Math.min(R.st.x,R.top.x)-4, xb=Math.max(R.st.x,R.top.x)+4; g.fillStyle='#b91c1c'; g.fillRect(xa,-76,xb-xa,8); g.fillRect(R.st.x-4,R.st.y,8,-72-R.st.y+4); g.fillStyle='#facc15'; g.fillRect(xa,-76,xb-xa,1); g.fillRect(xa,-69,xb-xa,1); }   /* tapis rouge de l'avion au salon d'honneur */
+  if(!q||q.inside) return; const x=q.x, y=q.y;
+  for(const [dx,dy] of [[-9,-7],[9,-7],[-9,7],[9,7],[-15,0],[15,0]]){ g.fillStyle='rgba(0,0,0,.25)'; g.beginPath(); g.ellipse(x+dx+1,y+dy+4,2.6,1.2,0,0,6.283); g.fill(); g.fillStyle='#111827'; g.fillRect(x+dx-1.8,y+dy-1,3.6,4.4); g.fillStyle='#3f2516'; g.beginPath(); g.arc(x+dx,y+dy-2.4,1.5,0,6.283); g.fill(); g.fillStyle='#111'; g.fillRect(x+dx-1.2,y+dy-2.8,2.4,0.5); }   /* gardes du corps */
+  for(let k=0;k<4;k++){ const bx=x-6+k*4, by=y+14+(k%2)*3; g.fillStyle='#334155'; g.fillRect(bx-1.6,by-1,3.2,4); g.fillStyle='#4a2c1a'; g.beginPath(); g.arc(bx,by-2.2,1.4,0,6.283); g.fill(); }   /* délégation */
+  const k=1.5; g.fillStyle='rgba(0,0,0,.3)'; g.beginPath(); g.ellipse(x+1,y+5.5*k,3*k,1.4*k,0,0,6.283); g.fill(); g.fillStyle='#0f172a'; g.fillRect(x-2.2*k,y-1*k,4.4*k,5.6*k); g.fillStyle='#f8fafc'; g.fillRect(x-0.7*k,y-1*k,1.4*k,2.2*k); g.fillStyle=W.col[0]; g.fillRect(x-0.3*k,y-0.6*k,0.6*k,2.4*k); g.fillStyle='#6b4a32'; g.beginPath(); g.arc(x,y-2.6*k,1.8*k,0,6.283); g.fill();
+  const px=Math.max(8,11/sc), t=vipFlag(W.cc)+' '+W.name; g.font=`800 ${px}px system-ui`; const tw=g.measureText(t).width; g.fillStyle='rgba(30,41,59,.92)'; g.fillRect(x-tw/2-px*0.4,y-6*k-px*1.6,tw+px*0.8,px*1.35); g.fillStyle='#fde68a'; g.fillText(t,x-tw/2,y-6*k-px*0.55);
+  TM._stP={x,y,st:q.st,W,visit:S0.visit}; }
 // mouvement présidentiel : cortège (motards, berlines noires, ambulance) devant le salon d'honneur, tapis rouge
 function tmVipDraw(g,L,now,E){ const x0=1052, y0=L.nd?-24:-52, on=E.vipOn; g.save();
   g.fillStyle='#b91c1c'; g.fillRect(x0+60,y0+8,14,90); g.fillStyle='#facc15'; g.fillRect(x0+60,y0+8,2,90); g.fillRect(x0+72,y0+8,2,90);   // tapis rouge vers le salon d'honneur
@@ -1164,6 +1189,7 @@ function tmEv(t){ const c=TM.code, k=c+'|'+Math.floor(t/MIN); if(TM._evK===k) re
   const v=typeof ahVip==='function'?ahVip(c,t):null, pw=typeof ahPower==='function'?ahPower(c,t):null, fu=typeof ahFuel==='function'?ahFuel(c,t):null;
   return TM._ev={vip:v, vipOn:!!(v&&t>=v.s&&t<v.e), vipSoon:!!(v&&t<v.s), pw, fu, why:typeof ahDemandWhy==='function'?ahDemandWhy(c,'',t):''}; }
 function tmEvHtml(t){ const E=tmEv(t), c=TM.code, hm=x=>ahHM(ahLocalHour(c,x)), out=[], row=(col,txt)=>out.push(`<div style="color:${col};font-weight:700;font-size:12px">${txt}</div>`);
+  try{ const Z=c!=='FIH'&&typeof tmStStay==='function'?tmStStay(t):null; if(Z){ const W=Z.V; row('#fde68a',`🎖️ ${vipFlag(W.cc)} ${esc(W.name)} (${esc(W.title)}) : ${Z.inT&&t<Z.inT+30*MIN?(Z.visit?'visite officielle, arrivée':'retour')+' à '+hm(Z.inT):Z.outT?'départ de l’avion présidentiel à '+hm(Z.outT):'avion présidentiel à l’aire d’honneur'} · tapis rouge, cortège`); } }catch(e){}
   if(E.vipOn) row('#f87171',`🚨 Mouvement présidentiel : pistes fermées jusqu’à ${hm(E.vip.e)} · cortège sur le tarmac, salon d’honneur · les avions attendent`);
   else if(E.vipSoon) row('#fbbf24',`🚨 Mouvement présidentiel prévu à ${hm(E.vip.s)} : pistes fermées environ ${Math.round((E.vip.e-E.vip.s)/MIN)} min`);
   else if(E.vip) row('#fbbf24',`🚨 Mouvement présidentiel terminé à ${hm(E.vip.e)} : le trafic reprend, avec des retards`);
@@ -1399,7 +1425,8 @@ function tmDraw(){
     { const pq=tmPres(now); if(pq){ tmPresDraw(g,pq); if(pq.at) tmStairsDraw(g,{x:pq.x,y:pq.y,a:0},{model:'B737',N:150}); } }   /* avion présidentiel */
     if(TM.storm){ g.strokeStyle='rgba(191,219,254,.55)'; g.lineWidth=1; g.beginPath(); for(let k=0;k<90;k++){ const x=L.bx0+((k*137+now/9)%(L.bx1-L.bx0)), y=TW.top+((k*71+now/4)%(-TW.top+30)); g.moveTo(x,y); g.lineTo(x-3,y+9); } g.stroke(); } }
   { const E=tmEv(now); if(E.vipOn||E.vipSoon) tmVipDraw(g,L,now,E); }
-  try{ tmPresSecurity(g,now,s); tmPresPerson(g,now,s); }catch(e){}   /* sécurité (FARDC, police) et le président en personne */
+  try{ tmPresSecurity(g,now,s); tmPresPerson(g,now,s); }catch(e){}
+  try{ tmStDraw(g,L,now,s); }catch(e){}   /* chef d'État étranger en visite officielle (toutes les aérogares sauf N'Djili) */   /* sécurité (FARDC, police) et le président en personne */
   // valises : tapis, tri, soutes, tapis de livraison
   for(const b of TM.bags||[]){ let q=null;
     if(now>=b.t0&&now<b.t0+b.dur) q=tmPathAt(b.P,(now-b.t0)/b.dur);
@@ -1522,6 +1549,7 @@ function tmOpen(code){
     const dx=e.clientX-o.x, dy=e.clientY-o.y; moved+=Math.abs(dx)+Math.abs(dy); TM.cam.x-=dx/TM.cam.s; TM.cam.y-=dy/TM.cam.s; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
   const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!had||moved>8||!TM.cam) return;
     const r=TM.cv.getBoundingClientRect(), wx=tmFx(TM.cam.x+(e.clientX-r.left)/TM.cam.s), wy=tmFy(TM.cam.y+(e.clientY-r.top)/TM.cam.s); let best=null, bd=(16/TM.cam.s)**2;
+    if(TM._stP&&Math.hypot(TM._stP.x-wx,TM._stP.y-wy)<Math.max(14,24/TM.cam.s)){ const Z=TM._stP, W=Z.W, hc=(AP(TM.code)||{}).cc; tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${Z.visit?' · visite officielle'+(COUNTRIES[hc]?' ('+esc(COUNTRIES[hc][0])+')':''):''}<br>En ce moment : <b>${esc(Z.st)}</b><br><span style="color:#94a3b8">Avion présidentiel ${esc(W.fn)} · gardes du corps · tapis rouge · cortège · visite simulée par le jeu</span>`); return; }
     if(TM._presP&&Math.hypot(TM._presP.x-wx,TM._presP.y-wy)<Math.max(14,24/TM.cam.s)){ const W=tmPresName(tmNow()); tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${W.home?'':' · visite officielle en RD Congo, accueilli par le président Félix Antoine Tshisekedi'}<br>En ce moment : <b>${esc(TM._presP.st)}</b><br><span style="color:#94a3b8">Garde républicaine · tapis rouge · cortège présidentiel · pistes fermées pendant le mouvement</span>`); return; }
     for(const z of TM.pts||[]){ const d=(z[0]-wx)**2+(z[1]-wy)**2; if(d<bd){ bd=d; best=z[2]; } }
     if(best){ TM.sel=best; TM.selAt=0; TM.dash=false; return; } TM.sel=null; if(TM.dash) return;
