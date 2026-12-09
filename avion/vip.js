@@ -337,7 +337,7 @@ function vipStateVisit(a,j){ const k=a[0]+'|'+j; if(_vipSV.has(k)) return _vipSV
   let V=null; const until=a[5]?vipYmd(a[5]):0;
   if(H&&!(until&&day*VIP_DAY>until)){ const ds=VIP_SDEST.filter(c=>c!==home&&c!=='FIH'&&AP(c)&&AP(c).cc!==a[0]); const to=ds[h%ds.length], B=AP(to);
     if(B){ const km=typeof gcDist==='function'?gcDist(H,B):3000, fly=Math.round((km/820+0.6)*60)*60000, tzB=(typeof tzAt==='function'?tzAt(to,day*VIP_DAY):0)*3600000, tzA=(typeof tzAt==='function'?tzAt(home,day*VIP_DAY):0)*3600000;
-      const arr=day*VIP_DAY-tzB+(10+(h>>>4)%7)*3600000+((h>>>8)%4)*900000, dep=arr-fly, stay=1+(h>>>12)%2, back=(day+stay)*VIP_DAY-tzB+(9+(h>>>14)%6)*3600000+((h>>>18)%4)*900000, home2=back+fly;
+      let arr=day*VIP_DAY-tzB+(10+(h>>>4)%7)*3600000+((h>>>8)%4)*900000, dep=arr-fly, stay=1+(h>>>12)%2, back=(day+stay)*VIP_DAY-tzB+(9+(h>>>14)%6)*3600000+((h>>>18)%4)*900000; if(back<arr+16*3600000) back+=VIP_DAY; const home2=back+fly;   /* au moins une nuit sur place */
       V={cc:a[0],title:a[1],name:a[2],by:a[3],col:a[4],home,to,dep,arr,back,ret:home2,j,fn:a[0]+' 001'}; } }
   _vipSV.set(k,V); if(_vipSV.size>3000) _vipSV.delete(_vipSV.keys().next().value); return V; }
 function vipStateVisitsAround(a,t){ const cyc=10+vipH('svc|'+a[0])%6, off=vipH('svo|'+a[0])%cyc, j0=Math.floor((Math.floor(t/VIP_DAY)-off)/cyc), out=[]; for(let j=j0-1;j<=j0+1;j++){ const V=vipStateVisit(a,j); if(V) out.push(V); } return out; }

@@ -90,7 +90,7 @@ function rgCarryIn(code,x){ let c=rgCarryKnown(code,x-1); if(c) return c;
   for(let z=y;z<x;z++) rivGateBlock(code,z,true,z===y&&!rgCarryKnown(code,z-1));
   return rgCarryKnown(code,x-1)||[]; }
 function rivGateBlock(code,x,seed,noCarry){ const res=rivOwnRes(code), oRem=ownGateMap(code).rem, rkey=oRem+'|'+[...res].sort((a,b)=>a-b).join(','), ck=code+'|'+x+'|'+(seed?1:0)+'|'+rkey; let M;
-  let redo=false; if(seed){ if(_rgS!==S){ _rgC.clear(); _rgO.clear(); _rgS=S; } const e=_rgC.get(code+'|'+x); if(e&&(e.key===rkey||x<rgBlockX(code,S.time))) return e.M; redo=!!e; }   /* les jours passés ne changent plus */ else { M=_rgM.get(ck); if(M) return M; }   /* nouvelle partie : on repart de zéro */
+  let redo=false; if(seed){ if(_rgS!==S){ _rgC.clear(); _rgO.clear(); _rgS=S; } const e=_rgC.get(code+'|'+x); if(e&&(e.key===rkey||x<rgBlockX(code,S.time)-1)) return e.M; redo=!!e; }   /* les jours passés ne changent plus — sauf la veille si vos avions ont changé : un avion garé depuis la veille ne reste jamais sur le poste d'un avion que vous venez d'acheter */ else { M=_rgM.get(ck); if(M) return M; }   /* nouvelle partie : on repart de zéro */
   const off=(typeof ahStd==='function'?ahStd(code):0)*HOUR, b0=x*DAY+12*HOUR-off, b1=b0+DAY, V=[], n=rivGateN(code);
   for(const [R,r] of rivRoutesAt(code)){ const K=rivalSched(r); if(!K) continue; const rk=(r.c||R.code||'')+r.a+r.b, intl=AP(r.a)&&AP(r.b)&&AP(r.a).cc!==AP(r.b).cc;
     for(let i=0;i<K.nP;i++){ const c0=Math.floor((b0-K.anchors[i])/K.P)-2, c1=Math.floor((b1-K.anchors[i])/K.P)+2;

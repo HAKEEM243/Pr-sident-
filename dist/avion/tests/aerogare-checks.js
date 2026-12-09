@@ -240,7 +240,40 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         S.time=P.dep?w.s-9*MIN:w.s+23*MIN; TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); tmPres(tmNow()); const q=tmPresPath(tmNow()); res.vu=!!q&&!q.inside; res.st=q&&q.st;
         S.time=P.dep?w.s-20*MIN:w.s+35*MIN; const q2=tmPresPath(tmNow()); res.salon=!!q2&&q2.inside; S.time=w.s+6*HOUR; res.parti=!tmPresPath(tmNow()); }
       S.time=T0; return res; });
-    ok(pr.trouve&&pr.vu&&pr.salon&&pr.parti,'Le président Félix Antoine Tshisekedi apparaît pendant le mouvement présidentiel (tapis rouge, pavillon, cortège)',JSON.stringify(pr));
+    ok(pr.trouve&&pr.vu&&pr.salon&&pr.parti,'Le président (Félix Antoine Tshisekedi ou un chef d’État en visite) apparaît pendant le mouvement présidentiel (tapis rouge, pavillon, cortège)',JSON.stringify(pr));
+    // 👑 personnalités (vip.js) : vraies personnes, vrais vols, jamais à deux endroits à la fois, mêmes personnes partout
+    const vf=await p.evaluate(()=>{ const st=VIP_STATE.map(a=>a[0]+':'+a[2]).join('|'), txt=st+'|'+VIP_LIST.map(P=>vipName(P)+' '+P.role).join('|'); const ids=new Set(VIP_LIST.map(P=>P.id));
+      let badR=0; for(const k in VIP_ROSTER){ const R=VIP_ROSTER[k]; if(!VIP_BY_ID[k]) badR++; const nm=new Set(); for(const q of R.p){ if(typeof q[0]!=='string'||!(q[1]>=1980&&q[1]<=2009)||!q[2]||nm.has(q[0])) badR++; nm.add(q[0]); } if(R.coach&&!(R.coach[1]>=1940&&R.coach[1]<=1995)) badR++; }
+      const who=[0,1,2,3,4,5,6,7,8,9].map(k=>vipStateWho(Date.UTC(2026,0,5)+k*86400000*3.7)), w2030=VIP_STATE.filter(a=>a[5]&&vipYmd(a[5])<Date.UTC(2030,0,1)).length;
+      return {gh:/GH:John Dramani Mahama/.test(st),sn:/SN:Bassirou Diomaye Faye/.test(st),cio:/Kirsty Coventry présidente du Comité international olympique/.test(txt),ua:/Mahmoud Ali Youssouf/.test(txt),
+        faux:(txt.match(/Akufo-Addo|Macky Sall|Moussa Faki|Thomas Bach|Li Wei|Erik Lund|Rania Nasser|AS Manema/g)||[]).join(','),pres:VIP_LIST.filter(P=>P.type==='pres').length,dupId:VIP_LIST.length-ids.size,badR,n:VIP_LIST.length,
+        tsh:who.filter(w=>w.home).length,visit:who.filter(w=>!w.home).length,valid:w2030}; });
+    ok(vf.gh&&vf.sn&&vf.cio&&vf.ua&&!vf.faux&&vf.pres===0&&vf.dupId===0&&vf.badR===0&&vf.n>=100&&vf.tsh>0&&vf.visit>0,'Personnalités : vraies personnes à jour (Ghana = Mahama, Sénégal = Faye, CIO = Coventry, UA = Youssouf), aucun nom inventé, effectifs avec vraie année de naissance, chefs d’État uniquement dans leur avion',JSON.stringify(vf));
+    const vq=await p.evaluate(()=>{ const T0=S.time, d0=Math.floor(T0/VIP_DAY), o={groups:0,dup:0,dupEx:'',manN:0,manBad:0,manEx:'',legBad:0,ms:0,conn:0,can:0,fih:0,fake:0}; const G=new Set(), occ=new Map(); const t=performance.now();
+      for(let d=d0;d<d0+30;d++){ for(const X of vipDayMap(d).values()){ const T=X.T; if(X.f!==T.legs[0].f) continue; G.add(T.P.id); if(T.legs.length>2) o.conn++; if(/CAN 2025/.test(T.why)) o.can++; if(T.to==='FIH'||T.from==='FIH') o.fih++;
+          for(const w of vipPeople(T,'go')){ if(!w.real){ if(!w.anon&&w.role!=='staff'&&w.role!=='entourage') o.fake++; continue; } const nm=(w.first+' '+w.last).trim(), L=occ.get(nm)||[]; L.push([T.go.P,T.back.arr,T.P.id]); occ.set(nm,L); } } }
+      o.ms=Math.round(performance.now()-t); o.groups=G.size;
+      for(const [nm,L] of occ){ L.sort((a,b)=>a[0]-b[0]); for(let i=1;i<L.length;i++) for(let j=0;j<i;j++) if(L[i][0]<L[j][1]&&L[i][2]!==L[j][2]){ o.dup++; o.dupEx=o.dupEx||nm+' '+L[j][2]+'/'+L[i][2]; } }
+      for(let d=d0;d<d0+4;d++) for(const [id,X] of vipDayMap(d)){ const f=X.f, F=rivFlight(f.R,f.r,f.i,f.dir,f.cyc); if(!F||F.ops===false){ o.manBad++; o.manEx=o.manEx||id+' vol absent'; continue; } const m=F.man; o.manN++;
+        const want=vipPeople(X.T,X.kind).slice(0,Math.max(0,m.rows.length-6)).map(w=>(w.first+' '+w.last).trim()), got=m.rows.filter(r=>r.pers===X.T.P.id).map(r=>r.name);
+        if(!m.vip||m.vip.id!==X.T.P.id||want.join('|')!==got.join('|')||F.from!==f.from||F.to!==f.to||Math.abs(F.P-f.P)>6*3600000){ o.manBad++; o.manEx=o.manEx||id+' '+X.T.P.id+' '+want.length+'/'+got.length+' vip:'+(m.vip&&m.vip.id)+' P:'+(F.P-f.P)+' '+F.from+F.to+'/'+f.from+f.to+' '+(want.find((w,k)=>w!==got[k])||'')+'≠'+(got.find((w,k)=>w!==want[k])||''); }
+        if(vipPeople(X.T,'back').filter(w=>w.real).map(w=>w.first+w.last).join()!==vipPeople(X.T,'go').filter(w=>w.real).map(w=>w.first+w.last).join()) o.legBad++; }
+      return o; });
+    ok(vq.groups>=60&&vq.dup===0&&vq.fake===0&&vq.manN>20&&vq.manBad===0&&vq.legBad===0&&vq.conn>0&&vq.can>0&&vq.fih>10&&vq.ms<4000,'Personnalités : un vrai vol régulier à l’aller et au retour (correspondances comprises), jamais deux voyages à la fois pour une même personne, mêmes passagers dans la fiche du vol (carte, 3D)',JSON.stringify(vq));
+    const vt=await p.evaluate(()=>{ const T0=S.time, d0=Math.floor(T0/VIP_DAY), o={n:0,ok:0,ex:[]}; const cand=[];
+      for(let d=d0+1;d<d0+6&&cand.length<8;d++) for(const X of vipDayMap(d).values()){ if(cand.length>=8) break; if(cand.some(c=>c.f.from===X.f.from)) continue; cand.push(X); }
+      for(const X of cand) for(const side of ['out','in']){ const f=X.f, code=side==='out'?f.from:f.to; S.time=side==='out'?f.P-50*MIN:f.arr+12*MIN; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; try{ tmBuild(); }catch(e){ o.ex.push('E '+e.message); continue; }
+        o.n++; const inL=(TM.persList||[]).some(x=>x.P.id===X.T.P.id&&x.kind===side), n=(TM.ppl||[]).filter(q=>q.row&&q.row.pers===X.T.P.id).length; if(inL&&n>0) o.ok++; else o.ex.push(code+' '+side+' '+X.T.P.id+' '+f.fn); }
+      S.time=T0; TM.code=null; return o; });
+    ok(vt.n>=10&&vt.ok===vt.n,'Personnalités : présentes dans l’aérogare de départ et d’arrivée, sur leur vol, même dans un aéroport très chargé',`${vt.ok}/${vt.n} ${vt.ex.slice(0,4).join(' ; ')}`);
+    const vs=await p.evaluate(()=>{ const T0=S.time, o={n:0,bad:0,ex:'',ap:0,fih:0,busy:0,draw:0,drawN:0}; const aps=['JNB','CDG','ADD','NBO','IAD','DOH','ABJ','CAI','LOS','DSS'];
+      for(const a of vipStateHeads()){ let last=null; const cyc=10+vipH('svc|'+a[0])%6; for(let t=T0;t<T0+60*DAY;t+=cyc*DAY) for(const V of vipStateVisitsAround(a,t)){ if(last&&V.j<=last.j) continue; o.n++; if(!(V.dep<V.arr&&V.arr+15*HOUR<=V.back&&V.back<V.ret)||V.to==='FIH'||V.to===V.home||(last&&last.ret+4*HOUR>V.dep)){ o.bad++; o.ex=o.ex||a[2]+' '+V.to; } last=V; } }
+      for(const c of aps) if(vipStateAt(c,T0,T0+30*DAY).length) o.ap++;
+      for(let t=T0;t<T0+30*DAY;t+=30*MIN){ const P=tmPresWin(t); if(!P||P.who.home) continue; o.fih++; if(vipStateBusy(P.who.cc,P.w.s)) o.busy++; }
+      const cv=document.createElement('canvas').getContext('2d');
+      for(const c of ['JNB','IAD','ADD']){ const ev=vipStateAt(c,T0,T0+40*DAY).find(e=>e.kind==='in'); if(!ev) continue; o.drawN++; S.time=ev.t+11*MIN; TM.code=c; TM.th=null; TM.cache={}; TM.built=0; TM._stC=null; TM._stK=null; tmBuild(); tmStDraw(cv,TM.L,tmNow(),1); if(TM._stP&&TM._stP.W.cc===ev.V.cc) o.draw++; }
+      S.time=T0; TM.code=null; return o; });
+    ok(vs.n>100&&vs.bad===0&&vs.ap>=8&&vs.busy===0&&vs.drawN>=2&&vs.draw===vs.drawN,'Chefs d’État : visites officielles dans les aérogares du monde (avion présidentiel, tapis rouge, cortège), jamais deux à la fois, jamais à N’Djili s’ils sont déjà ailleurs',JSON.stringify(vs));
     // mouvement présidentiel : FARDC et police, zone bouclée, tout le monde s'écarte
     const sec=await p.evaluate(async()=>{ const T0=S.time; let w=null; for(let t=T0;t<T0+40*DAY&&!w;t+=30*MIN){ const P=tmPresWin(t); if(P&&!P.dep) w=P.w; } if(!w) return {w:false};
       TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,2500)); S.time=w.s+23*MIN; TM.scKey=null; await new Promise(r=>setTimeout(r,700)); const C=TM._cord; let inside=0;

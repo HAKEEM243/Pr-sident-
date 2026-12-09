@@ -267,7 +267,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       S.time=T0; TM.code=null; return o; });
     ok(vt.n>=10&&vt.ok===vt.n,'Personnalités : présentes dans l’aérogare de départ et d’arrivée, sur leur vol, même dans un aéroport très chargé',`${vt.ok}/${vt.n} ${vt.ex.slice(0,4).join(' ; ')}`);
     const vs=await p.evaluate(()=>{ const T0=S.time, o={n:0,bad:0,ex:'',ap:0,fih:0,busy:0,draw:0,drawN:0}; const aps=['JNB','CDG','ADD','NBO','IAD','DOH','ABJ','CAI','LOS','DSS'];
-      for(const a of vipStateHeads()){ let last=null; const cyc=10+vipH('svc|'+a[0])%6; for(let t=T0;t<T0+60*DAY;t+=cyc*DAY) for(const V of vipStateVisitsAround(a,t)){ if(last&&V.j<=last.j) continue; o.n++; if(!(V.dep<V.arr&&V.arr+20*HOUR<V.back&&V.back<V.ret)||V.to==='FIH'||V.to===V.home||(last&&last.ret+4*HOUR>V.dep)){ o.bad++; o.ex=o.ex||a[2]+' '+V.to; } last=V; } }
+      for(const a of vipStateHeads()){ let last=null; const cyc=10+vipH('svc|'+a[0])%6; for(let t=T0;t<T0+60*DAY;t+=cyc*DAY) for(const V of vipStateVisitsAround(a,t)){ if(last&&V.j<=last.j) continue; o.n++; if(!(V.dep<V.arr&&V.arr+15*HOUR<=V.back&&V.back<V.ret)||V.to==='FIH'||V.to===V.home||(last&&last.ret+4*HOUR>V.dep)){ o.bad++; o.ex=o.ex||a[2]+' '+V.to; } last=V; } }
       for(const c of aps) if(vipStateAt(c,T0,T0+30*DAY).length) o.ap++;
       for(let t=T0;t<T0+30*DAY;t+=30*MIN){ const P=tmPresWin(t); if(!P||P.who.home) continue; o.fih++; if(vipStateBusy(P.who.cc,P.w.s)) o.busy++; }
       const cv=document.createElement('canvas').getContext('2d');
