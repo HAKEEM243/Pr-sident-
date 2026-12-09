@@ -504,8 +504,8 @@ function rivDelays(r,i,dir,cyc){ const K=rivalSched(r); if(!K) return {dep:0,hIn
   if(typeof ahVipHit==='function'&&(from==='FIH'||from==='FBM'||to==='FIH'||to==='FBM')){ const pr=ab?K.pA:K.pB, s2=pr.segs.find(x=>x.ph===2), s7=pr.segs.find(x=>x.ph===7), s8=pr.segs.find(x=>x.ph===8);
     if(s2&&s7&&s8){ const tk=t0+s2.t0, rl=Math.max(MIN,s2.t1-s2.t0), e1=ahVipHit(from,tk+dep,tk+dep+rl);   /* au moins une minute de marge sur la course au décollage */
       if(e1){ vip=1; const after=e1+MIN-tk, w=ahVip(from,tk+dep), bef=w?w.s-MIN-rl-tk:-1; dep=after<=54*MIN||bef<depMin?after:bef; }
-      const l0=t0+s7.t0, ll=s8.t0-s7.t0, e2=ahVipHit(to,l0+dep+hIn+ga,l0+dep+hIn+ga+ll);
-      if(e2){ vip=1; const D=e2+MIN-l0; if(D<=54*MIN) hIn=D-dep-ga; else { const w=ahVip(to,l0+dep+hIn+ga), D2=w?w.s-MIN-ll-l0:-1; if(D2>=depMin){ ga=0; dep=Math.min(dep,D2); hIn=D2-dep; } else hIn=D-dep-ga; } } } }
+      const l0=t0+s7.t0, ll=s8.t0-s7.t0, lm=Math.max(0,90000-ll), e2=ahVipHit(to,l0+dep+hIn+ga-lm,l0+dep+hIn+ga+ll);   /* piste libre au moins 90 s avant le toucher */
+      if(e2){ vip=1; const D=e2+MIN+lm-l0; if(D<=54*MIN) hIn=D-dep-ga; else { const w=ahVip(to,l0+dep+hIn+ga), D2=w?w.s-MIN-ll-l0:-1; if(D2>=depMin){ ga=0; dep=Math.min(dep,D2); hIn=D2-dep; } else hIn=D-dep-ga; } } } }
   if(lock){ store[kk]=[dep,hIn,ga,P0,wf&&(wf.st||wf.gust||wf.vis<3000)?1:0,wt&&(wt.st||wt.gust||wt.vis<2500)?1:0,vip,fuel]; if((++_rivDlN)%500===0){ const ks=Object.keys(store); if(ks.length>8000){ for(const k of ks) if(store[k][3]<S.time-2*DAY) delete store[k]; const k2=Object.keys(store); if(k2.length>8000){ k2.sort((a,b)=>store[a][3]-store[b][3]); for(let j=0;j<k2.length-6000;j++) delete store[k2[j]]; } } } }   /* ménage de temps en temps seulement (avant : à chaque vol au-delà de 8000, très lent) */   // figé dans la sauvegarde
   return {dep,hIn,ga,wxD:!!(wf&&(wf.st||wf.gust||wf.vis<3000)),wxA:!!(wt&&(wt.st||wt.gust||wt.vis<2500)),vip:!!vip,fuel:!!fuel}; }
 // profil du vol avec ses retards (embarquement prolongé, attente, remise de gaz) : mêmes segments que pour vos avions
