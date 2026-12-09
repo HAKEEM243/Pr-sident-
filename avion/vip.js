@@ -212,8 +212,8 @@ const vipName=P=>(P.first+' '+P.last).trim();
 const VIP_MA=new Set(['CMN','RAK','RBA','AGA','FEZ','TNG','OUD','NDR']);
 const VIP_NA=new Set(['JFK','EWR','MIA','ATL','DFW','IAH','LAX','SFO','SEA','BOS','PHL','MCI','YYZ','YVR','YUL','MEX','GDL','MTY']);
 const VIP_CAN25={from:vipYmd('2025-12-21'),to:vipYmd('2026-01-18'),cc:new Set(['MA','CD','SN','CI','NG','DZ','TN','EG','CM','ZA','ML','BF','BJ','AO','ZM','ZW','MZ','GQ','GA','UG','SD','TZ','BW','KM']),lab:'la CAN 2025 au Maroc (21 décembre 2025 – 18 janvier 2026)'};
-// qualifiés pour la Coupe du monde 2026 (liste sûre ; les barragistes de mars 2026 ne sont pas inclus)
-const VIP_CDM26={from:vipYmd('2026-06-11'),to:vipYmd('2026-07-19'),cc:new Set(['FR','MA','SN','CI','DZ','TN','GH','ZA','EG','CV','AR','BR','GB','PT','ES','BE','DE','NL','HR','NO','CH','AT','JP','KR','IR','AU','SA','QA','JO','UZ','UY','CO','EC','PY','NZ','US','CA','MX']),lab:'la Coupe du monde 2026 (États-Unis, Canada, Mexique · 11 juin – 19 juillet)'};
+// qualifiés pour la Coupe du monde 2026 (dont la RD Congo : barrage intercontinental gagné 1-0 contre la Jamaïque, 31 mars 2026, à Guadalajara)
+const VIP_CDM26={from:vipYmd('2026-06-11'),to:vipYmd('2026-07-19'),cc:new Set(['CD','FR','MA','SN','CI','DZ','TN','GH','ZA','EG','CV','AR','BR','GB','PT','ES','BE','DE','NL','HR','NO','CH','AT','JP','KR','IR','AU','SA','QA','JO','UZ','UY','CO','EC','PY','NZ','US','CA','MX']),lab:'la Coupe du monde 2026 (États-Unis, Canada, Mexique · 11 juin – 19 juillet)'};
 const vipYouth=P=>/U2[03]/.test(P.first)||/féminine/.test(P.role);
 // mode de la période : compétition à laquelle l'équipe participe vraiment, sinon rien
 function vipCompMode(P,day){ const t=day*VIP_DAY; if(P.type!=='team'||vipYouth(P)) return null;
