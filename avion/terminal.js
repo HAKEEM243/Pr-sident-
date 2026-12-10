@@ -260,6 +260,7 @@ function tmSched(L){
         x.tIn=tin; x.alarm=false; x.wc=false; x.vip=1; if(row.ptype) x.vipT=row.ptype; } if(row){ x.kiosk=!(online&&!x.bags)&&(online||x.r<0.3); }
       if(L.tf&&D.intl&&!(row&&(row.star||row.vip))&&pfRng(D.key+'|tr'+i)()<L.tf){ x.transit=1; x.online=true; x.bags=false; x.kiosk=false; x.wc=false; x.alarm=false; const rm=pfRng(D.key+'|trm'+i)(); if(rm<0.04&&!g.later){ x.missed=1; x.tIn=D.gate.close+(2+rm*400)*MIN; } }   /* en correspondance : pas d'enregistrement ni de sûreté côté ville, valises transférées d'avion à avion */
       if(!x.transit&&!(row&&(row.star||row.vip))){ const lt=tmLateArr(D,x,row,i); if(lt){ x.tIn=lt.t; x.late=lt.why; if(!(x.online&&!x.bags)) x.kiosk=false; } }   /* arrive trop tard : ça dépend des embouteillages, de la pluie, du voyageur… */
+      if(!x.late&&!x.transit){ const lim=D.ci.close-((x.online&&!x.bags)?1:x.kiosk?3.5:1.5)*MIN-30000; if(x.tIn>lim) x.tIn=Math.max(D.ci.open,lim); }   /* passager à l'heure : il atteint le comptoir avant la fermeture, même quand l'enregistrement est court (vol retardé, programmé tard) */
       sc.push(x); if(x.transit){ x.ckStart=x.ckDone=x.tIn; continue; }
       if(x.online&&!x.bags){ x.ckStart=x.ckDone=x.tIn+MIN; } else ckL.push({x,arr:x.tIn+(x.kiosk?3.5:1.5)*MIN}); }   /* heure réelle d'arrivée (retard compris) */
     g._desks=Math.max(1,Math.max(D.ci.desks||0,Math.ceil((f.Nv||f.N)/35))); }

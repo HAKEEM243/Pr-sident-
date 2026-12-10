@@ -1,6 +1,6 @@
 /* =========================================================
    Hakvision Empire — 🎬 scénario d'ouverture
-   Un petit film d'environ 17 secondes avant le jeu :
+   Un petit film d'environ 6 secondes avant le jeu (il s'ouvre ensuite tout seul) :
    l'aube sur la ville → l'avion de la compagnie décolle
    → au-dessus des nuages → les lignes partent de
    votre hub vers le monde → titre « Hakvision Empire » et « Jouer ».
@@ -27,8 +27,8 @@
     '@keyframes sePulse{50%{transform:scale(1.06);box-shadow:0 14px 40px rgba(234,179,8,.65)}}';
   document.head.appendChild(st);
 
-  // SC accélère tout le film d'un coup (repères de temps internes inchangés) : 17,5 s → 10 s
-  var D=17.5, SC=1.75, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
+  // SC accélère tout le film d'un coup (repères de temps internes inchangés) : 17,5 s → 6 s, puis le jeu s'ouvre tout seul
+  var D=17.5, SC=2.9, p3d=null, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
   var LOGO=new Image(); LOGO.src='img/logo-hakvision.png';   // le logo du jeu (ouverture et titre final)
   function logoOk(){ return LOGO.complete&&LOGO.naturalWidth>0; }
   function drawLogo(cx,cy,size,alpha,shine){ if(!logoOk()||alpha<=0) return; g.save(); g.globalAlpha=alpha; var gl=g.createRadialGradient(cx,cy,size*0.1,cx,cy,size*0.75); gl.addColorStop(0,'rgba(250,204,21,.35)'); gl.addColorStop(1,'rgba(250,204,21,0)'); g.fillStyle=gl; g.fillRect(cx-size,cy-size,size*2,size*2);   // halo doré
@@ -46,7 +46,7 @@
   function resize(){ // film dessiné à la résolution de l'écran : sur un téléphone, 1,5× suffit largement
     // et divise par ~1,8 le nombre de pixels à peindre à chaque image (cause principale des saccades).
     var touch=/iphone|ipad|android|mobile/i.test(navigator.userAgent)||(window.matchMedia&&matchMedia('(pointer:coarse)').matches);
-    DPR=Math.min(touch?1.5:2,window.devicePixelRatio||1); W=window.innerWidth; H=window.innerHeight; cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0);
+    W=window.innerWidth; H=window.innerHeight; DPR=Math.min(touch?1.5:1.25,window.devicePixelRatio||1); if(W*H*DPR*DPR>1.6e6) DPR=Math.max(0.75,Math.sqrt(1.6e6/(W*H)));   /* grand écran d'ordinateur : au plus ~1,6 million de pixels par image (le film reste fluide) */ cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); g.setTransform(DPR,0,0,DPR,0,0);
     if(!seeded){ seeded=true; for(var i=0;i<140;i++) stars.push([rnd(i),rnd(i+500)*0.62,0.4+rnd(i+900)*1.3]); for(i=0;i<170;i++) lights.push([rnd(i+50),rnd(i+77),rnd(i+99)]); for(i=0;i<16;i++) clouds.push([rnd(i+300),0.35+rnd(i+333)*0.55,0.6+rnd(i+366)*1.2]); } }
 
   // avion vu de côté, livrée Hakvision : fuselage blanc, nez bleu nuit, bande or, emblème H sur la dérive
@@ -85,6 +85,7 @@
   function wrapCap(txt,k,y,size){ var words=txt.split(' '), lines=[''], max=W*0.86; g.font='700 '+size+'px system-ui'; for(var i=0;i<words.length;i++){ var tt=(lines[lines.length-1]+' '+words[i]).trim(); if(g.measureText(tt).width>max&&lines[lines.length-1]) lines.push(words[i]); else lines[lines.length-1]=tt; } for(i=0;i<lines.length;i++) caption(lines[i],k,y+i*size*1.25,size); }
 
   function frame(now){ if(done) return; if(!t0) t0=now; var t=(now-t0)/1000*SC; raf=requestAnimationFrame(frame);
+    try{ if(typeof G!=='undefined'&&G&&G.viewer&&!G.viewer.isDestroyed()&&G.viewer.useDefaultRenderLoop){ G.viewer.useDefaultRenderLoop=false; p3d=G.viewer; } }catch(e){}   /* la 3D cachée derrière le film ne calcule plus d'images pendant l'intro */
     var u=Math.min(W,H), horizon=H*0.66;
     // ciel : nuit → aube dorée → plein jour
     var dawn=ease(seg(t,1.5,6.5)), day=ease(seg(t,6.5,10.5));
@@ -140,9 +141,9 @@
       g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; var tw0=g.measureText('HAKVISION EMPIRE').width; if(tw0>W*0.92){ ts=Math.floor(ts*W*0.92/tw0); } var tg=g.createLinearGradient(0,TY-ts,0,TY); tg.addColorStop(0,'#fef08a'); tg.addColorStop(0.5,'#facc15'); tg.addColorStop(1,'#ca8a04'); g.font='900 '+ts+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(0,0,0,.5)'; g.fillText('HAKVISION EMPIRE',W/2+3,TY+4); g.fillStyle=tg; g.fillText('HAKVISION EMPIRE',W/2,TY);
       g.font='600 '+Math.round(Math.max(16,ts*0.32))+'px system-ui'; g.fillStyle='#e0f2fe'; g.fillText('Le ciel vous attend ✈️',W/2,TY+ts*0.55);
       g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
-    if(t>D+30) finish();   // personne ne touche : le jeu s'ouvre quand même
+    if(t>D+4) finish();   // le titre reste ~1,5 s, puis le jeu s'ouvre tout seul
   }
-  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); try{ if(p3d&&!p3d.isDestroyed()&&!(typeof TM!=='undefined'&&TM.open)) p3d.useDefaultRenderLoop=true; }catch(e){} p3d=null; window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
   window.seIntroFinish=finish;
   function start(){ if(!document.body){ return setTimeout(start,30); } if(ov) return;
     done=false; t0=0; root.classList.add('se-intro');

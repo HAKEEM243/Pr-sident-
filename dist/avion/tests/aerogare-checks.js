@@ -260,6 +260,9 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         if(vipPeople(X.T,'back').filter(w=>w.real).map(w=>w.first+w.last).join()!==vipPeople(X.T,'go').filter(w=>w.real).map(w=>w.first+w.last).join()) o.legBad++; }
       return o; });
     ok(vq.groups>=60&&vq.dup===0&&vq.fake===0&&vq.manN>20&&vq.manBad===0&&vq.legBad===0&&vq.conn>0&&vq.can>0&&vq.fih>10&&vq.ms<4000,'Personnalités : un vrai vol régulier à l’aller et au retour (correspondances comprises), jamais deux voyages à la fois pour une même personne, mêmes passagers dans la fiche du vol (carte, 3D)',JSON.stringify(vq));
+    const vw=await p.evaluate(()=>{ const d0=Math.floor(S.time/VIP_DAY), ap=new Set(), cont=new Set(); let fo=0, foF=0; for(let d=d0;d<d0+30;d++) for(const [,v] of vipDayMap(d)){ const T=v.T, P=T.P; for(const x of T.legs) for(const c of [x.f.from,x.f.to]){ ap.add(c); const a=AP(c); if(a&&typeof COUNTRIES!=='undefined'&&COUNTRIES[a.cc]) cont.add(COUNTRIES[a.cc][1]); }
+        if(P.nat!=='CD'&&P.home!=='FIH'&&v.f===T.go){ fo++; if(T.to==='FIH') foF++; } } return {ap:ap.size,cont:[...cont].join(','),nc:cont.size,fo,foF,pct:fo?Math.round(foF/fo*100):0,asia:['HND','SIN','SYD','DEL','PVG','GRU','MEX'].filter(c=>ap.has(c)).length}; });
+    ok(vw.ap>=50&&vw.nc>=5&&vw.asia>=5&&vw.pct<=25,'Personnalités dans le monde entier (pas seulement Kinshasa) : Amériques, Europe, Afrique, Asie, Océanie',`${vw.ap} aéroports en 30 jours, régions : ${vw.cont} ; ${vw.pct} % des voyages d’étrangers vont à Kinshasa (${vw.foF}/${vw.fo})`);
     const vt=await p.evaluate(()=>{ const T0=S.time, d0=Math.floor(T0/VIP_DAY), o={n:0,ok:0,ex:[]}; const cand=[];
       for(let d=d0+1;d<d0+6&&cand.length<8;d++) for(const X of vipDayMap(d).values()){ if(cand.length>=8) break; if(cand.some(c=>c.f.from===X.f.from)) continue; cand.push(X); }
       for(const X of cand) for(const side of ['out','in']){ const f=X.f, code=side==='out'?f.from:f.to; S.time=side==='out'?f.P-50*MIN:f.arr+12*MIN; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; try{ tmBuild(); }catch(e){ o.ex.push('E '+e.message); continue; }
@@ -343,6 +346,12 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       await p3.evaluate(()=>localStorage.setItem('se-intro-off','1')); await p3.reload(); await p3.waitForTimeout(1500); const c2=await p3.evaluate(()=>!!document.getElementById('seIntro')); await c3.close();
       return {affiche:a.ov&&a.cache,dessin:a.px>0,logo:a.logo,passer:!b2.ov&&b2.vis==='visible',pasEnBoucle:!rec,revoir:rv.btn&&rv.on,desactivable:!c2,errs:e3.slice(0,3)}; })();
     ok(it.affiche&&it.dessin&&it.logo&&it.passer&&it.pasEnBoucle&&it.revoir&&it.desactivable&&!it.errs.length,'Scénario d’ouverture avec le logo Hakvision Empire (logo, icônes et image de partage chargés) : au lancement et au retour dans le jeu, pas en boucle, « Revoir l’intro », « Passer », « Ne plus montrer »',JSON.stringify(it));
+    // intro courte et légère : le jeu s'ouvre tout seul en moins de 9 s ; sur un grand écran d'ordinateur, film dessiné en ~1,6 million de pixels au plus
+    const ir=await (async()=>{ const c4=await b.newContext({viewport:{width:1920,height:1080},deviceScaleFactor:2,serviceWorkers:'block'}); await c4.addInitScript(()=>{ window.SE_FORCE_INTRO=true; }); const p4=await c4.newPage();
+      await c4.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p4.goto(`http://localhost:${PORT}/avion/index.html`); await p4.waitForSelector('#seIntro canvas'); const t0=Date.now();
+      const px=await p4.evaluate(()=>{ const c=document.querySelector('#seIntro canvas'); return c.width*c.height; }); let dur=99; for(let k=0;k<120;k++){ await p4.waitForTimeout(100); if(!(await p4.evaluate(()=>!!document.getElementById('seIntro')))){ dur=(Date.now()-t0)/1000; break; } }
+      await c4.close(); return {px,dur:+dur.toFixed(1)}; })();
+    ok(ir.dur>=4&&ir.dur<=9&&ir.px<=1.7e6,'Intro rapide : film d’environ 6 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare
