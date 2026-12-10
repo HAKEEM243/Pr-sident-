@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261349';
+const GAME_VER='20261350';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🛠️ Aérogare : plus de bouchon ni d’avion contre le bâtiment','À N’Djili, les passagers qui ne se présentent pas à l’embarquement attendent maintenant assis dans la salle d’attente : plus personne ne reste planté à l’entrée de l’aile d’embarquement ou au guichet de police. Le passage entre le hall et l’aile est ouvert, et chacun marche sur sa ligne dans le couloir. Aucun avion, bouts d’aile compris, ne peut plus déborder sur le bâtiment.'],
   ['👑 Vraies personnalités, vrais vols','Plus de 100 vraies personnalités voyagent maintenant dans le monde du jeu, chacune sur un vrai vol régulier : vous la retrouvez sur la carte, en 3D, dans la fiche du vol et dans l’aérogare, au départ comme à l’arrivée (et en correspondance). Une même personne n’est jamais à deux endroits à la fois : un joueur en déplacement avec sa sélection n’est pas en même temps avec son club.'],
   ['⚽ Sélections, clubs, jeunes et féminines','Léopards (Desabre, Mbemba, Wissa, Bakambu, Mayele…), Bleus (Deschamps, Mbappé…), Maroc, Sénégal, Côte d’Ivoire, Nigeria, Algérie, Égypte… avec leurs vrais joueurs et leur vrai âge ; Léopards U23, U20 et dames ; TP Mazembe, V.Club, DCMP, Al Ahly, PSG, Real, Barça, Liverpool… Les compétitions suivent les vraies dates : CAN 2025 au Maroc jusqu’au 18 janvier 2026, Coupe du monde 2026 (11 juin – 19 juillet) pour les équipes qualifiées, dont les Léopards (barrage gagné 1-0 contre la Jamaïque le 31 mars 2026, 52 ans après 1974). Quand on ne connaît pas un joueur, il est noté « Joueur n° » : jamais de faux nom.'],
   ['🎖️ Chefs d’État en visite officielle, partout dans le monde','Dans l’aérogare de n’importe quel grand aéroport, vous voyez arriver des chefs d’État en exercice dans leur avion présidentiel : Donald Trump, Emmanuel Macron, Cyril Ramaphosa, William Ruto, John Dramani Mahama, Bassirou Diomaye Faye… Accueil au pied de l’avion, tapis rouge, salon d’honneur, cortège, puis départ un ou deux jours plus tard. À N’Djili, le président Félix Antoine Tshisekedi, ou un chef d’État en visite. Une même personne n’est jamais à deux endroits à la fois, et les présidents ne prennent plus de vol de ligne. Les visites sont simulées par le jeu (pas l’agenda officiel).'],
