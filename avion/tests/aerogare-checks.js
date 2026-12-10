@@ -380,6 +380,18 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
           for(let i=0;i<P.length;i++) for(let j=i+1;j<P.length;j++){ pairs++; if(Math.abs(P[i][0]-P[j][0])<60&&P[i][1]===P[j][1]&&P[i][2]!==P[j][2]){ ov++; if(ex.length<2) ex.push(JSON.stringify({it,dt:Math.round((t-T0)/MIN),A:_ovInfo(P[i][4],P[i][5],T0),B:_ovInfo(P[j][4],P[j][5],T0)})); } } } }
       days=((S.time-T00)/DAY).toFixed(1); S.time=T00; return {ov,pairs,days,ex,carry:!!(S.rgCarry&&S.rgCarry.FIH)}; });
     ok(md.ov===0&&md.pairs>1000&&md.carry,'N’Djili sur plusieurs jours : jamais deux avions au même poste, les avions de la nuit gardent leur place',`${md.ov} chevauchement(s) sur ${md.pairs} sur ${md.days} jours ${md.ex.join(' ')}`);
+    // 12. N'Djili : personne ne reste planté dans un passage (no-show assis en salle d'attente) ; aucun avion, ailes comprises, ne déborde sur le bâtiment (aussi avec l'aéroport agrandi)
+    const nb=await p.evaluate(()=>{ const T00=S.time, A=AP('FIH'), xp0=A.xp, gx0=A.gatesX, o={ns:0,nsBad:0,jam:0,srcN:0,src:0,ex:'',exP:''};
+      const scan=(it)=>{ S.time=T00+it*(5*HOUR+11*MIN); TM.code='FIH'; TM.th=null; TM.cache={}; TM.built=0; tmBuild(); const L=TM.L;
+        for(const q of TM.ppl){ const K=q.K, last=K[K.length-1]; if(/ne s’est pas présenté/.test(last.st)){ o.ns++; if(!last.sit||(Math.abs(last.x)<40&&Math.abs(last.y-401)<20)){ o.nsBad++; if(!o.ex) o.ex=JSON.stringify(last); } } }
+        for(let t=S.time;t<S.time+3*HOUR;t+=4*MIN){ for(const q of TM.ppl){ const a=tmAt(q.K,t); if(!a||a.sit||a.q||a.walk) continue; if(Math.abs(a.x)<40&&Math.abs(a.y-401)<20) o.jam++; }
+          const chk=(pl,f)=>{ if(!pl) return; o.srcN++; if(tmPlaneLow(Math.min(pl.y,-42),pl.a,tmPSc(f))>-6){ o.src++; if(!o.exP) o.exP=f.fn+' '+Math.round(pl.x)+','+Math.round(pl.y)+' a='+(pl.a||0).toFixed(2); } };
+          for(const d of L.deps) chk(tmDepPlane(d,t),d.f); for(const a of L.arrs) chk(tmArrPlane(a,t),a.f); for(const d of L.taxi||[]) chk(tmDepPlane(d,t),d.f); } };
+      try{ for(let it=0;it<3;it++) scan(it); A.xp=4; A.gatesX=XP_STEPS.slice(0,4).reduce((t,x)=>t+x.gates,0); xpRefresh('FIH'); scan(3); }finally{ A.xp=xp0; A.gatesX=gx0; xpRefresh('FIH'); }
+      const g=document.createElement('canvas').getContext('2d'); let ty=null; const tr=g.translate.bind(g); g.translate=(x,y)=>{ if(ty==null) ty=y; return tr(x,y); }; tmPlane(g,0,-20,'#fff',-Math.PI/2,1); o.syn=tmPlaneLow(ty,-Math.PI/2,1);
+      S.time=T00; TM.built=0; return o; });
+    ok(nb.nsBad===0&&nb.ns>5&&nb.jam===0,'N’Djili : les passagers absents à l’embarquement attendent assis, plus personne planté à l’entrée de l’aile d’embarquement ou au guichet',`${nb.ns} absent(s), ${nb.nsBad} debout dans un passage, ${nb.jam} personne(s) immobile(s) à l’entrée de l’aile ${nb.ex}`);
+    ok(nb.src===0&&nb.srcN>500&&nb.syn<=-5.99,'Aucun avion (bouts d’aile compris) ne déborde sur le bâtiment, même avec N’Djili agrandi',`${nb.src} position(s) dans le bâtiment sur ${nb.srcN}, avion de travers contre la façade ramené à y=${(nb.syn||0).toFixed(1)} ${nb.exP}`);
   }catch(e){ ok(false,'Le test lui-même a planté',e.message); }
   finally{ try{ b&&await b.close(); }catch(e){} srv.close(); console.log(fails?`\n❌ ${fails} contrôle(s) en échec : NE PAS mettre en ligne.`:'\n✅ Tous les contrôles sont bons.'); process.exit(fails?1:0); }
 })();
