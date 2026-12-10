@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261350';
+const GAME_VER='20261351';
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
@@ -80,6 +80,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🌍 Personnalités dans le monde entier, intro rapide','Les célébrités, sportifs, dirigeants et investisseurs voyagent partout sur la planète, pas seulement à Kinshasa : Taylor Swift, Rihanna, Drake, Ed Sheeran, Shakira, Usain Bolt, Eliud Kipchoge, Roger Federer, Lewis Hamilton, Stephen Curry, Bernard Arnault, Elon Musk, Mukesh Ambani, les dirigeants de l’OMS, du FMI, de la Banque mondiale et de l’OMC… à Tokyo, Sydney, Singapour, New Delhi, São Paulo, Mexico, New York, Londres, Dubaï, Johannesburg. Les personnalités étrangères ne passent plus par Kinshasa qu’un voyage sur trois. L’intro dure maintenant environ 6 secondes, reste fluide (3D en pause pendant le film, image allégée sur grand écran) et le jeu s’ouvre tout seul.'],
   ['🛠️ Aérogare : plus de bouchon ni d’avion contre le bâtiment','À N’Djili, les passagers qui ne se présentent pas à l’embarquement attendent maintenant assis dans la salle d’attente : plus personne ne reste planté à l’entrée de l’aile d’embarquement ou au guichet de police. Le passage entre le hall et l’aile est ouvert, et chacun marche sur sa ligne dans le couloir. Aucun avion, bouts d’aile compris, ne peut plus déborder sur le bâtiment.'],
   ['👑 Vraies personnalités, vrais vols','Plus de 100 vraies personnalités voyagent maintenant dans le monde du jeu, chacune sur un vrai vol régulier : vous la retrouvez sur la carte, en 3D, dans la fiche du vol et dans l’aérogare, au départ comme à l’arrivée (et en correspondance). Une même personne n’est jamais à deux endroits à la fois : un joueur en déplacement avec sa sélection n’est pas en même temps avec son club.'],
   ['⚽ Sélections, clubs, jeunes et féminines','Léopards (Desabre, Mbemba, Wissa, Bakambu, Mayele…), Bleus (Deschamps, Mbappé…), Maroc, Sénégal, Côte d’Ivoire, Nigeria, Algérie, Égypte… avec leurs vrais joueurs et leur vrai âge ; Léopards U23, U20 et dames ; TP Mazembe, V.Club, DCMP, Al Ahly, PSG, Real, Barça, Liverpool… Les compétitions suivent les vraies dates : CAN 2025 au Maroc jusqu’au 18 janvier 2026, Coupe du monde 2026 (11 juin – 19 juillet) pour les équipes qualifiées, dont les Léopards (barrage gagné 1-0 contre la Jamaïque le 31 mars 2026, 52 ans après 1974). Quand on ne connaît pas un joueur, il est noté « Joueur n° » : jamais de faux nom.'],

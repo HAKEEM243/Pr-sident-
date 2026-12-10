@@ -20,6 +20,10 @@ const VIP_RAW=[
   ["o-cio","org","Kirsty","Coventry","présidente du Comité international olympique","ZW","🏛️",1983,1,"GVA","CDG,JNB,ADD,LHR",28,18,2,5,"Comité international olympique : commission des Jeux."],
   ["o-caf2","org","Véron","Mosengo-Omba","secrétaire général de la CAF","CD","🏛️",1961,0,"CAI","FIH,ADD,CMN,JNB",13,10,2,4,"Commission des compétitions de la CAF et inspection des stades."],
   ["o-fff","org","Philippe","Diallo","président de la Fédération française de football","FR","🏛️",1962,0,"CDG","ABJ,DSS,CMN,FIH",18,3,2,4,"Fédération française de football : partenariats avec les fédérations africaines."],
+  ["o-oms","org","Tedros","Adhanom Ghebreyesus","directeur général de l’Organisation mondiale de la santé","ET","🏛️",1965,0,"GVA","ADD,NBO,JFK,DEL,SIN,FIH",19,5,2,4,"OMS : santé mondiale et campagnes de vaccination.","2027-08-15"],
+  ["o-fmi","org","Kristalina","Georgieva","directrice générale du Fonds monétaire international","BG","🏛️",1953,1,"IAD","LHR,CDG,ADD,NBO,HND,GRU",21,9,2,4,"FMI : réunions avec les ministres des Finances."],
+  ["o-bm","org","Ajay","Banga","président de la Banque mondiale","US","🏛️",1959,0,"IAD","ADD,LOS,DEL,JNB,GRU,FIH",22,13,2,4,"Banque mondiale : projets d’infrastructures et d’énergie."],
+  ["o-omc","org","Ngozi","Okonjo-Iweala","directrice générale de l’Organisation mondiale du commerce","NG","🏛️",1954,1,"GVA","LOS,ADD,PEK,JFK,DXB",20,3,2,4,"OMC : négociations commerciales."],
   ["o-wada","org","Witold","Bańka","président de l’Agence mondiale antidopage","PL","🏛️",1984,0,"WAW","CDG,ZRH,ADD",30,21,2,3,"Séminaire sur les contrôles antidopage."],
 
   // ============ SÉLECTIONS NATIONALES (A) ============
@@ -119,9 +123,24 @@ const VIP_RAW=[
   ["s-naomi","star","Naomi","Campbell","mannequin britannique","GB","👗",1970,1,"LHR","CDG,CPT,LOS",29,18,3,3,"Semaine de la mode et défilé de charité."],
   ["s-serena","star","Serena","Williams","championne de tennis","US","🎾",1981,1,"MIA","JFK,CDG,LHR",27,9,3,3,"Exhibition et clinique de tennis."],
   ["s-lebron","star","LeBron","James","basketteur américain","US","🏀",1984,0,"LAX","FIH,CDG,MIA",25,5,3,4,"Match d’exhibition et visite d’un centre de jeunes."],
+  ["s-swift","star","Taylor","Swift","chanteuse américaine","US","🎤",1989,1,"JFK","LHR,SYD,HND,LAX,MIA",34,11,3,6,"Concert et rencontre avec la presse."],
+  ["s-rihanna","star","Rihanna","","chanteuse et femme d’affaires barbadienne","BB","🎤",1988,1,"LAX","LHR,CDG,JFK,DXB",28,6,3,5,"Lancement d’une collection de mode et de beauté."],
+  ["s-drake","star","Drake","","rappeur canadien","CA","🎤",1986,0,"YYZ","LHR,LAX,MIA,DXB",25,14,3,5,"Concert et soirée privée."],
+  ["s-sheeran","star","Ed","Sheeran","chanteur britannique","GB","🎸",1991,0,"LHR","JFK,SYD,DEL,JNB,SIN",30,4,3,4,"Concert d’une tournée mondiale."],
+  ["s-shakira","star","Shakira","","chanteuse colombienne","CO","🎤",1977,1,"MIA","MEX,MAD,BCN,EZE,GRU",27,18,3,5,"Concert et tournage d’un clip."],
+  ["s-bolt","star","Usain","Bolt","octuple champion olympique de sprint","JM","🏃",1986,0,"KIN","LHR,JFK,NBO,HND",26,10,3,3,"Meeting d’athlétisme et rencontre avec les jeunes."],
+  ["s-kipchoge","star","Eliud","Kipchoge","double champion olympique du marathon","KE","🏃",1984,0,"NBO","LHR,FRA,HND,JFK,ADD",24,8,4,2,"Marathon et clinique de course pour les jeunes."],
+  ["s-federer","star","Roger","Federer","légende du tennis","CH","🎾",1981,0,"ZRH","LHR,JFK,CPT,HND,SIN",29,16,3,3,"Fondation Roger Federer : éducation en Afrique australe."],
+  ["s-hamilton","star","Lewis","Hamilton","pilote de Formule 1, septuple champion du monde","GB","🏎️",1985,0,"NCE","LHR,DXB,SIN,MIA,GRU",20,3,4,4,"Événements des partenaires et rencontre avec les fans."],
+  ["s-curry","star","Stephen","Curry","basketteur américain","US","🏀",1988,0,"SFO","HND,PVG,LHR,CDG",31,22,3,4,"Tournée de promotion et clinique de basket."],
   ["s-riner","star","Teddy","Riner","judoka français","FR","🥋",1989,0,"CDG","FIH,ABJ,DSS",26,16,3,3,"Stage de judo et rencontre avec les jeunes."],
 
   // ============ INVESTISSEURS ============
+  ["i-arnault","inv","Bernard","Arnault","PDG de LVMH","FR","💼",1949,0,"CDG","JFK,HND,PVG,DXB,LHR",23,7,3,4,"Visite des boutiques et rencontres avec des partenaires."],
+  ["i-musk","inv","Elon","Musk","PDG de Tesla et de SpaceX","US","💼",1971,0,"AUS","LAX,PVG,FRA,LHR,DXB",26,12,2,4,"Usines Tesla et accords Starlink."],
+  ["i-ambani","inv","Mukesh","Ambani","président de Reliance Industries","IN","💼",1957,0,"BOM","DXB,LHR,JFK,SIN,DEL",22,5,3,4,"Négociations industrielles et énergétiques."],
+  ["i-rupert","inv","Johann","Rupert","président du groupe Richemont","ZA","💼",1950,0,"CPT","JNB,GVA,LHR,DXB",27,15,3,3,"Conseil d’administration et visite des maisons du groupe."],
+  ["i-sawiris","inv","Nassef","Sawiris","homme d’affaires égyptien","EG","💼",1961,0,"CAI","LHR,AMS,DXB,LOS",24,19,3,3,"Investissements industriels et sportifs."],
   ["i-dan","inv","Aliko","Dangote","industriel nigérian","NG","💼",1957,0,"LOS","ABV,ADD,FIH,LHR",17,4,4,3,"Projets industriels et négociations avec l’État."],
   ["i-mo","inv","Mo","Ibrahim","homme d’affaires et philanthrope","GB","💼",1946,0,"LHR","ADD,FIH,NBO",21,12,3,3,"Fondation Mo Ibrahim : prix de la gouvernance."],
   ["i-strive","inv","Strive","Masiyiwa","entrepreneur zimbabwéen","ZW","💼",1961,0,"LHR","JNB,HRE,FIH,NBO",19,8,3,3,"Déploiement de la fibre optique et d’un centre de données."],
@@ -260,6 +279,7 @@ function vipTrip(P,j){ const k=P.id+'|'+j; if(_vipTrip.has(k)) return _vipTrip.g
   if(!(P.until&&t0>P.until)){
     const M=vipCompMode(P,d0); let dests=P.dests.slice();
     if(M){ const md=[...M.set].filter(c=>vipHasRoute(P.home,c)); if(md.length) dests=md; }
+    else if(P.nat!=='CD'&&P.home!=='FIH'&&P.id!=='s-tyson'&&dests.length>1&&vipH(k+'|fih')%3) dests=dests.filter(c=>c!=='FIH');   /* le monde entier, pas seulement Kinshasa : les étrangers n'y passent qu'un voyage sur trois */
     const rot=vipH(k)%Math.max(1,dests.length);
     for(let q=0;q<dests.length&&!T;q++){ const to=dests[(rot+q)%dests.length]; if(to===P.home) continue;
       const go=vipPath(P.home,to,d0,k+'go'); if(!go) continue; const arr=go[go.length-1].arr;
