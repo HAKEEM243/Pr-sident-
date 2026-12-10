@@ -65,21 +65,24 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261351';
+const GAME_VER='20261352';
+try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
     if(m&&cur&&m[1]!==cur){
-      if(sessionStorage.getItem('se-upd')===m[1]){ if(manual) toast('Mise à jour déjà demandée : fermez complètement l’appli puis rouvrez-la.','warn'); return; }
-      sessionStorage.setItem('se-upd',m[1]); toast('🔄 Mise à jour du jeu…','ok'); try{ save(); }catch(e){}
+      const [uv,ut]=String(sessionStorage.getItem('se-upd')||'').split('|');
+      if(uv===m[1]&&Date.now()-(+ut||0)<3*60000){ if(manual) toast('Mise à jour en cours… si rien ne change, fermez complètement l’appli puis rouvrez-la.','warn'); return; }   /* nouvel essai au bout de 3 min (avant : plus jamais tant que l'appli restait ouverte) */
+      sessionStorage.setItem('se-upd',m[1]+'|'+Date.now()); toast('🔄 Mise à jour du jeu…','ok'); try{ save(); }catch(e){}
       if('serviceWorker' in navigator){ const rg=await navigator.serviceWorker.getRegistrations(); for(const x of rg) await x.unregister(); }
       if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); }
-      location.reload(); return;
+      location.replace(location.pathname+'?u='+m[1]+location.hash); return;   /* adresse nouvelle : la page ne peut pas revenir d'un cache du téléphone */
     }
     if(manual) toast('✅ Le jeu est à jour (version '+cur+')','ok');
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🔄 Mises à jour qui arrivent vraiment','Sur iPhone, une mise à jour ratée une fois bloquait le jeu sur l’ancienne version tant que l’appli restait ouverte en arrière-plan. Le jeu réessaie maintenant tout seul et recharge toujours la page neuve. Cette version contient aussi les corrections de l’aérogare (plus de passagers plantés, plus d’avion sur le bâtiment), l’intro rapide et les personnalités dans le monde entier.'],
   ['🌍 Personnalités dans le monde entier, intro rapide','Les célébrités, sportifs, dirigeants et investisseurs voyagent partout sur la planète, pas seulement à Kinshasa : Taylor Swift, Rihanna, Drake, Ed Sheeran, Shakira, Usain Bolt, Eliud Kipchoge, Roger Federer, Lewis Hamilton, Stephen Curry, Bernard Arnault, Elon Musk, Mukesh Ambani, les dirigeants de l’OMS, du FMI, de la Banque mondiale et de l’OMC… à Tokyo, Sydney, Singapour, New Delhi, São Paulo, Mexico, New York, Londres, Dubaï, Johannesburg. Les personnalités étrangères ne passent plus par Kinshasa qu’un voyage sur trois. L’intro dure maintenant environ 6 secondes, reste fluide (3D en pause pendant le film, image allégée sur grand écran) et le jeu s’ouvre tout seul.'],
   ['🛠️ Aérogare : plus de bouchon ni d’avion contre le bâtiment','À N’Djili, les passagers qui ne se présentent pas à l’embarquement attendent maintenant assis dans la salle d’attente : plus personne ne reste planté à l’entrée de l’aile d’embarquement ou au guichet de police. Le passage entre le hall et l’aile est ouvert, et chacun marche sur sa ligne dans le couloir. Aucun avion, bouts d’aile compris, ne peut plus déborder sur le bâtiment.'],
   ['👑 Vraies personnalités, vrais vols','Plus de 100 vraies personnalités voyagent maintenant dans le monde du jeu, chacune sur un vrai vol régulier : vous la retrouvez sur la carte, en 3D, dans la fiche du vol et dans l’aérogare, au départ comme à l’arrivée (et en correspondance). Une même personne n’est jamais à deux endroits à la fois : un joueur en déplacement avec sa sélection n’est pas en même temps avec son club.'],
