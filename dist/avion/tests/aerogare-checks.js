@@ -365,6 +365,24 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       const px=await p4.evaluate(()=>{ const c=document.querySelector('#seIntro canvas'); return c.width*c.height; }); let dur=99; for(let k=0;k<120;k++){ await p4.waitForTimeout(100); if(!(await p4.evaluate(()=>!!document.getElementById('seIntro')))){ dur=(Date.now()-t0)/1000; break; } }
       await c4.close(); return {px,dur:+dur.toFixed(1)}; })();
     ok(ir.dur>=4&&ir.dur<=9&&ir.px<=1.7e6,'Intro rapide : film d’environ 6 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
+    // intro quand on REPREND le jeu (iPhone : appli restée ouverte, retour après plus de 20 min) et « Revoir l'intro » :
+    // le rattrapage de l'absence et la mise à jour attendent la fin du film ; un téléphone qui cale ne fait plus sauter de scènes
+    const rp=await (async()=>{ const c6=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); const p6=await c6.newPage(); const e6=[]; p6.on('pageerror',e=>e6.push(e.message)); p6.on('dialog',d=>d.accept());
+      await c6.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p6.goto(`http://localhost:${PORT}/avion/index.html`); await p6.waitForTimeout(1500);
+      await p6.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p6.click('[data-act="ngGo"]'); await p6.waitForTimeout(2500);
+      await p6.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} S.speed='standard'; S.paused=false; window.__hid=false; window.__off=0; const _n=Date.now; Date.now=()=>_n()+window.__off; Object.defineProperty(document,'hidden',{configurable:true,get:()=>window.__hid});
+        window.__cb=0; const of=window.fetch; window.fetch=(u,o)=>{ if(String(u).startsWith('index.html?cb')) window.__cb++; return of(u,o); }; });
+      await p6.waitForTimeout(1500);
+      const r=await p6.evaluate(async()=>{ window.SE_FORCE_INTRO=true; const o={}; const t0=S.time;
+        window.__hid=true; document.dispatchEvent(new Event('visibilitychange')); window.__off+=25*60000; window.__hid=false; document.dispatchEvent(new Event('visibilitychange'));
+        o.film=!!document.getElementById('seIntro'); await new Promise(r=>setTimeout(r,1200)); checkUpdate(false); await new Promise(r=>setTimeout(r,300)); o.majPendantFilm=window.__cb;
+        const a=seIntroT(), w=performance.now(); while(performance.now()-w<1500){} await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); o.saut=+(seIntroT()-a).toFixed(2);   /* le téléphone cale 1,5 s */
+        let k=0; while(seIntroOn()&&k<300){ await new Promise(r=>setTimeout(r,50)); k++; } o.finAuto=k<300; o.jeuPendantFilm=+((S.time-t0)/HOUR).toFixed(2);
+        k=0; while((S.time-t0)<20*HOUR&&k<200){ await new Promise(r=>setTimeout(r,100)); k++; } o.rattrapeApres=+((S.time-t0)/HOUR).toFixed(1); await new Promise(r=>setTimeout(r,1500)); o.majApres=window.__cb;
+        try{ closeModal(); }catch(e){} document.querySelectorAll('#catchup').forEach(x=>x.remove());
+        seIntroPlay(); o.revoir=!!document.getElementById('seIntro'); k=0; while(document.getElementById('seIntro')&&k<150){ await new Promise(r=>setTimeout(r,100)); k++; } o.revoirFin=k<150; o.vis=getComputedStyle(document.querySelector('#topbar')||document.body).visibility; return o; });
+      r.errs=e6.slice(0,3); await c6.close(); return r; })();
+    ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro à la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare
@@ -410,7 +428,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
           const chk=(pl,f)=>{ if(!pl) return; o.srcN++; if(tmPlaneLow(Math.min(pl.y,-42),pl.a,tmPSc(f))>-6){ o.src++; if(!o.exP) o.exP=f.fn+' '+Math.round(pl.x)+','+Math.round(pl.y)+' a='+(pl.a||0).toFixed(2); } };
           for(const d of L.deps) chk(tmDepPlane(d,t),d.f); for(const a of L.arrs) chk(tmArrPlane(a,t),a.f); for(const d of L.taxi||[]) chk(tmDepPlane(d,t),d.f); } };
       try{ for(let it=0;it<3;it++) scan(it); A.xp=4; A.gatesX=XP_STEPS.slice(0,4).reduce((t,x)=>t+x.gates,0); xpRefresh('FIH'); scan(3); }finally{ A.xp=xp0; A.gatesX=gx0; xpRefresh('FIH'); }
-      const g=document.createElement('canvas').getContext('2d'); let ty=null; const tr=g.translate.bind(g); g.translate=(x,y)=>{ if(ty==null) ty=y; return tr(x,y); }; tmPlane(g,0,-20,'#fff',-Math.PI/2,1); o.syn=tmPlaneLow(ty,-Math.PI/2,1);
+      const g=document.createElement('canvas').getContext('2d'); let ty=null; const tr=g.translate.bind(g); g.translate=(x,y)=>{ if(ty==null) ty=y; return tr(x,y); }; o.syn=-99; for(let a=0;a<6.28;a+=0.2) for(const sc of [0.5,0.66,1]){ ty=null; g.setTransform(1,0,0,1,0,0); window.tmPlane(g,0,-20,'#fff',a,sc); o.syn=Math.max(o.syn,tmPlaneLow(ty,a,sc)); }   /* toutes les orientations (avion en biais à la jonction des deux ailes, capture iPhone) */
       S.time=T00; TM.built=0; return o; });
     ok(nb.nsBad===0&&nb.ns>5&&nb.jam===0,'N’Djili : les passagers absents à l’embarquement attendent assis, plus personne planté à l’entrée de l’aile d’embarquement ou au guichet',`${nb.ns} absent(s), ${nb.nsBad} debout dans un passage, ${nb.jam} personne(s) immobile(s) à l’entrée de l’aile ${nb.ex}`);
     ok(nb.src===0&&nb.srcN>500&&nb.syn<=-5.99,'Aucun avion (bouts d’aile compris) ne déborde sur le bâtiment, même avec N’Djili agrandi',`${nb.src} position(s) dans le bâtiment sur ${nb.srcN}, avion de travers contre la façade ramené à y=${(nb.syn||0).toFixed(1)} ${nb.exP}`);
