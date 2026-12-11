@@ -1234,7 +1234,7 @@ function tmAdapt(dF){ if(dF>400||document.hidden) return; TM.fa=(TM.fa||33)*0.94
 function tmDraw(){
   if(!TM.open) return;
   // Onglet en arrière-plan : on arrête complètement le rendu (économie de batterie).
-  if(typeof document!=='undefined' && document.hidden){ TM.lastF=0; TM.raf=requestAnimationFrame(tmDraw); return; }
+  if(typeof document!=='undefined' && (document.hidden||(window.seIntroOn&&seIntroOn()))){ TM.lastF=0; TM.raf=requestAnimationFrame(tmDraw); return; }
   TM.raf=requestAnimationFrame(tmDraw);
   { const tn=performance.now(), gap=TM.slow===2?66:TM.slow===1?48:41; if(TM.lastF&&tn-TM.lastF<gap) return; const dF=TM.lastF?tn-TM.lastF:41; TM.lastF=tn; tmAdapt(dF); }   // ~24 im/s (15 en cas d'appareil lent)
   const cv=TM.cv; if(!cv) return; const w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return;

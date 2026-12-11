@@ -323,7 +323,7 @@ function runCatchUp(pl){
     pl.left=0; UI.catching=false; if(box) box.remove(); S.lastReal=Date.now();
     try{ renderTop(); if(typeof renderPanel==='function') renderPanel(); updatePlanes(); }catch(e){}
     try{ offlineReport(catchUpReport(pl)); }catch(e){ console.warn(e); } };
-  const step=()=>{ const t0=performance.now();
+  const step=()=>{ if(window.seIntroOn&&seIntroOn()) return setTimeout(step,250);   /* le film passe d'abord */ const t0=performance.now();
     // morceaux de 30 min, ~40 ms de calcul par image : l'écran et le bouton Passer restent vivants
     try{ UI.silent=true; while(pl.left>0&&!skip&&performance.now()-t0<40){ const d=Math.min(pl.left,30*MIN); advance(d); pl.left-=d; } }
     catch(e){ skip=true; UI.silent=false; setTimeout(()=>{ throw e; },0); }
@@ -332,7 +332,8 @@ function runCatchUp(pl){
     if(box){ const f=1-pl.left/pl.total; box.querySelector('i').style.width=(f*100).toFixed(0)+'%'; box.querySelector('small').textContent=`${fmtDur(pl.total-pl.left)} de jeu sur ${fmtDur(pl.total)} · ${fmtDate(S.time)}`; }
     if(pl.left>0&&!skip&&pl.cpu<12000){ setTimeout(step,16); return; }
     finish(); };
-  setTimeout(step,small?0:200);
+  const go=()=>{ if(window.seIntroOn&&seIntroOn()) return setTimeout(go,250); setTimeout(step,small?0:200); };   /* au lancement aussi : le rattrapage démarre après l'intro */
+  go();
 }
 function offlineReport(r){
   if(r&&r.game>=MIN&&r.game<HOUR){ toast(`⏱️ Absent ${fmtDur(r.real)} : le jeu a avancé de ${fmtDur(r.game)}`,'info'); return; }
@@ -399,9 +400,10 @@ function boot(){
   },200);
   const pn=document.getElementById('panel'); if(pn) for(const ev of ['pointerdown','wheel','touchstart','scroll','keydown']) pn.addEventListener(ev,()=>{ UI.touchAt=performance.now(); },{capture:true,passive:true});
   window.addEventListener('beforeunload',save);
+  window.addEventListener('se-intro-end',()=>setTimeout(wakeUp,700));
   document.addEventListener('visibilitychange',()=>{ if(document.hidden){ save(); try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} } else wakeUp(); });
   window.addEventListener('pageshow',()=>wakeUp()); window.addEventListener('focus',()=>wakeUp());
-  function wakeUp(){ if(!S||S.paused||UI.catching) return; const wall=Date.now(), gap=wall-(UI.lastWall||wall); if(gap<=15000) return; UI.lastWall=wall; S.lastReal=wall-gap; let pl=null; try{ pl=catchUpPlan(); }catch(e){ console.warn(e); } if(pl) runCatchUp(pl); renderTop(); }
+  function wakeUp(){ if(!S||S.paused||UI.catching) return; if(window.seIntroOn&&seIntroOn()) return;   /* intro à l'écran : le rattrapage attend la fin du film (sinon le film saccade et saute des scènes) */ const wall=Date.now(), gap=wall-(UI.lastWall||wall); if(gap<=15000) return; UI.lastWall=wall; S.lastReal=wall-gap; let pl=null; try{ pl=catchUpPlan(); }catch(e){ console.warn(e); } if(pl) runCatchUp(pl); renderTop(); }
   setInterval(()=>{ try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} },5000);
 }
 

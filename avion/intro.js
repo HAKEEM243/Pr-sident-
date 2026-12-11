@@ -28,7 +28,7 @@
   document.head.appendChild(st);
 
   // SC accélère tout le film d'un coup (repères de temps internes inchangés) : 17,5 s → 6 s, puis le jeu s'ouvre tout seul
-  var D=17.5, SC=2.9, p3d=null, t0=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
+  var D=17.5, SC=2.9, p3d=null, t0=0, lastF=0, clk=0, warm=0, raf=0, done=false, cv, g, W=0, H=0, DPR=1, ov, endBox;
   var LOGO=new Image(); LOGO.src='img/logo-hakvision.png';   // le logo du jeu (ouverture et titre final)
   function logoOk(){ return LOGO.complete&&LOGO.naturalWidth>0; }
   function drawLogo(cx,cy,size,alpha,shine){ if(!logoOk()||alpha<=0) return; g.save(); g.globalAlpha=alpha; var gl=g.createRadialGradient(cx,cy,size*0.1,cx,cy,size*0.75); gl.addColorStop(0,'rgba(250,204,21,.35)'); gl.addColorStop(1,'rgba(250,204,21,0)'); g.fillStyle=gl; g.fillRect(cx-size,cy-size,size*2,size*2);   // halo doré
@@ -84,7 +84,10 @@
   function caption(txt,k,y,size){ if(k<=0) return; g.save(); g.globalAlpha=k; g.textAlign='center'; g.font='700 '+size+'px system-ui,-apple-system,sans-serif'; g.fillStyle='rgba(2,6,23,.55)'; g.fillText(txt,W/2+1.5,y+2); g.fillStyle='#f8fafc'; g.fillText(txt,W/2,y); g.restore(); }
   function wrapCap(txt,k,y,size){ var words=txt.split(' '), lines=[''], max=W*0.86; g.font='700 '+size+'px system-ui'; for(var i=0;i<words.length;i++){ var tt=(lines[lines.length-1]+' '+words[i]).trim(); if(g.measureText(tt).width>max&&lines[lines.length-1]) lines.push(words[i]); else lines[lines.length-1]=tt; } for(i=0;i<lines.length;i++) caption(lines[i],k,y+i*size*1.25,size); }
 
-  function frame(now){ if(done) return; if(!t0) t0=now; var t=(now-t0)/1000*SC; raf=requestAnimationFrame(frame);
+  function frame(now){ if(done) return; raf=requestAnimationFrame(frame);
+    // horloge du film : chaque image avance d'au plus 1/20 s, même si le téléphone a calé (reprise du jeu, rattrapage, 3D) :
+    // le film ralentit un instant au lieu de sauter des scènes entières ; il ne démarre qu'après 2 images régulières
+    if(!t0){ t0=now; lastF=now; return; } var dF=now-lastF; lastF=now; if(warm<2){ if(dF<80) warm++; else warm=0; if(warm<2) return; } clk+=Math.min(dF,50); var t=clk/1000*SC;
     try{ if(typeof G!=='undefined'&&G&&G.viewer&&!G.viewer.isDestroyed()&&G.viewer.useDefaultRenderLoop){ G.viewer.useDefaultRenderLoop=false; p3d=G.viewer; } }catch(e){}   /* la 3D cachée derrière le film ne calcule plus d'images pendant l'intro */
     var u=Math.min(W,H), horizon=H*0.66;
     // ciel : nuit → aube dorée → plein jour
@@ -143,15 +146,17 @@
       g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
     if(t>D+4) finish();   // le titre reste ~1,5 s, puis le jeu s'ouvre tout seul
   }
-  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); try{ if(p3d&&!p3d.isDestroyed()&&!(typeof TM!=='undefined'&&TM.open)) p3d.useDefaultRenderLoop=true; }catch(e){} p3d=null; window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} }
+  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); try{ if(p3d&&!p3d.isDestroyed()&&!(typeof TM!=='undefined'&&TM.open)) p3d.useDefaultRenderLoop=true; }catch(e){} p3d=null; window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} try{ window.dispatchEvent(new Event('se-intro-end')); }catch(e){} }   /* le jeu reprend ce qu'il avait mis en attente (rattrapage, mise à jour) */
   window.seIntroFinish=finish;
   function start(){ if(!document.body){ return setTimeout(start,30); } if(ov) return;
-    done=false; t0=0; root.classList.add('se-intro');
+    done=false; t0=0; lastF=0; clk=0; warm=0; root.classList.add('se-intro');
     ov=document.createElement('div'); ov.id='seIntro'; ov.innerHTML='<canvas></canvas><button class="sk" type="button">Passer ⏭</button><div class="end"><button class="go" type="button">▶ Jouer</button><button class="no" type="button">Ne plus montrer cette intro</button></div>';
     document.body.appendChild(ov); cv=ov.querySelector('canvas'); g=cv.getContext('2d'); endBox=ov.querySelector('.end');
     ov.querySelector('.sk').onclick=finish; ov.querySelector('.go').onclick=finish; ov.querySelector('.no').onclick=function(){ try{ localStorage.setItem(OFF,'1'); }catch(e){} finish(); };
     resize(); window.addEventListener('resize',resize); raf=requestAnimationFrame(frame); }
-  window.seIntroPlay=function(){ start(); };   // bouton « Revoir l'intro »
+  window.seIntroPlay=function(){ start(); };
+  window.seIntroOn=function(){ return !!ov&&!done; };
+  window.seIntroT=function(){ return clk/1000*SC; };   // temps du film (contrôles)   // film à l'écran : le jeu diffère ses gros calculs (rattrapage, mise à jour, dessin caché)   // bouton « Revoir l'intro »
   // ouverture du jeu : au chargement, et quand on revient dans le jeu après 20 min (sur iPhone l'application reste ouverte en arrière-plan)
   var hidAt=0; document.addEventListener('visibilitychange',function(){ if(document.hidden){ hidAt=Date.now(); return; } if(hidAt&&Date.now()-hidAt>20*60000&&canAuto()&&!ov) start(); hidAt=0; });
   if(canAuto()&&!seenRecently()){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); }

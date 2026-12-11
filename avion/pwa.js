@@ -65,9 +65,10 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261352';
+const GAME_VER='20261353';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
+  if(!manual&&window.seIntroOn&&seIntroOn()){ if(!checkUpdate.w){ checkUpdate.w=1; window.addEventListener('se-intro-end',()=>{ checkUpdate.w=0; setTimeout(()=>checkUpdate(false),800); },{once:true}); } return; }   /* pas de rechargement au milieu de l'intro : on vérifie juste après */
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
     if(m&&cur&&m[1]!==cur){
@@ -82,6 +83,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🎬 Intro fluide quand vous reprenez le jeu','Quand vous revenez dans le jeu après une absence (ou avec « Revoir l’intro »), le film ne saccade plus et ne saute plus de scènes : le rattrapage de votre absence et la recherche de mise à jour attendent maintenant la fin du film, et la carte et l’aérogare cachées derrière ne se dessinent plus pendant l’intro. Côté aérogare, la protection qui empêche un avion de mordre sur le bâtiment couvre tous les angles (avion en biais compris).'],
   ['🔄 Mises à jour qui arrivent vraiment','Sur iPhone, une mise à jour ratée une fois bloquait le jeu sur l’ancienne version tant que l’appli restait ouverte en arrière-plan. Le jeu réessaie maintenant tout seul et recharge toujours la page neuve. Cette version contient aussi les corrections de l’aérogare (plus de passagers plantés, plus d’avion sur le bâtiment), l’intro rapide et les personnalités dans le monde entier.'],
   ['🌍 Personnalités dans le monde entier, intro rapide','Les célébrités, sportifs, dirigeants et investisseurs voyagent partout sur la planète, pas seulement à Kinshasa : Taylor Swift, Rihanna, Drake, Ed Sheeran, Shakira, Usain Bolt, Eliud Kipchoge, Roger Federer, Lewis Hamilton, Stephen Curry, Bernard Arnault, Elon Musk, Mukesh Ambani, les dirigeants de l’OMS, du FMI, de la Banque mondiale et de l’OMC… à Tokyo, Sydney, Singapour, New Delhi, São Paulo, Mexico, New York, Londres, Dubaï, Johannesburg. Les personnalités étrangères ne passent plus par Kinshasa qu’un voyage sur trois. L’intro dure maintenant environ 6 secondes, reste fluide (3D en pause pendant le film, image allégée sur grand écran) et le jeu s’ouvre tout seul.'],
   ['🛠️ Aérogare : plus de bouchon ni d’avion contre le bâtiment','À N’Djili, les passagers qui ne se présentent pas à l’embarquement attendent maintenant assis dans la salle d’attente : plus personne ne reste planté à l’entrée de l’aile d’embarquement ou au guichet de police. Le passage entre le hall et l’aile est ouvert, et chacun marche sur sa ligne dans le couloir. Aucun avion, bouts d’aile compris, ne peut plus déborder sur le bâtiment.'],
