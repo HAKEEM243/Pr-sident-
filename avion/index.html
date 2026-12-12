@@ -5,7 +5,7 @@
 <meta name="se-ver" content="20261353">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Hakvision Empire · 20261354</title>
+<title>Hakvision Empire · 20261354.1</title>
 <meta name="description" content="Hakvision Empire : créez votre compagnie aérienne n’importe où dans le monde. 3 200 aéroports, 68 avions réels, concurrents IA, carte satellite et mode pilote.">
 <meta name="theme-color" content="#0b1220">
 <link rel="manifest" href="manifest.webmanifest">
@@ -718,7 +718,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
     <div id="une" class="une" hidden></div>
     <input type="file" id="importFile" accept=".json,application/json" hidden>
     <div id="globe" hidden></div>
-    <div id="globeHud" hidden></div>
+    <div id="globeHud" hidden></div><button id="apLabels" hidden>Afficher les noms</button>
     <div id="guide" hidden></div>
     <div id="cockpit" hidden></div>
     <aside id="panel">
@@ -851,6 +851,10 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="simple.js?v=20261353"></script>
 <script src="desktop.js?v=20261353"></script>
 <style>
+body.apClose #globeHud{flex-wrap:nowrap!important;overflow-x:auto;max-width:calc(100% - 20px)!important;scrollbar-width:thin}
+body.apClose #globeHud>*{flex:none;white-space:nowrap}
+#apLabels{position:absolute;right:10px;top:64px;z-index:1061;background:#0a233ce8;color:#fff;border:1px solid #6ccfcc;border-radius:10px;padding:8px 12px;font-weight:bold}
+#apLabels[hidden],body:not(.globe-on) #apLabels,body.photo-on #apLabels{display:none!important}
 #mapctl #hallDirect,#mapctl #apronDirect{display:block!important;font-weight:700;color:white;padding:9px 10px;border:1px solid #67e8f9;background:linear-gradient(125deg,#115e59,#0e7490)}
 #mapctl #apronDirect{background:linear-gradient(125deg,#1e3a8a,#075985);border-color:#93c5fd}
 #tmOv #tmZones{background:linear-gradient(90deg,#061629ee,#132e44dd);border-radius:16px;padding:4px}
@@ -861,6 +865,37 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script>
 (()=>{
  const hall=document.getElementById('hallDirect'), apron=document.getElementById('apronDirect');
+ const names=document.getElementById('apLabels');
+ let restore=null;
+ function cleanView(){
+   if(restore) restore();
+   const entities=G.viewer.entities, saved=new Map();
+   const hide=e=>{
+     const l=e.label;
+     if(!l||saved.has(l)) return;
+     saved.set(l,l.show);
+     l.show=new Cesium.ConstantProperty(false);
+   };
+   entities.values.forEach(hide);
+   const off=entities.collectionChanged.addEventListener((set,added,removed)=>{
+     for(const e of removed) if(e.label&&saved.has(e.label)){e.label.show=saved.get(e.label);saved.delete(e.label);}
+     added.forEach(hide);
+   });
+   names.textContent='Afficher les noms';
+   restore=()=>{
+     off();
+     for(const [label,show] of saved) label.show=show;
+     saved.clear();restore=null;names.textContent='Masquer les noms';
+   };
+ }
+ names.onclick=()=>{ if(restore) restore(); else cleanView(); };
+ new MutationObserver(()=>{
+   if(!document.body.classList.contains('apClose'))return;
+   if(!document.body.classList.contains('globe-on')||document.body.classList.contains('globe-follow')){
+     if(restore) restore();
+     names.hidden=true; document.body.classList.remove('apClose');
+   }
+ }).observe(document.body,{attributes:true,attributeFilter:['class']});
  hall.onclick=()=>{ if(typeof S!=='undefined'&&S?.company?.hub) tmOpen(S.company.hub); };
  apron.onclick=async()=>{
    if(apron.disabled||typeof S==='undefined'||!S?.company?.hub) return;
@@ -883,6 +918,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
      const alt=typeof gElev==='function'?gElev(code):0;
      G.viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(eye.lon,eye.lat,alt+214),
        orientation:{heading:C.Math.toRadians(heading),pitch:C.Math.toRadians(-21),roll:0},duration:1.6});
+     document.body.classList.add('apClose'); names.hidden=false; cleanView();
    }catch(err){console.warn('Terminal 3D',err);toast('Vue rapprochée indisponible. Le hall reste accessible depuis la carte.');}
    finally{apron.disabled=false;}
  };
