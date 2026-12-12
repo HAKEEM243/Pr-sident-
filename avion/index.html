@@ -899,7 +899,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
  hall.onclick=()=>{ if(typeof S!=='undefined'&&S?.company?.hub) tmOpen(S.company.hub); };
  apron.onclick=async()=>{
    if(apron.disabled||typeof S==='undefined'||!S?.company?.hub) return;
-   apron.disabled=true;
+   apron.disabled=true; apron.textContent='Chargement 3D…';
    try{
      const code=S.company.hub;
      if(!await open3D()||!G?.viewer||document.getElementById('globe').hidden) return;
@@ -920,7 +920,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
        orientation:{heading:C.Math.toRadians(heading),pitch:C.Math.toRadians(-21),roll:0},duration:1.6});
      document.body.classList.add('apClose'); names.hidden=false; cleanView();
    }catch(err){console.warn('Terminal 3D',err);toast('Vue rapprochée indisponible. Le hall reste accessible depuis la carte.');}
-   finally{apron.disabled=false;}
+   finally{apron.disabled=false; apron.textContent='Terminal 3D';}
  };
 })();
 </script>
