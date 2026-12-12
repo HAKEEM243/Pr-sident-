@@ -1244,8 +1244,8 @@ function tmDraw(){
     if(!TM.L) return; }
   else if(TM.job){ const t0=performance.now(); try{ while(performance.now()-t0<7){ if(TM.job.next().done){ TM.job=null; break; } } }catch(e){ TM.job=null; console.warn('aérogare',e); } }
   else if(performance.now()-TM.built>15000||Math.abs(tmNow()-(TM.builtT||0))>10*MIN){ /* au moins toutes les 10 min de jeu, quelle que soit la vitesse */ const F=tmFlights(TM.code); if(tmFKey(F)!==TM.fkey||performance.now()-(TM.full||0)>90000) TM.job=tmBuildGen(F); else TM.built=performance.now(); }
-  if(cv.width!==Math.round(w*TM.dpr)||cv.height!==Math.round(h*TM.dpr)){ cv.width=Math.round(w*TM.dpr); cv.height=Math.round(h*TM.dpr); if(!TM.cam||!TM.moved){ TM.cam={s:1,x:0,y:0}; tmFocus(tmZoneRect(0)); Object.assign(TM.cam,TM.goal); TM.goal=null; } }
-  tmFollowStep(tmNow(),w,h); tmCamStep(); const c=TM.cam, main=cv.getContext('2d'), L=TM.L, F=TM.F, now=tmNow(), s=c.s; let g=main;
+  if(!TM.cam||cv.width!==Math.round(w*TM.dpr)||cv.height!==Math.round(h*TM.dpr)){ cv.width=Math.round(w*TM.dpr); cv.height=Math.round(h*TM.dpr); if(!TM.cam||!TM.moved){ TM.cam={s:1,x:0,y:0}; tmFocus(tmZoneRect(0)); Object.assign(TM.cam,TM.goal); TM.goal=null; } }
+  tmFollowStep(tmNow(),w,h); tmCamStep(); tmLocator(w,h); const c=TM.cam, main=cv.getContext('2d'), L=TM.L, F=TM.F, now=tmNow(), s=c.s; let g=main;
   const prep=(x,bg)=>{ x.setTransform(TM.dpr,0,0,TM.dpr,0,0); if(bg){ x.fillStyle='#1e293b'; x.fillRect(0,0,w,h); }
     x.setTransform(TM.dpr*s,0,0,TM.dpr*s,-c.x*TM.dpr*s,-c.y*TM.dpr*s);
     const T0=TM.th||(TM.th=tmTheme(TM.code)); if(!TM._ft) TM._ft=CanvasRenderingContext2D.prototype.fillText; x.fillText=TM._ft;
@@ -1502,8 +1502,31 @@ function tmDraw(){
       hd.innerHTML=`<div style="display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden"><span style="font:800 17px/1 ui-monospace,Menlo,monospace;color:#fde047">${hm.replace(':','<span class="tmblink">:</span>')}</span>${al?`<span style="color:#f87171;font-weight:800;overflow:hidden;text-overflow:ellipsis">${al}</span>`:''}<span style="color:#93c5fd">👥 ${n.toLocaleString('fr-FR')}</span><span data-hdx="1" style="margin-left:auto;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:3px 8px;font-weight:800">▾ Infos</span></div>`; if(Math.random()<0.15) tmBoard(); return; }
     hd.innerHTML=`<span data-hdx="1" style="float:right;background:#1e293b;color:#e2e8f0;border-radius:8px;padding:3px 8px;font-weight:800">▴ Réduire</span>`+tmClockHtml(now)+`${document.getElementById('tmPanel')&&document.getElementById('tmPanel').hidden?'📋':'✖'} 👥 ${n.toLocaleString('fr-FR')} personnes · ${nd} départ · ${na} arrivée<br><span style="color:#cbd5e1;font-weight:500">🎫 ${cnt.ck} en file (~${tmWait(W.ck||[],now)} min) · 🔍 ${cnt.sec} (~${tmWait(W.sec||[],now)} min) · 🛂 ${cnt.pol} (~${tmWait(W.pol||[],now)} min) · 🚪 ${cnt.board} · 🛂 arrivées ${cnt.imm} · 🧳 ${cnt.belt} au tapis · 🤗 ${cnt.greet||0} accueillent · 👮 ${cnt.staff||0} agents · 👨‍✈️ ${cnt.crew||0} équipage</span>`; if(Math.random()<0.15) tmBoard(); }
 }
+// Plan de repérage du hall, dans le même sens que la caméra.
+function tmLocator(w,h){
+  const el=TM.locator,c=TM.cam;
+  if(!el||el.hidden||!c) return;
+  const g=el.getContext('2d');
+  g.setTransform(.12,0,0,.12,0,36);
+  g.fillStyle='#0c192c'; g.fillRect(0,-300,1000,1600);
+  g.font='bold 86px system-ui'; g.textAlign='center';
+  for(const [a,b,y,z,name,color] of [
+    [0,1000,-300,0,'PISTES','#42566e'],[0,650,0,400,'Portes','#146762'],
+    [0,650,400,700,'Achats','#574682'],[0,650,700,990,'Contrôles','#844926'],
+    [0,650,990,1300,'Départs','#145692'],[650,1000,0,430,'Arr.','#285c78'],
+    [650,1000,430,900,'Bag.','#674684'],[650,1000,900,1300,'Hall','#146762']]){
+    const x=TM.th?.mx?1000-b:a, top=TM.th?.my?1000-z:y;
+    g.fillStyle=color; g.fillRect(x+6,top+6,b-a-12,z-y-12);
+    g.fillStyle='#fff'; g.fillText(name,x+(b-a)/2,top+(z-y)/2+28,b-a-32);
+  }
+  g.strokeStyle='#ffdc62'; g.lineWidth=18;
+  g.strokeRect(c.x,c.y,w/c.s,h/c.s);
+}
 function tmOpen(code){
-  code=code||tmNearest(); if(!code||typeof pfData!=='function') return; TM.code=code; TM.th=null; TM.open=true; TM.sel=null; TM.selF=null; TM.built=0; TM.cam=null; TM.goal=null; TM.moved=0; TM.dprMax=Math.min(2,window.devicePixelRatio||1); TM.dpr=('ontouchstart' in window)&&TM.dprMax>1.35?1.35:TM.dprMax; TM.dprHi=0; TM.dprAt=performance.now(); TM.job=null; TM.fa=41; TM.slow=0; TM.sc=null; TM.scKey=null; TM.scAt=0;
+  code=code||tmNearest(); if(!code||typeof pfData!=='function') return; if(!AP(code)) return;
+  if(TM.open) tmClose();
+  TM.follow=null; TM.dash=false; TM.lastF=0; TM.L=null;
+  TM.code=code; TM.th=null; TM.open=true; TM.sel=null; TM.selF=null; TM.built=0; TM.cam=null; TM.goal=null; TM.moved=0; TM.dprMax=Math.min(2,window.devicePixelRatio||1); TM.dpr=('ontouchstart' in window)&&TM.dprMax>1.35?1.35:TM.dprMax; TM.dprHi=0; TM.dprAt=performance.now(); TM.job=null; TM.fa=41; TM.slow=0; TM.sc=null; TM.scKey=null; TM.scAt=0;
   let ov=document.getElementById('tmOv'); if(ov) ov.remove();
   ov=document.createElement('div'); ov.id='tmOv'; const A=AP(code);
   ov.innerHTML=`<style>#tmOv{position:fixed;inset:0;z-index:2000;background:#0b1220;color:#e2e8f0;overflow:hidden}
@@ -1512,6 +1535,9 @@ function tmOpen(code){
 #tmTop b{flex:1;font:700 13px system-ui;background:rgba(8,14,26,.82);border-radius:10px;padding:7px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #tmTop button{flex:0 0 auto}#tmTop button,#tmZones button{background:rgba(8,14,26,.82);color:#fff;border:1px solid rgba(148,163,184,.35);border-radius:10px;font:600 13px system-ui;padding:6px 8px;min-width:34px}
 #tmTop button.on{border-color:#facc15;color:#facc15}
+#tmLocator{position:absolute;right:9px;bottom:calc(50px + env(safe-area-inset-bottom));width:min(120px,24vw,30vh);height:auto;z-index:3;cursor:crosshair;outline:1px solid #93c5fd;border-radius:8px;touch-action:none}
+#tmZones button[aria-pressed=true]{color:#ffdc62;border-color:currentColor}
+@media(max-width:540px){#tmTop{gap:2px}#tmTop button{min-width:28px;padding:7px 3px}#tmTop b{min-width:0;padding:7px 3px}}
 #tmZones{position:absolute;left:6px;right:6px;bottom:calc(6px + env(safe-area-inset-bottom));display:flex;gap:5px;overflow-x:auto;z-index:3;-webkit-overflow-scrolling:touch}#tmZones button{flex:0 0 auto;white-space:nowrap;font-size:12px;padding:6px 9px;border-radius:14px}
 #tmCount{position:absolute;left:6px;right:6px;top:calc(48px + env(safe-area-inset-top));z-index:3;background:rgba(8,14,26,.78);border-radius:10px;padding:4px 8px;font:600 11px system-ui;color:#93c5fd;cursor:pointer}
 #tmPanel{position:absolute;left:6px;right:6px;top:calc(96px + env(safe-area-inset-top));z-index:4;max-height:46vh;overflow:auto;background:rgba(8,14,26,.94);border:1px solid rgba(148,163,184,.35);border-radius:12px;padding:6px 8px}
@@ -1526,7 +1552,7 @@ function tmOpen(code){
 <div id="tmCount" title="Toucher pour voir les vols"></div>
 <div id="tmPanel" hidden><div id="tmSearch"><input type="search" placeholder="🔎 Chercher un passager : nom, vol, siège…" data-tms><div id="tmRes" hidden></div></div><div id="tmBoard"></div></div>
 <div id="tmAnn" hidden></div><div id="tmInfo" hidden></div>
-<div id="tmZones">${TM_ZONES.map((z,i)=>`<button data-tzn="${i}">${z[0]}</button>`).join('')}</div>`;
+<canvas id="tmLocator" hidden width="120" height="192" aria-label="Plan du hall, toucher pour centrer"></canvas><div id="tmZones"><button data-plan aria-pressed="false">Plan</button>${TM_ZONES.map((z,i)=>`<button data-tzn="${i}">${z[0]}</button>`).join('')}</div>`;
   document.body.appendChild(ov); TM.cv=ov.querySelector('#tmCv');
   ov.querySelector('[data-tm="x"]').onclick=tmClose;
   { const cnt=ov.querySelector('#tmCount'), pan=ov.querySelector('#tmPanel'), pb=ov.querySelector('[data-tpan]'); const tg=()=>{ pan.hidden=!pan.hidden; pb.classList.toggle('on',!pan.hidden); }; cnt.onclick=e=>{ if(e.target.closest&&e.target.closest('[data-hdx]')){ TM.hdFull=!TM.hdFull; try{ localStorage.setItem('se-tm-hd',TM.hdFull?'1':'0'); }catch(_){} TM.cAt=0; return; } tg(); }; pb.onclick=tg; }
@@ -1543,11 +1569,23 @@ function tmOpen(code){
     out.sort((a,b)=>(tmAt(b.K,now)?1:0)-(tmAt(a.K,now)?1:0)); out.length=Math.min(out.length,10);
     res.innerHTML=out.length?out.map((p,k)=>{ const qq=tmAt(p.K,now); return `<button class="btn" data-k="${k}">${p.row.avatar||'🧍'} <b>${esc(p.row.first)} ${esc(p.row.last)}</b> · ${esc(p.f.fn)} · ${esc(p.row.seat)} — <span style="color:${qq?'#86efac':'#94a3b8'}">${qq?esc(qq.st):now<p.K[0].t?'pas encore à l’aéroport':'a quitté l’aérogare'}</span></button>`; }).join(''):'<div class="small" style="padding:8px">Aucune personne trouvée.</div>';
     res.hidden=false; res.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ const p=out[+b.dataset.k]; res.hidden=true; si.blur(); if(tmAt(p.K,tmNow())){ TM.sel=p; TM.selAt=0; TM.follow=p; TM.moved=1; } else tmInfo(`<b>${esc(p.row.first)} ${esc(p.row.last)}</b> n’est pas dans l’aérogare en ce moment (vol ${esc(p.f.fn)}).`); }); };
-  ov.querySelectorAll('[data-tzn]').forEach(b=>b.onclick=()=>(TM.moved=1)&&tmFocus(tmZoneRect(+b.dataset.tzn)));
+  const map=TM.locator=ov.querySelector('#tmLocator'), plan=ov.querySelector('[data-plan]');
+  plan.onclick=()=>{ map.hidden=!map.hidden; plan.setAttribute('aria-pressed',String(!map.hidden)); };
+  map.onclick=e=>{
+    const c=TM.cam; if(!c) return;
+    const r=map.getBoundingClientRect();
+    TM.follow=null; TM.moved=1;
+    TM.goal={s:c.s,x:(e.clientX-r.left)*1000/r.width-TM.cv.clientWidth/(2*c.s),
+      y:(e.clientY-r.top)*1600/r.height-300-TM.cv.clientHeight/(2*c.s)};
+  };
+  ov.querySelectorAll('[data-tzn]').forEach(b=>b.onclick=()=>{
+    if(!TM.cam) return;
+    TM.follow=null; TM.moved=1; tmFocus(tmZoneRect(+b.dataset.tzn));
+  });
   ov.querySelectorAll('[data-tz]').forEach(b=>b.onclick=()=>{ if(TM.cam) tmZoomAt(b.dataset.tz==='+'?1.5:1/1.5,TM.cv.clientWidth/2,TM.cv.clientHeight/2); });
   // doigts : déplacer (1 doigt), pincer pour zoomer (2 doigts), toucher pour sélectionner ; molette sur ordinateur
   const P=new Map(); let moved=0, pinch=null;
-  TM.cv.addEventListener('pointerdown',e=>{ TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
+  TM.cv.addEventListener('pointerdown',e=>{ TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=P.size>1?99:0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
   TM.cv.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(!o||!TM.cam) return; const r=TM.cv.getBoundingClientRect();
     if(P.size>=2&&pinch){ P.set(e.pointerId,{x:e.clientX,y:e.clientY}); const [a,b]=[...P.values()], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch.d>10) tmZoomAt(d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top); pinch.d=d; moved=99; return; }
     const dx=e.clientX-o.x, dy=e.clientY-o.y; moved+=Math.abs(dx)+Math.abs(dy); TM.cam.x-=dx/TM.cam.s; TM.cam.y-=dy/TM.cam.s; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
@@ -1560,12 +1598,12 @@ function tmOpen(code){
     const g=(TM.L.deps.find(d=>(wx>=d.lounge.x0&&wx<=d.lounge.x1&&wy>=d.lounge.y0&&wy<=d.lounge.y1)||Math.hypot(wx-d.stand.x,wy-d.stand.y)<60))||(TM.L.arrs.find(a=>wx>=a.x0&&wx<=a.x1&&wy>=-130&&wy<=60));
     if(g){ TM.selF=g.f; tmInfoFlight(g); return; }
     const p=TM.L.poi.find(p=>wx>=p.x0&&wx<=p.x1&&wy>=p.y0&&wy<=p.y1); if(p){ tmInfoPOI(p); return; } TM.selF=null; tmInfo(''); };
-  TM.cv.addEventListener('pointerup',up); TM.cv.addEventListener('pointercancel',e=>{ P.delete(e.pointerId); pinch=null; });
+  TM.cv.addEventListener('pointerup',up); for(const type of ['pointercancel','lostpointercapture']) TM.cv.addEventListener(type,e=>{ if(P.delete(e.pointerId)){ pinch=null; moved=99; } });
   TM.cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=TM.cv.getBoundingClientRect(); if(TM.cam) tmZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top); },{passive:false});
   // la 3D se met en pause pendant la visite (économise le téléphone)
   try{ if(typeof G!=='undefined'&&G&&G.viewer){ TM.v3=G.viewer; G.viewer.useDefaultRenderLoop=false; } }catch(e){}
   cancelAnimationFrame(TM.raf); tmDraw(); }
-function tmClose(){ TM.open=false; cancelAnimationFrame(TM.raf); const ov=document.getElementById('tmOv'); if(ov) ov.remove(); TM.ppl=[]; TM.pts=[];
+function tmClose(){ TM.open=false; TM.locator=null; TM.follow=null; TM.job=null; TM.cv=null; cancelAnimationFrame(TM.raf); const ov=document.getElementById('tmOv'); if(ov) ov.remove(); TM.ppl=[]; TM.pts=[];
   try{ if(TM.v3&&!TM.v3.isDestroyed()) TM.v3.useDefaultRenderLoop=true; }catch(e){} TM.v3=null; }
 function tmNearest(){ try{ const ac=typeof G!=='undefined'&&G&&G.follow&&S.fleet.find(a=>a.id===G.follow), st=ac&&ac.flight&&flightState(ac); if(st) return st.phase<=3?st.from:st.to; }catch(e){} return S.company.hub; }
 // bouton 🏢 en vue 3D (avion au sol) et toucher d'un terminal 3D
