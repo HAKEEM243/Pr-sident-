@@ -246,12 +246,15 @@ function signModel(city,code){
   g.fillStyle='#0b2545'; g.fillRect(0,0,1024,128); g.fillStyle='#f8fafc'; g.font='bold 72px Arial, sans-serif'; g.textAlign='center'; g.textBaseline='middle';
   const txt=(city||'').toUpperCase()+'  ✈  '+code; let fs=72; while(g.measureText(txt).width>980&&fs>30){ fs-=4; g.font=`bold ${fs}px Arial, sans-serif`; } g.fillText(txt,512,68);
   const W=80, H=10, b64=cv.toDataURL('image/png').split(',')[1], bin=atob(b64), img=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) img[i]=bin.charCodeAt(i);
-  const P=new Float32Array([-W/2,0,0.2, W/2,0,0.2, W/2,H,0.2, -W/2,H,0.2]), Nn=new Float32Array([0,0,1,0,0,1,0,0,1,0,0,1]), T=new Float32Array([1,1, 0,1, 0,0, 1,0]), I=new Uint16Array([0,1,2,0,2,3]);
+  // Deux faces avec leurs propres coordonnées de texture, lisibles des deux côtés.
+  const quad=[-W/2,0,.2,W/2,0,.2,W/2,H,.2,-W/2,H,.2];
+  const P=new Float32Array([...quad,...quad]), Nn=new Float32Array([0,0,1,0,0,1,0,0,1,0,0,1,0,0,-1,0,0,-1,0,0,-1,0,0,-1]);
+  const T=new Float32Array([0,1,1,1,1,0,0,0, 1,1,0,1,0,0,1,0]), I=new Uint16Array([0,1,2,0,2,3,4,6,5,4,7,6]);
   const parts=[[P,34962],[Nn,34962],[T,34962],[I,34963],[img,null]], views=[], chunks=[]; let off=0;
   for(const [a,t] of parts){ const b=new Uint8Array(a.buffer,a.byteOffset,a.byteLength), pad=(4-b.length%4)%4; const v={buffer:0,byteOffset:off,byteLength:b.length}; if(t) v.target=t; views.push(v); chunks.push(b); if(pad) chunks.push(new Uint8Array(pad)); off+=b.length+pad; }
   const gltf={asset:{version:'2.0'},extensionsUsed:['KHR_materials_unlit'],scene:0,scenes:[{nodes:[0]}],nodes:[{mesh:0}],meshes:[{primitives:[{attributes:{POSITION:0,NORMAL:1,TEXCOORD_0:2},indices:3,material:0}]}],
-    materials:[{pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:1},extensions:{KHR_materials_unlit:{}},doubleSided:true}],textures:[{source:0}],images:[{bufferView:4,mimeType:'image/png'}],
-    accessors:[{bufferView:0,componentType:5126,count:4,type:'VEC3',min:[-W/2,0,0.2],max:[W/2,H,0.2]},{bufferView:1,componentType:5126,count:4,type:'VEC3'},{bufferView:2,componentType:5126,count:4,type:'VEC2'},{bufferView:3,componentType:5123,count:6,type:'SCALAR'}],bufferViews:views,buffers:[{byteLength:off}]};
+    materials:[{pbrMetallicRoughness:{baseColorTexture:{index:0},metallicFactor:0,roughnessFactor:1},extensions:{KHR_materials_unlit:{}},doubleSided:false}],textures:[{source:0}],images:[{bufferView:4,mimeType:'image/png'}],
+    accessors:[{bufferView:0,componentType:5126,count:8,type:'VEC3',min:[-W/2,0,0.2],max:[W/2,H,0.2]},{bufferView:1,componentType:5126,count:8,type:'VEC3'},{bufferView:2,componentType:5126,count:8,type:'VEC2'},{bufferView:3,componentType:5123,count:12,type:'SCALAR'}],bufferViews:views,buffers:[{byteLength:off}]};
   let js=new TextEncoder().encode(JSON.stringify(gltf)); const jp=(4-js.length%4)%4; if(jp){ const t=new Uint8Array(js.length+jp); t.set(js); t.fill(32,js.length); js=t; }
   const total=28+js.length+off, glb=new Uint8Array(total), dv=new DataView(glb.buffer);
   dv.setUint32(0,0x46546C67,true); dv.setUint32(4,2,true); dv.setUint32(8,total,true); dv.setUint32(12,js.length,true); dv.setUint32(16,0x4E4F534A,true); glb.set(js,20);
