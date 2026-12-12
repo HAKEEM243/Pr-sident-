@@ -39,7 +39,9 @@ async function googleSession(kind){
   if(!r.ok){ let m=''; try{ m=(await r.json()).error.message; }catch(e){} throw new Error(m||('Erreur Google '+r.status)); }
   const j=await r.json(); j.key=key; localStorage.setItem(ck,JSON.stringify(j)); return j;
 }
+let mapStyleRequest=0;
 async function setMapStyle(id, silent){
+  const request=++mapStyleRequest;
   const st=MAP_STYLES[id]||MAP_STYLES.hybrid;
   let layers;
   if(st.google){
@@ -51,6 +53,24 @@ async function setMapStyle(id, silent){
       id='hybrid'; layers=MAP_STYLES.hybrid.make();
     }
   } else layers=st.make();
+  if(request!==mapStyleRequest) return;
+  if(id==='hybrid'||id==='satellite'){
+    const imagery=layers[0];
+    imagery.options.className='hv-satellite';
+    imagery.options.keepBuffer=3;
+    // Si une feuille manque, recadrer le bon quadrant du niveau précédent.
+    imagery.on('tileerror',({tile,coords})=>{
+      if(!tile||!coords) return;
+      const level=1+Number(tile.dataset.parentLevel||0);
+      if(level>2||coords.z<level) return;
+      const n=2**level;
+      tile.dataset.parentLevel=String(level);
+      const x=(((coords.x% n)+n)%n), y=coords.y%n;
+      tile.style.objectViewBox='inset('+(y*100/n)+'% '+((n-1-x)*100/n)+'% '+((n-1-y)*100/n)+'% '+(x*100/n)+'%)';
+      if(!window.CSS?.supports('object-view-box','inset(0%)')) return;
+      tile.src=ESRI+'World_Imagery/MapServer/tile/'+(coords.z-level)+'/'+Math.floor(coords.y/n)+'/'+Math.floor(((coords.x%2**coords.z+2**coords.z)%2**coords.z)/n);
+    });
+  }
   for(const l of baseLayers) map.removeLayer(l);
   baseLayers=layers; layers.forEach((l,i)=>{ l.addTo(map); l.setZIndex(i+1); });
   currentStyle=id; localStorage.setItem(MAPSTYLE_KEY,id);
@@ -93,7 +113,15 @@ const SHAPES = {
   conc:()=>`<path class="b" d="M32 .5 33.2 6 33.6 22C38 30 50 44 55.5 52L56 56 36 56 34.5 60.5 29.5 60.5 28 56 8 56 8.5 52C14 44 26 30 30.4 22L30.8 6Z"/>
     <rect x="20.5" y="47" width="3" height="9" fill="${ENG}"/><rect x="24.5" y="47" width="3" height="9" fill="${ENG}"/><rect x="36.5" y="47" width="3" height="9" fill="${ENG}"/><rect x="40.5" y="47" width="3" height="9" fill="${ENG}"/>`,
 };
-const PLANE_SVG = (color, size=26, cat='nb', h)=>`<svg class="ac-svg" viewBox="0 0 64 64" width="${size}" height="${h||size}" preserveAspectRatio="none" style="--c:${color}">${SHAPES[cat]()}<rect x="31.1" y="7" width="1.8" height="38" rx=".9" fill="#fff" opacity=".35"/><path d="M30.2 6.6Q32 5 33.8 6.6L33.4 8.2Q32 7.3 30.6 8.2Z" fill="#0b1220" opacity=".55"/></svg>`;
+function hvAirframe(cat){
+  const wide=cat==='quad'||cat==='wb', w=wide?3.5:cat==='prop'||cat==='rj'?1.85:2.35;
+  return `<path d="M32 3 Q${32+w} 4 ${32+w} 10 V43 L32 55 L${32-w} 43 V10 Q${32-w} 4 32 3" fill="#eef5fc"/>
+  <path d="M32 4 Q${32+w} 5 ${32+w} 11 V42 L32 53Z" fill="#a2b7ce" opacity=".58"/>
+  <path d="M29.9 7 Q32 4.8 34.1 7 L33.6 8.6 Q32 7.6 30.4 8.6Z" fill="#112c47"/>
+  <path d="M${32-w} 11v30 M${32+w} 11v30" stroke="#284461" stroke-width=".8" stroke-dasharray="1 1.15"/>
+  ${['nb','wb','quad'].includes(cat)?'<path d="M5 36L28 26M59 36L36 26" stroke="#fff" opacity=".6" stroke-width="1.25"/><circle cx="3" cy="37" r="1.25" fill="#ff435a"/><circle cx="61" cy="37" r="1.25" fill="#20eda4"/>':''}`;
+}
+const PLANE_SVG = (color, size=26, cat='nb', h)=>`<svg class="ac-svg" viewBox="0 0 64 64" width="${size}" height="${h||size}" preserveAspectRatio="none" style="--c:${color}">${SHAPES[cat]()}${hvAirframe(cat)}</svg>`;
 // Taille à l'écran : grossie aux petits zooms, à l'échelle réelle (envergure × longueur) aux grands zooms
 function acDims(m, lat, base){
   const sp=acSpec(m), z=map?map.getZoom():5, mpp=156543.03*Math.cos(toRad(lat||0))/Math.pow(2,z);
@@ -307,7 +335,11 @@ function drawNight(){
   }
   const pole = decl>0? -89.9 : 89.9;
   pts.push([pole,540],[pole,-540]);
-  L.polygon(pts,{pane:'night',stroke:false,fillColor:'#000814',fillOpacity:0.38,interactive:false}).addTo(L_night);
+  // Limite solaire et bandes de crépuscule de part et d'autre du terminateur.
+  for(const [delta,color,opacity] of [[4,'#e69060',.09],[0,'#353974',.16],[-5,'#132956',.16],[-11,'#021126',.16]]){
+    const edge=pts.map(([lat,x],i)=>i>=pts.length-2?[lat,x]:[Math.max(-89.9,Math.min(89.9,lat+delta*Math.sign(tanD))),x]);
+    L.polygon(edge,{pane:'night',stroke:false,fillColor:color,fillOpacity:opacity,interactive:false}).addTo(L_night);
+  }
 }
 
 /* ---------- avions ---------- */
@@ -428,8 +460,9 @@ function updateParked(){
     for(const ac of S.fleet){ if(ac.status==='flight'||ac.status==='manual') continue; (byAp[ac.loc]=byAp[ac.loc]||[]).push(ac); }
     for(const [code,list] of Object.entries(byAp)){
       // au zoom rapproché : chaque avion sur son poste de stationnement réel (rangée le long de la piste)
+      if(!AP(code)) continue;
       const used=new Set();
-      list.slice().sort((a,b)=>a.id<b.id?-1:1).forEach((ac,i)=>{ const N=(typeof apGates==='function'&&(apGates(code)||[]).length)||40; let k=gateIdx(code,ac,!!ac.gIntl), t=0; while(used.has(k)&&t++<N) k=(k+1)%N; used.add(k); want.set(ac.id,{ac,code,i,k}); });
+      list.slice().sort((a,b)=>a.id<b.id?-1:1).forEach((ac,i)=>{ const N=(typeof apGates==='function'&&(apGates(code)||[]).length)||40; let k=gateIdx(code,ac,!!ac.gIntl), t=0; while(used.has(k)&&t++<N) k=(k+1)%N; if(real&&used.has(k)) return; used.add(k); want.set(ac.id,{ac,code,i,k}); });
     }
   }
   for(const [id,mk] of parkedMarkers){ const w=want.get(id); if(!w || mk._code!==w.code || mk._i!==(real?w.k:w.i) || mk._st!==w.ac.status || mk._real!==real){ L_planes.removeLayer(mk); parkedMarkers.delete(id); } }
@@ -576,7 +609,7 @@ function rivalSprite(color,cat){
   const img=new Image(); sp={img,ok:false}; spriteCache.set(k,sp);
   img.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=64; c.getContext('2d').drawImage(img,0,0,64,64); sp.img=c; sp.ok=true; _rvDirty=true; };   // pré-rastérisé : dessin très rapide
   const body=SHAPES[cat]().replace(/class="b"/g,`fill="${color}" stroke="#0b1220" stroke-width="1.1" stroke-linejoin="round"`);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}<rect x="31.1" y="7" width="1.8" height="38" rx=".9" fill="#fff" opacity=".35"/></svg>`;
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}${hvAirframe(cat)}</svg>`;
   img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
   return null;
 }
