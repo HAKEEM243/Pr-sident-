@@ -13,7 +13,8 @@ function p3Apply(){
   const L=P3.lvl; window.SE_P3=L;
   try{ if(typeof TR!=='undefined'){ TR.cap=L>=3?0:L>=1?2:null; if(L>=3&&typeof trClear==='function') trClear(); } }catch(e){}
   try{ if(typeof CL!=='undefined'){ CL.cap=L>=3?0:L>=1?10:null; CL.at=null; } }catch(e){}
-  try{ if(G&&G.viewer){ if(L<3&&P3.autoLite){ P3.autoLite=false; if(!GQ.mini) G.lite=false; } if(L>=2){ G.rivalCap=Math.min(G.rivalCap||99,L>=3?4:8); G.rivAt=0; const v=G.viewer, cur=v.resolutionScale||1; v.resolutionScale=Math.min(cur,Math.max(0.55*(G.resBase||1),cur*.86)); } if(L>=3&&!G.lite){ P3.autoLite=true; G.lite=true; try{ worldClear(); }catch(e){} } } }catch(e){}
+  try{ if(G&&G.viewer){ if(L<3&&P3.autoLite){ P3.autoLite=false; if(!GQ.mini) G.lite=false; } if(L>=2){ G.rivalCap=Math.min(G.rivalCap||99,L>=3?4:8); G.rivAt=0; const v=G.viewer, cur=v.resolutionScale||1; v.resolutionScale=Math.min(cur,Math.max(0.55*(G.resBase||1),cur*.86)); } if(L>=3&&!G.lite){ P3.autoLite=true; G.lite=true; if(G.apNear) G.apNear.lite=true; // conserver le terminal déjà visible jusqu’au changement de secteur
+ } } }catch(e){}
 }
 function p3Frame(){
   P3.raf=0; if(typeof G==='undefined'||!G||!G.viewer||document.getElementById('globe').hidden){ P3.t0=0; return; }
