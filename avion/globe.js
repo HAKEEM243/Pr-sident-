@@ -166,7 +166,7 @@ function setBase3D(key){
   // on retire le fond et les noms, on garde la couche des lumières nocturnes
   const keep=G3night; for(const l of [...Array(L_.length).keys()].map(i=>L_.get(i)).filter(l=>l!==keep)) L_.remove(l,true);
   G3labels=[]; const pv=def.make(C); const b=L_.addImageryProvider(pv[0],0);
-  if(def.sat){ b.saturation=1.32; b.contrast=1.12; b.brightness=1.04; b.gamma=1.04; }
+  if(def.sat){ b.saturation=1.12; b.contrast=1.055; b.brightness=1.04; b.gamma=1.17; }
   for(const x of pv.slice(1)) G3labels.push(L_.addImageryProvider(x));
   G.baseKey=key; try{ localStorage.setItem('se-3dstyle',key); }catch(e){}
 }
@@ -180,12 +180,12 @@ function initGlobe(){
   { const extra=base0.make(C).slice(1); G3labels=extra.map(pv=>viewer.imageryLayers.addImageryProvider(pv)); }
   // la nuit, les villes s'allument : images « Black Marble » de la NASA (GIBS, libres d'accès), affichées seulement du côté nuit du globe
   if(!GQ.mini) try{ const nl=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', maximumLevel:8, credit:'Lumières nocturnes : NASA Black Marble (GIBS)'}),1);
-    nl.dayAlpha=0; nl.nightAlpha=1; nl.brightness=3.2; nl.contrast=1.15; G3night=nl; }catch(e){}
+    nl.dayAlpha=0; nl.nightAlpha=0.38; nl.brightness=3.6; nl.contrast=1.06; G3night=nl; }catch(e){}
   // nuit réaliste même près du sol (par défaut Cesium éclaire tout quand on est proche) ; relief ombré par le soleil le jour
   try{ const gl=viewer.scene.globe; gl.lightingFadeOutDistance=1; gl.lightingFadeInDistance=2; }catch(e){}
   try{ viewer.scene.globe.showWaterEffect=true; }catch(e){}   // vagues animées et reflet du soleil (masque d'eau du relief)
   const sc=viewer.scene;
-  try{ if(base0.sat){ const base=viewer.imageryLayers.get(0); base.saturation=1.32; base.contrast=1.12; base.brightness=1.04; base.gamma=1.04; } }catch(e){}
+  try{ if(base0.sat){ const base=viewer.imageryLayers.get(0); base.saturation=1.12; base.contrast=1.055; base.brightness=1.04; base.gamma=1.17; } }catch(e){}
   try{ sc.postProcessStages.fxaa.enabled=true; }catch(e){}
   // mode Minimal : pas de relief chargé, donc tout est posé au niveau du sol plat (sinon avions et aéroports flottaient à leur altitude réelle)
   if(GQ.mini&&typeof TERRAIN!=='undefined'&&TERRAIN.on){ TERRAIN.on=false; TERRAIN.offMini=true; }
@@ -332,7 +332,7 @@ function acLight(an,out){
   out=out||{c:new Cesium.Color(2,2,2,1), f:new Cesium.Cartesian2()};   // lightColor : une Color (composantes HDR), pas un Cartesian3
   // au sol la nuit : éclairé par les projecteurs de l'aéroport (lumière orangée)
   const n=an.gnd?Math.max(0,Math.min(1,-el/6)):0;
-  out.c.red=Math.max(2*k,0.85*n); out.c.green=Math.max(2*k*(1-w*0.45),0.68*n); out.c.blue=Math.max(2*k*(1-w),0.46*n); Cesium.Cartesian2.fromElements(Math.max(k,0.3*n),Math.max(k,0.3*n),out.f); return out;
+  out.c.red=Math.max(2*k,1.26*n); out.c.green=Math.max(2*k*(1-w*0.45),1.08*n); out.c.blue=Math.max(2*k*(1-w),0.86*n); Cesium.Cartesian2.fromElements(Math.max(k,0.52*n,0.21),Math.max(k,0.52*n,0.21),out.f); return out;
 }
 
 /* ---------- synchronisation avec la simulation ---------- */
@@ -462,8 +462,8 @@ function perfGov(){
   const el=now-P.t0; if(el<6000) return; const fps=P.n/(el/1000); P.t0=now; P.n=0;
   if(el>12000||document.hidden||P.lvl>=2) return;
   if(fps<(GQ.mob?20:14)){ P.lvl++; const V=G.viewer, sc=V.scene;      // allègement doux : on garde l'image belle, on réduit seulement la charge
-    try{ sc.globe.maximumScreenSpaceError=Math.max(sc.globe.maximumScreenSpaceError,2+P.lvl*0.6); V.resolutionScale=Math.max(0.85*(G.resBase||1),(V.resolutionScale||1)*0.9); G.rivalCap=P.lvl===1?16:8; G.rivAt=0; if(P.lvl>=2) sc.msaaSamples=1; }catch(e){}
-    toast(`⚙️ Allègement automatique (${Math.round(fps)} images/s)`,'info'); }
+    try{ sc.globe.maximumScreenSpaceError=Math.max(sc.globe.maximumScreenSpaceError,2+P.lvl*0.6); V.resolutionScale=Math.max(Math.min(V.resolutionScale,0.66*(G.resBase||1)),(V.resolutionScale||1)*0.88); G.rivalCap=Math.min(G.rivalCap??100,P.lvl===1?16:8); G.rivAt=0; if(P.lvl>=2) sc.msaaSamples=1; }catch(e){}
+    if(typeof P3==='undefined') toast(`⚙️ Allègement automatique (${Math.round(fps)} images/s)`,'info'); }
 }
 function globeFollowTick(){
   perfGov();
@@ -709,9 +709,9 @@ async function loadOsmCell(i,j){
 // --- aéroports voisins, pistes et balisage lumineux ---
 function airportsTick(p){
   const C=Cesium, V=G.viewer, here={lat:p.st.lat,lon:p.st.lon};
-  if(G.apNear&&gcDist(G.apNear.c,here)<25) return;
+  if(G.apNear&&G.apNear.lite===!!G.lite&&gcDist(G.apNear.c,here)<25) return;
   if(!G.apNear) G.apNear={c:here, ents:[], lights:V.scene.primitives.add(new C.PointPrimitiveCollection()), rwy:[]};
-  const N=G.apNear; N.c=here;
+  const N=G.apNear; N.c=here; N.lite=!!G.lite;
   for(const e of N.ents) V.entities.remove(e); N.ents=[]; N.lights.removeAll();
   for(const e of N.rwy) V.scene.primitives.remove(e); N.rwy=[];
   const near=[]; for(const c of AIRPORT_CODES){ const a=AP(c); if(Math.abs(a.lat-here.lat)>3.5) continue; const d=gcDist(a,here); if(d<320) near.push([d,c,a]); }
@@ -724,7 +724,7 @@ function airportsTick(p){
       label:{text:`✈ ${c} · ${a.city}`, font:`${big?'700 14px':'600 12px'} system-ui`, fillColor:mine?C.Color.fromCssColorString('#ffe066'):C.Color.fromCssColorString('#e0f2fe'), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0,-6), distanceDisplayCondition:new C.DistanceDisplayCondition(0,big?400000:150000), disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
     if(d>70) continue;
     const surf=[];
-    if(d<45&&typeof airportProps==='function'){ try{ airportProps(c,N); }catch(e){ console.warn(e); } }
+    if(d<(G.lite?25:45)&&typeof airportProps==='function'){ try{ airportProps(c,N); }catch(e){ console.warn(e); } }
     for(const r of runwaysOf(c)){
       const L=r.len, W=Math.max(23,r.wid||45), H=r.hdg;
       if(r._drawn===G.apNear) continue; // une seule fois par piste physique
