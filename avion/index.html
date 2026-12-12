@@ -5,7 +5,7 @@
 <meta name="se-ver" content="20261353">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Hakvision Empire · 20261355.1</title>
+<title>Hakvision Empire · 20261355.2</title>
 <meta name="description" content="Hakvision Empire : créez votre compagnie aérienne n’importe où dans le monde. 3 200 aéroports, 68 avions réels, concurrents IA, carte satellite et mode pilote.">
 <meta name="theme-color" content="#0b1220">
 <link rel="manifest" href="manifest.webmanifest">
@@ -787,7 +787,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="vision3d.js?v=20261353"></script>
 <script src="live-data.js?v=20261353"></script>
 <script src="terrain.js?v=20261353"></script>
-<script src="airport3d.js?v=20261355"></script>
+<script src="airport3d.js?v=20261355.2"></script>
 <script src="scenery3d.js?v=20261353"></script>
 <script src="kin-local.js?v=20261353"></script>
 <script src="congo-river.js?v=20261353"></script>
@@ -882,7 +882,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
    }finally{sat.disabled=false;}
  };
  document.getElementById('hvShare').onclick=async()=>{
-   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261355.1';
+   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261355.2';
    try{if(navigator.share){await navigator.share({title:'Hakvision Empire',url}); return;}}
    catch(e){if(e.name==='AbortError') return;}
    try{await navigator.clipboard.writeText(url); toast('Lien du jeu copié','ok');}
@@ -946,6 +946,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
        });
      };
      document.body.classList.add('apClose'); views.hidden=false; cleanView(); view.onchange();
+     toast('Les bâtiments et le terrain se chargent progressivement.','info');
    }catch(err){console.warn('Terminal 3D',err);toast('Vue rapprochée indisponible. Le hall reste accessible depuis la carte.');}
    finally{apron.disabled=false; apron.textContent='Terminal 3D';}
  };
