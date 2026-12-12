@@ -31,7 +31,7 @@ function glbBoxes(boxes,nodeName,lit){
   }
   const gltf={asset:{version:'2.0'},scene:0,scenes:[{nodes:nodes.map((n,i)=>i)}],nodes,meshes,
     materials:[{pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0.15,roughnessFactor:0.55},doubleSided:true},
-      {pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:0.9},emissiveFactor:[1,0.86,0.6],doubleSided:true}],
+      {pbrMetallicRoughness:{baseColorFactor:[1,1,1,1],metallicFactor:0,roughnessFactor:0.9},emissiveFactor:[0.66,0.55,0.39],doubleSided:true}],
     accessors,bufferViews:views,buffers:[{byteLength:off}]};
   let js=new TextEncoder().encode(JSON.stringify(gltf)); const jp=(4-js.length%4)%4; if(jp){ const t=new Uint8Array(js.length+jp); t.set(js); t.fill(32,js.length); js=t; }
   const total=28+js.length+off, glb=new Uint8Array(total), dv=new DataView(glb.buffer);
@@ -79,6 +79,14 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
     b.push([x-.25,x+.25,14,19.6,1,2,m],[x-.25,x+.25,20.2,20.75,-34,-6,m]);
   for(let x=-L/2+12;x<L/2-5;x+=24)
     b.push([x-.32,x+.32,4.8,14,-.2,1.8,copper],[x-.22,x+.22,5,14,-41.3,-40.7,m]);
+  // Trumeaux et auvents des portes, joints du vitrage au rez-de-chaussée.
+  for(let x=-L/2+18;x+9<L/2;x+=48){
+    b.push([x-7,x+7,3.8,4.14,.12,4.7,steel],
+      [x-7,x+7,3.75,4.15,4.7,4.9,copper],
+      [x-4,x+4,.12,3.7,.18,.38,glass],
+      [x-.11,x+.11,.12,3.7,.38,.53,m],
+      [x-8,x-7,4.8,13.2,-.18,.75,steel]);
+  }
   // côté ville : route de dépose sur deux niveaux, auvents d'entrée, parking avec voitures
   b.push([-L/2-30,L/2+30,0,0.25,-58,-41,asp],[-L/2-30,L/2+30,0.25,0.45,-42.5,-40.6,curb]);
   b.push([-L/2,L/2,4.2,4.9,-52,-40.6,C3('#a8a29e')]);                             // viaduc des départs
@@ -100,7 +108,7 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
   function warmLight(){ return C3('#ffe6ae'); }
   // la nuit : façades vitrées éclairées de l'intérieur (quelques baies plus sombres)
   const lit=[...lamps,[-span,span,17.1,18.9,1.02,1.08,warmLight()]], w=C3('#fff3c4'), w2=C3('#c7b98a');
-  for(let x=-L/2,i=0;x<L/2;x+=24,i++) lit.push([x,Math.min(L/2,x+24),5.3,13.1,-0.58,-0.5,(i*7)%5===0?w2:w],[x,Math.min(L/2,x+24),0.7,3.5,0.1,0.16,(i*3)%4===0?w2:w],[x,Math.min(L/2,x+24),5.3,13.1,-40.7,-40.62,(i*5)%4===0?w2:w]);
+  for(let x=-L/2,i=0;x<L/2;x+=24,i++) if(i%7!==3) lit.push([x,Math.min(L/2,x+24),5.45,12.65,-0.58,-0.5,(i*7)%5===0?w2:w],[x,Math.min(L/2,x+24),0.7,3.5,0.1,0.16,(i*3)%4===0?w2:w],[x,Math.min(L/2,x+24),5.3,13.1,-40.7,-40.62,(i*5)%4===0?w2:w]);
   for(let x=-L/2+60;x<L/2-30;x+=Math.max(90,L/8)) lit.push([x-13,x+13,8.9,8.95,-49.5,-41,C3('#fff8dc')]);
   return {b, lit}; };
 const M_BRIDGE=()=>{ const g=C3('#cbd5e1'), d=C3('#475569'), gl=C3('#334155'); const ribs=[]; for(let z=3;z<36;z+=4) ribs.push([-1.72,1.72,5,6.6,z,z+.16,d]); return {b:[...ribs,[-1.75,1.75,7.4,7.6,0,38,C3('#0f766e')],[-1.6,1.6,4,7.4,0,38,g],[-1.65,1.65,5.2,6.4,2,36,gl],[-2.3,2.3,4.2,7.8,38,41.5,g],[-0.6,0.6,0,4.2,33,34.2,d],[-0.6,0.6,0,4.2,14,15.2,d],[-2.8,2.8,0,7,-4,0,d]], lit:[[-1.68,1.68,5.3,6.3,2.2,35.8,C3('#fff3c4')]]}; };
@@ -123,8 +131,8 @@ function apLightInit(){ if(AP3D.lc) return; const C=Cesium;
 // lumière reçue au sol selon la hauteur du soleil ; la nuit, lumière orangée des projecteurs (plus faible sur les pistes)
 function apLightSet(el){ apLightInit(); const C=Cesium, k=Math.max(0.1,Math.min(1,(el+5)/13)), w=Math.max(0,1-Math.abs(el-3)/9)*0.35, n=Math.max(0,Math.min(1,-el/6));
   const d=[2*k,2*k*(1-w*0.45),2*k*(1-w)], mx=(a,b)=>[Math.max(a[0],b[0]),Math.max(a[1],b[1]),Math.max(a[2],b[2])];
-  const fl=mx(d,[0.85*n,0.68*n,0.46*n]), rw=mx(d,[0.3*n,0.3*n,0.34*n]);
-  const set=(c,v)=>{ c.red=v[0]; c.green=v[1]; c.blue=v[2]; }; set(AP3D.lcv,fl); set(AP3D.rcv,rw); C.Cartesian2.fromElements(Math.max(k,0.3*n),Math.max(k,0.3*n),AP3D.ibv); }
+  const fl=mx(d,[1.26*n,1.08*n,0.86*n]), rw=mx(d,[0.49*n,0.53*n,0.64*n]);
+  const set=(c,v)=>{ c.red=v[0]; c.green=v[1]; c.blue=v[2]; }; set(AP3D.lcv,fl); set(AP3D.rcv,rw); C.Cartesian2.fromElements(Math.max(k,0.52*n),Math.max(k,0.52*n),AP3D.ibv); }
 // branche un modèle de l'aéroport sur cet éclairage ; kind 'lit' = vitres allumées la nuit, 'rwy' = piste
 function apLit(ent,kind){ apLightInit(); if(!ent||!ent.model) return ent; ent.model.lightColor=kind==='rwy'?AP3D.rc:AP3D.lc; ent.model.imageBasedLightingFactor=AP3D.ib; if(kind==='lit') ent.model.nodeTransformations=AP3D.nt; return ent; }
 function nightTick(p){
@@ -139,7 +147,7 @@ function nightTick(p){
 function glowImage(){ if(AP3D._glow) return AP3D._glow; const cv=document.createElement('canvas'); cv.width=cv.height=64; const g=cv.getContext('2d'), gr=g.createRadialGradient(32,32,1,32,32,31);
   gr.addColorStop(0,'rgba(255,248,220,1)'); gr.addColorStop(0.18,'rgba(255,214,140,0.75)'); gr.addColorStop(0.5,'rgba(255,170,80,0.22)'); gr.addColorStop(1,'rgba(255,150,60,0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); return AP3D._glow=cv; }
 function poolImage(){ if(AP3D._pool) return AP3D._pool; const cv=document.createElement('canvas'); cv.width=cv.height=128; const g=cv.getContext('2d'), gr=g.createRadialGradient(64,64,2,64,64,63);
-  gr.addColorStop(0,'rgba(255,205,130,0.55)'); gr.addColorStop(0.55,'rgba(255,185,105,0.28)'); gr.addColorStop(1,'rgba(255,170,90,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); return AP3D._pool=cv; }
+  gr.addColorStop(0,'rgba(255,227,176,0.53)'); gr.addColorStop(0.55,'rgba(255,197,135,0.22)'); gr.addColorStop(1,'rgba(255,170,90,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); return AP3D._pool=cv; }
 // feux de voies de circulation : axe vert, bords bleus (la nuit)
 function taxiLights(code,N,EL){
   const C=Cesium, ap=apronOf(code), r=ap.rw; if(!r) return;
@@ -177,7 +185,17 @@ function airportProps(code,N){
   AP3D.bridges=AP3D.bridges||{}; AP3D.bridges[code]={};
   for(let k=0;k<n&&!ndj;k++){ const sp=slotPt(code,k); const q=destPt(sp.lat,sp.lon,hdgOut,0.062); mk(q,hdgOut+180,apModel('bridge',M_BRIDGE)); AP3D.bridges[code][k]=N.ents[N.ents.length-1]; }   /* N'Djili : pas de passerelle, comme dans l'aérogare */
   // aéroport allégé (après des erreurs de rendu) : seulement pistes, terminal, passerelles et tour
-  if(G.lite){ mk(ndj?rwPt(r,nA(1290),gx+s*110):rwPt(r,a0+span/2+120,gx+s*110),r.hdg,apModel('tower',M_TOWER),8); try{ apronGround(code,N,EL); }catch(e){ console.warn(e); } return; }   // même en 3D allégée : aire et voies de circulation (les avions roulent dessus)
+  if(G.lite){
+    if(AP3D.night&&N.lights){
+      const blue=C.Color.fromCssColorString('#65baff'), green=C.Color.fromCssColorString('#62f5b0');
+      for(let d=-span/2;d<=span/2;d+=42){
+        for(const row of [-66,-55]){
+          const q=rwPt(r,a0+d,gx+s*row);
+          N.lights.add({position:C.Cartesian3.fromDegrees(q.lon,q.lat,EL+.85),color:row===-55?green:blue,pixelSize:3,distanceDisplayCondition:new C.DistanceDisplayCondition(0,3200)});
+        }
+      }
+    }
+    mk(ndj?rwPt(r,nA(1290),gx+s*110):rwPt(r,a0+span/2+120,gx+s*110),r.hdg,apModel('tower',M_TOWER),8); try{ apronGround(code,N,EL); }catch(e){ console.warn(e); } return; }   // même en 3D allégée : aire et voies de circulation (les avions roulent dessus)
   // aire de stationnement : béton, lignes jaunes de guidage et barres d'arrêt
   try{ apronGround(code,N,EL); }catch(e){ console.warn(e); }
   // nom de l'aéroport sur le toit, face aux pistes
@@ -196,7 +214,7 @@ function airportProps(code,N){
     const head=C.Cartesian3.fromDegrees(mp.lon,mp.lat,27.8+EL);
     N.ents.push(V.entities.add({position:head, billboard:{image:glowImage(), width:30, height:30, sizeInMeters:true, color:C.Color.WHITE.withAlpha(0.95)}, point:{pixelSize:5, color:C.Color.fromCssColorString('#fff7e0'), scaleByDistance:new C.NearFarScalar(200,1.4,15000,0.5)}}));
     const pool=rwPt(r,a,gx-s*20);
-    N.ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(pool.lon,pool.lat,EL+0.34), ellipse:{semiMajorAxis:95, semiMinorAxis:95, height:EL+0.34, material:new C.ImageMaterialProperty({image:poolImage(), transparent:true})}})); }
+    N.ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(pool.lon,pool.lat,EL+0.57), ellipse:{semiMajorAxis:89, semiMinorAxis:70, height:EL+0.57, material:new C.ImageMaterialProperty({image:poolImage(), transparent:true})}})); }
   if(AP3D.night) try{ taxiLights(code,N,EL); }catch(e){ console.warn(e); }
 }
 
@@ -244,17 +262,17 @@ function signModel(city,code){
 function apronGround(code,N,EL){
   const C=Cesium, V=G.viewer, ap=apronOf(code), r=ap.rw, s=ap.side, gx=ap.x, a0=ap.a, big=AP(code).cls>=3, span=Math.round((big?1900:700)*(1+0.1*(AP(code).xp||0))), n=(typeof apGates==='function'&&(apGates(code)||[]).length)||Math.min(44,(big?22:8)+(AP(code).gatesX||0)), hdgOut=(r.hdg+90*s+360)%360;
   const c1=rwPt(r,a0-span/2-60,gx-s*70), c2=rwPt(r,a0+span/2+60,gx-s*70), c3=rwPt(r,a0+span/2+60,gx+s*70), c4=rwPt(r,a0-span/2-60,gx+s*70);
-  const geo=[new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([c1,c2,c3,c4].flatMap(q=>[q.lon,q.lat]))),height:EL+0.5,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.4,0.35,0.28,1):new C.Color(0.72,0.72,0.70,1))}})];
+  const geo=[new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray([c1,c2,c3,c4].flatMap(q=>[q.lon,q.lat]))),height:EL+0.5,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.31,0.34,0.41,1):new C.Color(0.72,0.72,0.70,1))}})];
   const lines=[], Y=C.Color.fromCssColorString(AP3D.night?'#b8901a':'#facc15');
   const ln=(a,b,col,w)=>lines.push(new C.GeometryInstance({geometry:new C.PolylineGeometry({positions:C.Cartesian3.fromDegreesArrayHeights([a.lon,a.lat,EL+0.62,b.lon,b.lat,EL+0.62]),width:w||3,vertexFormat:C.PolylineColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col||Y)}}));
   ln(rwPt(r,a0-span/2-60,gx-s*55),rwPt(r,a0+span/2+60,gx-s*55));                     // voie de circulation de l'aire
   // aires des terminaux 2, 3 et 4 (béton + voie de circulation), et la bretelle qui contourne T1 vers T4
   if(typeof apTerminals==='function') for(const t of apTerminals(code)){ if(t.n==='T1') continue; const ax=t.x-s*72;
     const q=[rwPt(r,t.a-t.L/2-50,ax-s*70),rwPt(r,t.a+t.L/2+50,ax-s*70),rwPt(r,t.a+t.L/2+50,ax+s*70),rwPt(r,t.a-t.L/2-50,ax+s*70)];
-    geo.push(new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(q.flatMap(v=>[v.lon,v.lat]))),height:EL+0.5,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.4,0.35,0.28,1):new C.Color(0.72,0.72,0.70,1))}}));
+    geo.push(new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(q.flatMap(v=>[v.lon,v.lat]))),height:EL+0.5,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.31,0.34,0.41,1):new C.Color(0.72,0.72,0.70,1))}}));
     ln(rwPt(r,t.a-t.L/2-50,ax-s*55),rwPt(r,t.a+t.L/2+50,ax-s*55));
     if(t.n==='T4'){ const aC=a0-span/2-130, b=[rwPt(r,aC-25,gx-s*70),rwPt(r,aC+25,gx-s*70),rwPt(r,aC+25,ax+s*20),rwPt(r,aC-25,ax+s*20)];
-      geo.push(new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(b.flatMap(v=>[v.lon,v.lat]))),height:EL+0.49,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.4,0.35,0.28,1):new C.Color(0.72,0.72,0.70,1))}}));
+      geo.push(new C.GeometryInstance({geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(b.flatMap(v=>[v.lon,v.lat]))),height:EL+0.49,vertexFormat:C.PerInstanceColorAppearance.VERTEX_FORMAT}),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(AP3D.night?new C.Color(0.31,0.34,0.41,1):new C.Color(0.72,0.72,0.70,1))}}));
       ln(rwPt(r,aC,gx-s*55),rwPt(r,aC,ax)); } }
   for(let k=0;k<n;k++){ const sp=slotPt(code,k), a=destPt(sp.lat,sp.lon,hdgOut+180,0.055), b=destPt(sp.lat,sp.lon,hdgOut,0.026);
     ln(a,b);                                                                          // ligne d'entrée au poste
