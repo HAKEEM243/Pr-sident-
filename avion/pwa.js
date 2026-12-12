@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261353';
+const GAME_VER='20261354';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(!manual&&window.seIntroOn&&seIntroOn()){ if(!checkUpdate.w){ checkUpdate.w=1; window.addEventListener('se-intro-end',()=>{ checkUpdate.w=0; setTimeout(()=>checkUpdate(false),800); },{once:true}); } return; }   /* pas de rechargement au milieu de l'intro : on vérifie juste après */
@@ -83,6 +83,8 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['Aérogare · Accès depuis la carte','Ouvrez directement le hall de votre base. Le mini-plan permet de passer des départs aux bagages. Touchez une zone pour quitter le suivi d’un passager.'],
+  ['Vue 3D · N’Djili','Touchez le terminal principal pour entrer. Découvrez la galerie vitrée, les éclairages du dépose-minute et les nouvelles façades.'],
   ['🎬 Intro fluide quand vous reprenez le jeu','Quand vous revenez dans le jeu après une absence (ou avec « Revoir l’intro »), le film ne saccade plus et ne saute plus de scènes : le rattrapage de votre absence et la recherche de mise à jour attendent maintenant la fin du film, et la carte et l’aérogare cachées derrière ne se dessinent plus pendant l’intro. Côté aérogare, la protection qui empêche un avion de mordre sur le bâtiment couvre tous les angles (avion en biais compris).'],
   ['🔄 Mises à jour qui arrivent vraiment','Sur iPhone, une mise à jour ratée une fois bloquait le jeu sur l’ancienne version tant que l’appli restait ouverte en arrière-plan. Le jeu réessaie maintenant tout seul et recharge toujours la page neuve. Cette version contient aussi les corrections de l’aérogare (plus de passagers plantés, plus d’avion sur le bâtiment), l’intro rapide et les personnalités dans le monde entier.'],
   ['🌍 Personnalités dans le monde entier, intro rapide','Les célébrités, sportifs, dirigeants et investisseurs voyagent partout sur la planète, pas seulement à Kinshasa : Taylor Swift, Rihanna, Drake, Ed Sheeran, Shakira, Usain Bolt, Eliud Kipchoge, Roger Federer, Lewis Hamilton, Stephen Curry, Bernard Arnault, Elon Musk, Mukesh Ambani, les dirigeants de l’OMS, du FMI, de la Banque mondiale et de l’OMC… à Tokyo, Sydney, Singapour, New Delhi, São Paulo, Mexico, New York, Londres, Dubaï, Johannesburg. Les personnalités étrangères ne passent plus par Kinshasa qu’un voyage sur trois. L’intro dure maintenant environ 6 secondes, reste fluide (3D en pause pendant le film, image allégée sur grand écran) et le jeu s’ouvre tout seul.'],
