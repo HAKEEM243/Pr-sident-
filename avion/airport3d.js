@@ -60,12 +60,25 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
   [-L/2,L/2,0.6,3.6,-0.5,0.1,g2],                 // vitrage du rez-de-chaussée
   [-L/2,L/2,5.2,13.2,-40.6,-39.8,g]];             // façade vitrée côté ville
   // toiture en voûtes : chaque travée est bombée (3 couches) ; verrière au sommet une travée sur deux
-  const bay=48; for(let x=-L/2,i=0;x<L/2;x+=bay,i++){ const x1=Math.min(L/2,x+bay)+2, x0=x-2;
+  const bay=L/Math.max(1,Math.round(L/48)); for(let x=-L/2,i=0;i<Math.max(1,Math.round(L/48));x+=bay,i++){ const x1=x+bay+(i===Math.round(L/48)-1?2:0), x0=x-(i===0?2:0);
     b.push([x0,x1,14,15,-43,4.5,r],[x0+1,x1-1,15,16.1,-36,-2,r2],[x0+2,x1-2,16.1,16.9,-28,-10,r]);
     if(i%2===0) b.push([x0+4,x1-4,16.9,17.1,-24,-14,sky]); }
   for(let x=-L/2;x<=L/2;x+=6) b.push([x-0.18,x+0.18,4.8,13.2,-1.2,-0.2,m]);          // montants de façade
   for(let x=-L/2+10;x<L/2;x+=60) b.push([x-0.5,x+0.5,4.8,14,2.6,3.6,m]);           // poteaux de l'auvent
-  for(let i=0;i<Math.max(2,Math.floor(L/160));i++){ const x=-L/2+L*(i+0.5)/Math.max(2,Math.floor(L/160)); b.push([x-6,x+6,16.9,19,-24,-14,d]); }  // locaux techniques
+  for(let i=0;i<Math.max(2,Math.floor(L/160));i++){ const x=-L/2+L*(i+0.5)/Math.max(2,Math.floor(L/160)); if(Math.abs(x)<40) continue; b.push([x-6,x+6,16.9,19,-24,-14,d]); }  // locaux techniques
+  // Galerie centrale surélevée, lanterneau et ailettes pare-soleil
+  const steel=C3('#26465a'), copper=C3('#df9946'), glass=C3('#43879e');
+  const span=Math.min(32,L*.34);
+  b.push([-span-1,span+1,19.5,20.2,-44,5,m],
+    [-span,span,14.1,19.5,-41,1,glass],
+    [-span-1,span+1,19,19.5,1,5,copper],
+    [-span*.74,span*.74,20.2,20.6,-32,-7,sky],
+    [-L/2,L/2,9.1,9.35,-.65,.32,steel],
+    [-L/2,L/2,10,10.3,-41,-40.55,m]);
+  for(let x=-span;x<=span;x+=8)
+    b.push([x-.25,x+.25,14,19.6,1,2,m],[x-.25,x+.25,20.2,20.75,-34,-6,m]);
+  for(let x=-L/2+12;x<L/2-5;x+=24)
+    b.push([x-.32,x+.32,4.8,14,-.2,1.8,copper],[x-.22,x+.22,5,14,-41.3,-40.7,m]);
   // côté ville : route de dépose sur deux niveaux, auvents d'entrée, parking avec voitures
   b.push([-L/2-30,L/2+30,0,0.25,-58,-41,asp],[-L/2-30,L/2+30,0.25,0.45,-42.5,-40.6,curb]);
   b.push([-L/2,L/2,4.2,4.9,-52,-40.6,C3('#a8a29e')]);                             // viaduc des départs
@@ -75,12 +88,22 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
   b.push([-PL/2,PL/2,0,0.2,-120,-62,asp]);
   for(const z of [-68,-80,-92,-104,-116]){ b.push([-PL/2,PL/2,0.2,0.24,z+5.6,z+5.8,curb]);
     for(let x=-PL/2+2;x<PL/2-2;x+=3.1) if(rnd()<0.68){ const k=cols[Math.floor(rnd()*cols.length)]; b.push([x,x+1.9,0.25,1.05,z,z+4.5,k],[x+0.15,x+1.75,1.05,1.5,z+1.1,z+3.4,k]); } }
+  // Marquage au sol, traversées piétonnes et éclairage du dépose-minute
+  for(let x=-L/2;x<L/2-4;x+=12)
+    b.push([x,x+4,4.91,4.96,-50,-49.78,m],[x,x+4,.26,.31,-55,-54.78,m]);
+  const lamps=[];
+  for(let x=-PL/2+15;x<PL/2;x+=75){
+    b.push([x-.15,x+.15,0,9,-60,-59.7,steel],[x-.25,x+.25,9,9.25,-62,-57,steel]);
+    lamps.push([x-.24,x+.24,8.85,9,-58,-57,warmLight()]);
+    for(let j=0;j<6;j++) b.push([x+2,x+6,.26,.32,-58+j,-57.45+j,m]);
+  }
+  function warmLight(){ return C3('#ffe6ae'); }
   // la nuit : façades vitrées éclairées de l'intérieur (quelques baies plus sombres)
-  const lit=[], w=C3('#fff3c4'), w2=C3('#c7b98a');
+  const lit=[...lamps,[-span,span,17.1,18.9,1.02,1.08,warmLight()]], w=C3('#fff3c4'), w2=C3('#c7b98a');
   for(let x=-L/2,i=0;x<L/2;x+=24,i++) lit.push([x,Math.min(L/2,x+24),5.3,13.1,-0.58,-0.5,(i*7)%5===0?w2:w],[x,Math.min(L/2,x+24),0.7,3.5,0.1,0.16,(i*3)%4===0?w2:w],[x,Math.min(L/2,x+24),5.3,13.1,-40.7,-40.62,(i*5)%4===0?w2:w]);
   for(let x=-L/2+60;x<L/2-30;x+=Math.max(90,L/8)) lit.push([x-13,x+13,8.9,8.95,-49.5,-41,C3('#fff8dc')]);
   return {b, lit}; };
-const M_BRIDGE=()=>{ const g=C3('#cbd5e1'), d=C3('#475569'), gl=C3('#334155'); return {b:[[-1.6,1.6,4,7.4,0,38,g],[-1.65,1.65,5.2,6.4,2,36,gl],[-2.3,2.3,4.2,7.8,38,41.5,g],[-0.6,0.6,0,4.2,33,34.2,d],[-0.6,0.6,0,4.2,14,15.2,d],[-2.8,2.8,0,7,-4,0,d]], lit:[[-1.68,1.68,5.3,6.3,2.2,35.8,C3('#fff3c4')]]}; };
+const M_BRIDGE=()=>{ const g=C3('#cbd5e1'), d=C3('#475569'), gl=C3('#334155'); const ribs=[]; for(let z=3;z<36;z+=4) ribs.push([-1.72,1.72,5,6.6,z,z+.16,d]); return {b:[...ribs,[-1.75,1.75,7.4,7.6,0,38,C3('#0f766e')],[-1.6,1.6,4,7.4,0,38,g],[-1.65,1.65,5.2,6.4,2,36,gl],[-2.3,2.3,4.2,7.8,38,41.5,g],[-0.6,0.6,0,4.2,33,34.2,d],[-0.6,0.6,0,4.2,14,15.2,d],[-2.8,2.8,0,7,-4,0,d]], lit:[[-1.68,1.68,5.3,6.3,2.2,35.8,C3('#fff3c4')]]}; };
 // mât d'éclairage de l'aire (projecteurs tournés vers les postes)
 const M_MAST=()=>{ const g=C3('#9ca3af'), d=C3('#374151'); return {b:[[-0.8,0.8,0,0.6,-0.8,0.8,d],[-0.32,0.32,0.6,27,-0.32,0.32,g],[-2.6,2.6,26.4,27,-0.35,0.35,g],[-2.5,-0.9,27,28.3,-0.5,0.5,d],[-0.8,0.8,27,28.3,-0.5,0.5,d],[0.9,2.5,27,28.3,-0.5,0.5,d]],
   lit:[[-2.45,-0.95,27.1,28.2,0.5,0.6,C3('#fff1c1')],[-0.75,0.75,27.1,28.2,0.5,0.6,C3('#fff1c1')],[0.95,2.45,27.1,28.2,0.5,0.6,C3('#fff1c1')]]}; };
@@ -145,7 +168,7 @@ function airportProps(code,N){
   const terms=typeof apTerminals==='function'?apTerminals(code):[{n:'T1',a:a0,x:gx+s*72,L:span}];
   // N'Djili : même plan que l'aérogare du jeu (postes éloignés sans passerelle, aérogare, vols nationaux, pavillon présidentiel, tour, fret, MONUSCO)
   const ndj=code==='FIH'&&typeof ndjDir==='function', nA=x2=>a0+ndjDir()*(x2-NDJ_CX)/NDJ_K, lab=(txt,a,x,h)=>{ try{ const q=rwPt(r,a,x), pos=C.Cartesian3.fromDegrees(q.lon,q.lat,(h||24)+EL); N.ents.push(V.entities.add({position:pos, label:{text:txt, font:'700 13px system-ui', fillColor:C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, distanceDisplayCondition:new C.DistanceDisplayCondition(0,9000)}})); }catch(e){} };
-  if(ndj){ const tx=gx+s*72, bld=(x2,L,txt,lat)=>{ mk(rwPt(r,nA(x2),lat==null?tx:lat),hdgOut+180,apModel('term2-'+L,M_TERMINAL(L))); lab(txt,nA(x2),(lat==null?tx:lat)+s*20); };
+  if(ndj){ const tx=gx+s*72, bld=(x2,L,txt,lat)=>{ const count=N.ents.length; mk(rwPt(r,nA(x2),lat==null?tx:lat),hdgOut+180,apModel('term2-'+L,M_TERMINAL(L))); if(x2===500&&N.ents.length>count) N.ents[count]._term=code; lab(txt,nA(x2),(lat==null?tx:lat)+s*20); };
     bld(500,850,'Aérogare de N’Djili'); lab('Vols internationaux',nA(160),tx-s*10,30); lab('Vols nationaux',nA(480),tx-s*10,30);
     bld(1155,160,'Pavillon présidentiel'); bld(-1100,200,'MONUSCO (ONU)',gx+s*150); bld(1840,240,'Terminal fret',gx+s*150); bld(2030,110,'Hangar',gx+s*150); }
   for(const t of terms){ if(ndj&&t.n==='T1') continue; mk(rwPt(r,t.a,t.x),hdgOut+180,apModel('term2-'+t.L,M_TERMINAL(t.L))); try{ N.ents[N.ents.length-1]._term=code; }catch(e){}   // terminaux 1 à 4 (agrandissements du joueur)
