@@ -858,7 +858,7 @@ function tmZoneRect(i){ const z=TM_ZONES[i], L=TM.L; if(!L) return z[1]; const n
     if(TM.cv&&TM.cv.clientWidth<620) return {x0:0,y0:TM_TWY+30,x1:660,y1:1290};
     return L.nd?{x0:-1000,y0:L.top,x1:1300,y1:1350}:{x0:L.rx0!=null?L.rx0:L.bx0,y0:L.top,x1:L.rx1!=null?L.rx1:L.bx1,y1:1350};
   }
-  if(L.nd&&nm.includes('Enregistrement')) return {x0:NDJ_WX0-10,y0:990,x1:640,y1:1300}; if(nm.includes('Pistes')) return {x0:L.bx0,y0:L.top,x1:L.bx1,y1:60};
+  if(L.nd&&nm.includes('Enregistrement')) return {x0:-10,y0:975,x1:650,y1:1280}; if(nm.includes('Pistes')) return {x0:L.bx0,y0:L.top,x1:L.bx1,y1:60};
   if(nm.includes('Portes')){ let a=1e9,b=-1e9,c=1e9,e=-1e9; for(const d of L.deps){ a=Math.min(a,d.lounge.x0,d.stand.x-110); b=Math.max(b,d.lounge.x1,d.stand.x+110); c=Math.min(c,d.lounge.y0,d.stand.y-110); e=Math.max(e,d.lounge.y1); } return a<b?{x0:a,y0:c,x1:b,y1:e}:z[1]; } return z[1]; }
 function tmFocus(R0){ const cv=TM.cv; if(!cv) return; const PT=96, PB=50; const xa=tmFx(R0.x0), xb=tmFx(R0.x1), ya=tmFy(R0.y0), yb=tmFy(R0.y1), R={x0:Math.min(xa,xb),x1:Math.max(xa,xb),y0:Math.min(ya,yb),y1:Math.max(ya,yb)}; const w=cv.clientWidth, h=cv.clientHeight, hu=Math.max(100,h-PT-PB), s=Math.min(w/(R.x1-R.x0),hu/(R.y1-R.y0))*0.97;
   TM.goal={s,x:(R.x0+R.x1)/2-w/(2*s),y:(R.y0+R.y1)/2-(PT+hu/2)/s}; }
@@ -1528,7 +1528,10 @@ function tmLocator(w,h){
   const el=TM.locator,c=TM.cam;
   if(!el||el.hidden||!c) return;
   const g=el.getContext('2d');
-  g.setTransform(.12,0,0,.12,0,36);
+  const nd=TM.L?.nd;
+  if(el.width!==(nd?240:120)) el.width=nd?240:120;
+  el.style.width=nd?'min(240px,45vw,50vh)':'';
+  g.setTransform(.12,0,0,.12,nd?120:0,36);
   g.fillStyle='#0c192c'; g.fillRect(0,-300,1000,1600);
   g.font='bold 86px system-ui'; g.textAlign='center';
   for(const [a,b,y,z,name,color] of [
@@ -1539,6 +1542,12 @@ function tmLocator(w,h){
     const x=TM.th?.mx?1000-b:a, top=TM.th?.my?1000-z:y;
     g.fillStyle=color; g.fillRect(x+6,top+6,b-a-12,z-y-12);
     g.fillStyle='#fff'; g.fillText(name,x+(b-a)/2,top+(z-y)/2+28,b-a-32);
+  }
+  if(nd){
+    g.fillStyle='#0c192c';g.fillRect(-1000,-300,1000,1600);
+    for(const [a,b,name,color] of [[-300,0,'PISTES','#42566e'],[0,650,'Embarquement','#146762'],[650,990,'Contrôles','#844926'],[990,1300,'Enregistrement 2','#145692']]){
+      g.fillStyle=color;g.fillRect(-986,a+6,978,b-a-12);g.fillStyle='white';g.fillText(name,-500,(a+b)/2+28,930);
+    }
   }
   g.strokeStyle='#ffdc62'; g.lineWidth=18;
   g.strokeRect(c.x,c.y,w/c.s,h/c.s);
@@ -1596,9 +1605,15 @@ function tmOpen(code){
     const c=TM.cam; if(!c) return;
     const r=map.getBoundingClientRect();
     TM.follow=null; TM.moved=1;
-    TM.goal={s:c.s,x:(e.clientX-r.left)*1000/r.width-TM.cv.clientWidth/(2*c.s),
+    TM.goal={s:c.s,x:(e.clientX-r.left)*(TM.L?.nd?2000:1000)/r.width-(TM.L?.nd?1000:0)-TM.cv.clientWidth/(2*c.s),
       y:(e.clientY-r.top)*1600/r.height-300-TM.cv.clientHeight/(2*c.s)};
   };
+  if(code==='FIH'){
+    const second=document.createElement('button');
+    second.textContent='Enregistrement 2';
+    second.onclick=()=>{if(TM.cam){ TM.follow=null; TM.moved=1; tmFocus({x0:NDJ_WX0-10,x1:0,y0:980,y1:1290}); }};
+    ov.querySelector('[data-tzn="2"]').after(second);
+  }
   ov.querySelectorAll('[data-tzn]').forEach(b=>b.onclick=()=>{
     if(!TM.cam) return;
     TM.follow=null; TM.moved=1; tmFocus(tmZoneRect(+b.dataset.tzn));
