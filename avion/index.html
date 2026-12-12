@@ -5,7 +5,7 @@
 <meta name="se-ver" content="20261353">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Hakvision Empire · 20261355</title>
+<title>Hakvision Empire · 20261355.1</title>
 <meta name="description" content="Hakvision Empire : créez votre compagnie aérienne n’importe où dans le monde. 3 200 aéroports, 68 avions réels, concurrents IA, carte satellite et mode pilote.">
 <meta name="theme-color" content="#0b1220">
 <link rel="manifest" href="manifest.webmanifest">
@@ -778,7 +778,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="passengers.js?v=20261353"></script>
 <script src="pulse.js?v=20261353"></script>
 <script src="business.js?v=20261353"></script>
-<script src="map.js?v=20261355"></script>
+<script src="map.js?v=20261355.1"></script>
 <script src="ui.js?v=20261353"></script>
 <script src="pilot.js?v=20261353"></script>
 <script src="actions.js?v=20261353"></script>
@@ -832,7 +832,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="ai-strategy.js?v=20261353"></script>
 <script src="clouds3d.js?v=20261353"></script>
 <script src="traffic3d.js?v=20261353"></script>
-<script src="perf3d.js?v=20261355"></script>
+<script src="perf3d.js?v=20261355.1"></script>
 <script src="weather3d.js?v=20261353"></script>
 <script src="flight-fx2.js?v=20261353"></script>
 <script src="expo.js?v=20261353"></script>
@@ -842,7 +842,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="ground3d.js?v=20261353"></script>
 <script src="wind3d.js?v=20261353"></script>
 <script src="weatherpro.js?v=20261353"></script>
-<script src="terminal.js?v=20261355"></script>
+<script src="terminal.js?v=20261355.1"></script>
 <script src="rivals-pax.js?v=20261353"></script>
 <script src="paxflow.js?v=20261353"></script>
 <script src="border.js?v=20261353"></script>
@@ -856,10 +856,10 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 body.apClose #globeHud{flex-wrap:nowrap!important;overflow-x:auto;max-width:calc(100% - 20px)!important;scrollbar-width:thin}
 body.apClose #globeHud>*{flex:none;white-space:nowrap}
 #map .hv-satellite .leaflet-tile{filter:saturate(1.13) contrast(1.055) brightness(1.04)}
-#mapctl #hvSatellite{display:block!important;background:#10273e;color:#bcecff;border:1px solid #498da4;padding:8px 10px}
+#mapctl.open #hvShare{display:block!important}#mapctl #hvSatellite{display:block!important;background:#10273e;color:#bcecff;border:1px solid #498da4;padding:8px 10px}
 #mapctl{max-height:calc(100% - 96px);overflow-y:auto;scrollbar-width:thin}
 #hvViews{position:absolute;right:9px;top:62px;z-index:1061;display:flex;gap:4px;flex-wrap:wrap;justify-content:end;max-width:calc(100% - 18px)}
-#hvView,#apLabels{font-size:12px;background:#0a233ce8;color:#fff;border:1px solid #6ccfcc;border-radius:10px;padding:8px 12px;font-weight:bold}
+#hvView{width:112px}#hvView,#apLabels{font-size:12px;background:#0a233ce8;color:#fff;border:1px solid #6ccfcc;border-radius:10px;padding:8px 12px;font-weight:bold}
 #hvViews[hidden],body:not(.globe-on) #hvViews,body.photo-on #hvViews{display:none!important}
 #mapctl #hallDirect,#mapctl #apronDirect{display:block!important;font-weight:700;color:white;padding:9px 10px;border:1px solid #67e8f9;background:linear-gradient(125deg,#115e59,#0e7490)}
 #mapctl #apronDirect{background:linear-gradient(125deg,#1e3a8a,#075985);border-color:#93c5fd}
@@ -882,7 +882,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
    }finally{sat.disabled=false;}
  };
  document.getElementById('hvShare').onclick=async()=>{
-   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261355';
+   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261355.1';
    try{if(navigator.share){await navigator.share({title:'Hakvision Empire',url}); return;}}
    catch(e){if(e.name==='AbortError') return;}
    try{await navigator.clipboard.writeText(url); toast('Lien du jeu copié','ok');}
@@ -936,7 +936,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
        heading=r.hdg+90*ap.side;
      }
      const alt=typeof gElev==='function'?gElev(code):0;
-     view.selectedIndex=0;
+     view.selectedIndex=1;
      view.onchange=()=>{
        const [distance,height,angle]=[[.48,155,0],[.21,17,26],[1.12,830,-32]][view.selectedIndex];
        const bearing=heading+angle, eye=destPt(center.lat,center.lon,(bearing+540)%360,distance);
