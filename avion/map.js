@@ -162,7 +162,7 @@ function initMap(){
   drawWeather(true);
   map.on('click',()=>{ selectPlane(null); });
   let _mvT=0; map.on('moveend',()=>{ clearTimeout(_mvT); _mvT=setTimeout(()=>{ drawAirports(); updateRival(); try{ updatePlanes(); }catch(e){} },120); });
-  map.on('zoomend',()=>{ drawAirports(); for(const [,mk] of planeMarkers) L_planes.removeLayer(mk); planeMarkers.clear(); for(const [,mk] of parkedMarkers) L_planes.removeLayer(mk); parkedMarkers.clear(); updatePlanes(); updateRival(); drawWeather(); });
+  map.on('zoomend',()=>{ if((map.getZoom()>=11)!==hvLocalRoutes) drawRoutes(); drawAirports(); for(const [,mk] of planeMarkers) L_planes.removeLayer(mk); planeMarkers.clear(); for(const [,mk] of parkedMarkers) L_planes.removeLayer(mk); parkedMarkers.clear(); updatePlanes(); updateRival(); drawWeather(); });
   initRivalCanvas();
   map.on('movestart zoomstart',()=>{ map._mv=true; }); map.on('moveend zoomend',()=>{ map._mv=false; });
   requestAnimationFrame(animateFrame);
@@ -280,8 +280,10 @@ function routeLegPath(f,t){
 }
 // les tracés changent avec les vols : on redessine quand un nouveau jour commence ou qu'un vol part
 setInterval(()=>{ try{ if(typeof S==='undefined'||!S||!map) return; const k=Math.floor(S.time/DAY)+'|'+(S.fleet||[]).filter(a=>a.flight).map(a=>a.id+a.flight.li+(a.flight.legs[0].dep||0)).join(); if(k!==drawRoutes._k){ drawRoutes._k=k; drawRoutes(); } }catch(e){} },8000);
+let hvLocalRoutes=false;
 function drawRoutes(){
   if(!map) return;
+  hvLocalRoutes=map.getZoom()>=11;
   L_routes.clearLayers();
   if(!MAPOPT.routes) return;
   // grand réseau : un seul canvas sans animation (des centaines de tracés SVG animés figeaient l'iPhone)
@@ -298,9 +300,9 @@ function drawRoutes(){
         let raw=curve(A.code,B.code,ref); if(!raw.length) raw=airspacePathCoordinates(S.company.code,A.code,B.code,ref); if(!raw.length) continue;
         const pts=raw.map(([la,lo])=>[la,lo+off]);
         ref=pts[pts.length-1][1]-off;
-        if(!big){ const back=curve(B.code,A.code,ref).map(([la,lo])=>[la,lo+off]); if(back.length) L.polyline(back,{color, weight:1.6, opacity:0.45, dashArray:'3 7', interactive:false}).addTo(L_routes); }
-        if(!big) L.polyline(pts,{color:'#000', weight:5, opacity:0.35, interactive:false}).addTo(L_routes);
-        L.polyline(pts,big?{renderer:rnd, color, weight:2, opacity:0.8, dashArray:'8 6'}:{color, weight:2.6, opacity:0.95, className:'route-anim'}).addTo(L_routes)
+        if(!big&&!hvLocalRoutes){ const back=curve(B.code,A.code,ref).map(([la,lo])=>[la,lo+off]); if(back.length) L.polyline(back,{color, weight:1.6, opacity:0.45, dashArray:'3 7', interactive:false}).addTo(L_routes); }
+        if(!big&&!hvLocalRoutes) L.polyline(pts,{color:'#000', weight:5, opacity:0.35, interactive:false}).addTo(L_routes);
+        L.polyline(pts,hvLocalRoutes?{color,weight:1,opacity:.16,dashArray:'4 10',interactive:false}:big?{renderer:rnd, color, weight:2, opacity:0.8, dashArray:'8 6'}:{color, weight:2.6, opacity:0.95, className:'route-anim'}).addTo(L_routes)
           .bindTooltip(`${r.stops.join(' → ')}${plan.points.length>2?` · détour d’espace aérien (+${Math.max(0,Math.round(plan.distance-dist(A.code,B.code))).toLocaleString('fr-FR')} km)`:''}`,{sticky:true});
       }
       r.stops.slice(1,-1).forEach(c=>{
