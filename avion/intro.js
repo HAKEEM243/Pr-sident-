@@ -1,6 +1,6 @@
 /* =========================================================
    Hakvision Empire — 🎬 scénario d'ouverture
-   Un petit film d'environ 6 secondes avant le jeu (il s'ouvre ensuite tout seul) :
+   Film complet à la demande, titre seul à la première visite :
    l'aube sur la ville → l'avion de la compagnie décolle
    → au-dessus des nuages → les lignes partent de
    votre hub vers le monde → titre « Hakvision Empire » et « Jouer ».
@@ -13,8 +13,8 @@
   function off(){ try{ return localStorage.getItem(OFF)==='1'; }catch(e){ return false; } }
   // jeux automatisés (contrôles avant mise en ligne) : pas de film, sauf si on le demande
   function canAuto(){ return !off()&&!(navigator.webdriver&&!window.SE_FORCE_INTRO); }
-  function seenRecently(){ try{ return Date.now()-(+sessionStorage.getItem('se-intro-at')||0)<20*60000; }catch(e){ return false; } }   // pas de film à chaque mise à jour automatique
-  var root=document.documentElement; if(canAuto()&&!seenRecently()) root.classList.add('se-intro');
+  function firstVisit(){ try{ return !localStorage.getItem('se-intro-brief')&&!localStorage.getItem('se-seen-ver')&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches; }catch(e){ return false; } }
+  var root=document.documentElement, brief=false, deadline=0;
   var st=document.createElement('style');
   st.textContent='html.se-intro body>*:not(#seIntro){visibility:hidden}'+
     '#seIntro{position:fixed;inset:0;z-index:2147483000;background:#020617;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none}'+
@@ -85,9 +85,10 @@
   function wrapCap(txt,k,y,size){ var words=txt.split(' '), lines=[''], max=W*0.86; g.font='700 '+size+'px system-ui'; for(var i=0;i<words.length;i++){ var tt=(lines[lines.length-1]+' '+words[i]).trim(); if(g.measureText(tt).width>max&&lines[lines.length-1]) lines.push(words[i]); else lines[lines.length-1]=tt; } for(i=0;i<lines.length;i++) caption(lines[i],k,y+i*size*1.25,size); }
 
   function frame(now){ if(done) return; raf=requestAnimationFrame(frame);
-    // horloge du film : chaque image avance d'au plus 1/20 s, même si le téléphone a calé (reprise du jeu, rattrapage, 3D) :
-    // le film ralentit un instant au lieu de sauter des scènes entières ; il ne démarre qu'après 2 images régulières
-    if(!t0){ t0=now; lastF=now; return; } var dF=now-lastF; lastF=now; if(warm<2){ if(dF<80) warm++; else warm=0; if(warm<2) return; } clk+=Math.min(dF,50); var t=clk/1000*SC;
+    if(!t0) t0=now;
+    clk=now-t0;
+    if(brief&&clk>=1000){finish();return;}
+    var t=brief?D+1+clk/1000:clk/1000*SC;
     try{ if(typeof G!=='undefined'&&G&&G.viewer&&!G.viewer.isDestroyed()&&G.viewer.useDefaultRenderLoop){ G.viewer.useDefaultRenderLoop=false; p3d=G.viewer; } }catch(e){}   /* la 3D cachée derrière le film ne calcule plus d'images pendant l'intro */
     var u=Math.min(W,H), horizon=H*0.66;
     // ciel : nuit → aube dorée → plein jour
@@ -146,18 +147,20 @@
       g.restore(); if(!endBox.classList.contains('on')) endBox.classList.add('on'); }
     if(t>D+4) finish();   // le titre reste ~1,5 s, puis le jeu s'ouvre tout seul
   }
-  function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.transition='opacity .6s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },650); } root.classList.remove('se-intro'); try{ if(p3d&&!p3d.isDestroyed()&&!(typeof TM!=='undefined'&&TM.open)) p3d.useDefaultRenderLoop=true; }catch(e){} p3d=null; window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} try{ window.dispatchEvent(new Event('se-intro-end')); }catch(e){} }   /* le jeu reprend ce qu'il avait mis en attente (rattrapage, mise à jour) */
+  function finish(){ if(done) return; done=true; clearTimeout(deadline); cancelAnimationFrame(raf); try{ sessionStorage.setItem('se-intro-at',String(Date.now())); }catch(e){} var o2=ov; ov=null; if(o2){ o2.style.pointerEvents='none'; o2.style.transition='opacity .12s'; o2.style.opacity='0'; setTimeout(function(){ if(o2.parentNode) o2.parentNode.removeChild(o2); },140); } root.classList.remove('se-intro'); try{ if(p3d&&!p3d.isDestroyed()&&!(typeof TM!=='undefined'&&TM.open)) p3d.useDefaultRenderLoop=true; }catch(e){} p3d=null; window.removeEventListener('resize',resize); try{ window.dispatchEvent(new Event('resize')); }catch(e){} try{ window.dispatchEvent(new Event('se-intro-end')); }catch(e){} }   /* le jeu reprend ce qu'il avait mis en attente (rattrapage, mise à jour) */
   window.seIntroFinish=finish;
-  function start(){ if(!document.body){ return setTimeout(start,30); } if(ov) return;
+  function start(short=false){ if(!document.body){ return setTimeout(()=>start(short),30); } if(ov) return; brief=short===true;
     done=false; t0=0; lastF=0; clk=0; warm=0; root.classList.add('se-intro');
     ov=document.createElement('div'); ov.id='seIntro'; ov.innerHTML='<canvas></canvas><button class="sk" type="button">Passer ⏭</button><div class="end"><button class="go" type="button">▶ Jouer</button><button class="no" type="button">Ne plus montrer cette intro</button></div>';
     document.body.appendChild(ov); cv=ov.querySelector('canvas'); g=cv.getContext('2d'); endBox=ov.querySelector('.end');
     ov.querySelector('.sk').onclick=finish; ov.querySelector('.go').onclick=finish; ov.querySelector('.no').onclick=function(){ try{ localStorage.setItem(OFF,'1'); }catch(e){} finish(); };
+    if(brief){ try{ localStorage.setItem('se-intro-brief','1'); }catch(e){} endBox.style.display='none'; }
+    deadline=setTimeout(finish,brief?1000:8500);
+    if(!g){finish();return;}
     resize(); window.addEventListener('resize',resize); raf=requestAnimationFrame(frame); }
   window.seIntroPlay=function(){ start(); };
   window.seIntroOn=function(){ return !!ov&&!done; };
   window.seIntroT=function(){ return clk/1000*SC; };   // temps du film (contrôles)   // film à l'écran : le jeu diffère ses gros calculs (rattrapage, mise à jour, dessin caché)   // bouton « Revoir l'intro »
-  // ouverture du jeu : au chargement, et quand on revient dans le jeu après 20 min (sur iPhone l'application reste ouverte en arrière-plan)
-  var hidAt=0; document.addEventListener('visibilitychange',function(){ if(document.hidden){ hidAt=Date.now(); return; } if(hidAt&&Date.now()-hidAt>20*60000&&canAuto()&&!ov) start(); hidAt=0; });
-  if(canAuto()&&!seenRecently()){ if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start(); }
+  function welcome(){ if(canAuto()&&firstVisit()&&!document.hidden) start(true); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',welcome,{once:true}); else welcome();
 })();
