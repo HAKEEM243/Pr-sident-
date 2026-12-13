@@ -23,19 +23,42 @@ const REP_MODEL={prop:'AT76', rj:'CRJ9', nb:'A20N', wb:'B789', quad:'B748', conc
 const liveryOf=ac=>{ const b=(ac&&ac.expo&&ac.livery)||S.livery||(typeof lvHomeCD==='function'&&lvHomeCD()&&typeof LV_RDC!=='undefined'?{...LV_RDC}:null)||S.company.color, t=ac&&ac.expo?ac.expo.cname:S.company.name; return b&&typeof b==='object'?{...b,title:t}:{tail:b,stripe:b,title:t}; };
 function modelInfo(m,color,lite){ return AC3D.uri(m,color,lite); }
 // téléphone (hors qualité Haute) : modèles légers pour les avions des autres compagnies (un modèle par couleur de compagnie = beaucoup de mémoire graphique)
-const acLite=()=>typeof GQ!=='undefined'&&GQ.mob&&!GQ.hq;
+const acLite=()=>typeof GQ!=='undefined'&&GQ.mode!=='h';
 // téléphone : seul l'avion suivi a le modèle détaillé, les autres avions du joueur prennent le modèle léger
 const acLiteFor=ac=>acLite()&&!(G&&G.follow===ac.id);
 
 /* ---------- ouverture / fermeture ---------- */
-async function open3D(){
+let openingGlobe=null, startingViewer=null;
+function open3D(){
+  if(!openingGlobe) openingGlobe=startGlobeView().catch(err=>{
+    log3D('démarrage',String(err)); releaseGlobe();
+    fail3D('Impossible de préparer la scène. La carte 2D reste disponible.');
+    return false;
+  }).finally(()=>{openingGlobe=null;});
+  return openingGlobe;
+}
+function globeVisible(){
+  return !document.hidden&&!$('#globe').hidden&&!(typeof TM!=='undefined'&&TM.open)&&!(window.seIntroOn&&window.seIntroOn());
+}
+function releaseGlobe(){
+  const old=G; G=null;
+  GQ.mode='l'; GQ.hq=false; GQ.mini=true;
+  try{localStorage.setItem('se-q','l');}catch(e){}
+  close3D();
+  if(!old){try{startingViewer?.destroy();}catch(e){} startingViewer=null;return;}
+  clearInterval(old.loop);
+  try{old.viewer.useDefaultRenderLoop=false;}catch(e){}
+  forget3D();
+  setTimeout(()=>{try{unhook3D(old.viewer);old.viewer.destroy();}catch(e){}},0);
+}
+async function startGlobeView(){
   toast('🌍 Chargement de la vue 3D…','info');
   try{ await loadCesium(); }catch(e){ toast('⛔ Impossible de charger le moteur 3D (connexion Internet ?)','bad'); return false; }
   if(UI.mobile) setTab('map');
   document.body.classList.add('globe-on'); $('#globe').hidden=false; $('#globeHud').hidden=false;
-  if(!G){ try{ log3D('ouverture',GQ.mode); initGlobe(); }catch(e){ log3D('erreur au démarrage',String(e&&e.message||e)); try{ if(G&&G.viewer) G.viewer.destroy(); }catch(_){} G=null; close3D();
+  if(!G){ try{ log3D('ouverture',GQ.mode); initGlobe(); }catch(e){ log3D('erreur au démarrage',String(e&&e.message||e)); try{ releaseGlobe(); }catch(_){}
       fail3D('La 3D n’a pas pu démarrer : '+String(e&&e.message||e).slice(0,140)); return false; } }
-  else G.viewer.resize();
+  else {G.viewer.resize(); G.viewer.useDefaultRenderLoop=globeVisible();}
   live3D(true);
   if(GQ.crashed){ GQ.crashed=false; toast('🪶 La 3D avait fait fermer la page : mode Minimal activé (⚙️ pour changer)','info'); }
   if(GQ.mig){ GQ.mig=false; toast('🪶 3D en mode Minimal sur téléphone pour qu’elle ne coupe plus. Touchez ⚙️ Minimal pour essayer Éco ou Haute.','info'); }
@@ -60,7 +83,7 @@ setInterval(()=>{ try{ if(typeof G==='undefined'||!G||!G.viewer||$('#globe').hid
   G.bbT=G.bbT||Date.now(); const m=performance.memory?' · mém '+Math.round(performance.memory.usedJSHeapSize/1e6)+' Mo':'';
   localStorage.setItem('se-3d-bb',`après ${Math.round((Date.now()-G.bbT)/1000)} s · ${GQ.mode} · ville×${(typeof cityK==='function'?cityK():1).toFixed(2)} · ${Cesium.Math.toDegrees(c.latitude).toFixed(3)},${Cesium.Math.toDegrees(c.longitude).toFixed(3)} à ${Math.round(c.height)} m · quartiers ${G.osmPin?G.osmPin.size:0} · maisons ${fh} · cases ${G.osm?G.osm.cells.size:0} · routes ${typeof RD!=='undefined'?RD.roads.length:0} · voitures ${typeof RD!=='undefined'?RD.cars.length:0} · objets ${sc.primitives.length} · entités ${G.viewer.entities.values.length}${G.follow?' · suit un avion':''}${G.tiles?' · Google 3D':''}${m}`); }catch(e){} },15000);
 function live3D(on){ try{ if(on&&!$('#globe').hidden&&!document.hidden) localStorage.setItem('se-3d-live','1'); else localStorage.removeItem('se-3d-live'); }catch(e){} }
-document.addEventListener('visibilitychange',()=>{ live3D(!document.hidden); if(!document.hidden&&G&&G.snowOn) snowStart3D(); });
+document.addEventListener('visibilitychange',()=>{ live3D(!document.hidden); if(G?.viewer&&!G.viewer.isDestroyed()) G.viewer.useDefaultRenderLoop=globeVisible(); if(!document.hidden&&G&&G.snowOn) snowStart3D(); });
 window.addEventListener('pagehide',()=>live3D(false));
 // téléphone : 30 s après la fermeture, la 3D est entièrement libérée (mémoire graphique rendue à l'iPhone) ; elle se reconstruit à la prochaine ouverture
 /* Vue 3D détruite : chaque module lâche ses objets de l'ancienne scène (sinon la mémoire n'est jamais rendue,
@@ -84,7 +107,8 @@ function forget3D(){
 }
 function close3D(){
   live3D(false);   /* la vue reste en mémoire : la détruire puis la recréer coûte ~40 Mo à chaque fois (caches internes de Cesium) */
-  globeFollow(null);
+  if(G?.viewer) G.viewer.useDefaultRenderLoop=false;
+  try{globeFollow(null);}catch(e){}
   document.body.classList.remove('globe-on'); $('#globe').hidden=true; $('#globeHud').hidden=true;
   const h=$('#rfsHud'); if(h) h.hidden=true;
   setTimeout(()=>map&&map.invalidateSize(),60);
@@ -135,20 +159,22 @@ const GQ=(()=>{ let v=null; try{ v=localStorage.getItem('se-q'); }catch(e){} con
   if(crashed) try{ const k=Math.max(0.25,(+localStorage.getItem('se-city-k')||1)/2); localStorage.setItem('se-city-k',String(k)); }catch(e){}
   // boîte noire : ce que la 3D affichait juste avant le plantage (visible dans 🩺 Diagnostic)
   if(crashed) try{ const bb=localStorage.getItem('se-3d-bb'); if(bb) log3D('plantage',bb); }catch(e){}
-  if(crashed&&v!=='l'){ v=mob?'l':'e'; try{ localStorage.setItem('se-q',v); }catch(e){} }
+  if(crashed&&v!=='l'){ v='l'; try{ localStorage.setItem('se-q',v); }catch(e){} }
   // une fois : les téléphones passent en Minimal (la 3D coupait sur iPhone) ; on peut remonter la qualité avec ⚙️
   let mig=false; try{ if(mob&&localStorage.getItem('se-q-v2')!=='1'){ localStorage.setItem('se-q-v2','1'); if(v!=='l'){ v='l'; mig=true; localStorage.setItem('se-q','l'); } } }catch(e){}
   const mode=(v==='l'||v==='e'||v==='h'||v==='a')?v:(mob?'l':'a'); return {mode, hq:mode==='h'||mode==='a', mini:mode==='l', mob, crashed, mig}; })();   // e = éco, h = haute, a (défaut) = haute avec allègement doux si la vue rame ; téléphone : FXAA au lieu du MSAA
-function applyQuality(){ if(!G) return; const V=G.viewer, sc=V.scene; GQ.hq=GQ.mode==='h'||GQ.mode==='a'; GQ.mini=GQ.mode==='l'; if(GQ.mini) G.lite=true;
-  try{ sc.msaaSamples=(GQ.hq&&!GQ.mob)?4:1; sc.postProcessStages.fxaa.enabled=true; }catch(e){}
+function applyQuality(){ if(!G) return; const V=G.viewer, sc=V.scene; GQ.hq=GQ.mode==='h'||GQ.mode==='a'; GQ.mini=GQ.mode==='l'; if(GQ.mini) G.lite=true; else if(!G.safe&&!(window.SE_P3>=3)) G.lite=false;
+  try{ sc.msaaSamples=1; sc.postProcessStages.fxaa.enabled=true; }catch(e){}
   // Cesium dessine à (rapport de pixels de l'écran × resolutionScale) quand useBrowserRecommendedResolution est faux, et à 1 pixel CSS sinon (flou sur un écran rétina)
-  try{ const dpr=window.devicePixelRatio||1; V.useBrowserRecommendedResolution=false; G.resBase=Math.min(dpr,GQ.mob?1.6:2)/dpr; V.resolutionScale=GQ.hq?G.resBase:GQ.mini?Math.min(dpr,1.3)/dpr:Math.min(dpr,GQ.mob?1.45:1.25)/dpr; }catch(e){}   // Minimal et Éco plus nets (1 pixel CSS était flou sur iPhone)
+  try{ const dpr=window.devicePixelRatio||1; V.useBrowserRecommendedResolution=false; const pixels=Math.max(1,innerWidth*innerHeight), budget=GQ.mini?520000:GQ.mode==='e'?820000:GQ.mode==='h'?2300000:1200000;
+    G.resBase=Math.min(dpr,GQ.mode==='h'?1.5:1,Math.sqrt(budget/pixels))/dpr;
+    V.resolutionScale=G.resBase; }catch(e){}
   // relief : réglages d'origine (un sol plus grossier faisait traverser la piste à l'avion au décollage et à l'atterrissage)
-  try{ sc.globe.tileCacheSize=GQ.mob?100:300; }catch(e){}
-  try{ sc.globe.maximumScreenSpaceError=GQ.hq?1.4:GQ.mini?2.0:1.8; sc.globe.showWaterEffect=!(GQ.mob&&!GQ.hq); sc.postProcessStages.fxaa.enabled=true; if(G.clouds) G.clouds.show=!(GQ.mob&&!GQ.hq)&&!GQ.mini; sc.fog.enabled=!GQ.mini; if(GQ.mini){ sc.globe.showWaterEffect=false; sc.globe.showGroundAtmosphere=false; sc.globe.tileCacheSize=60; } if(G3night) G3night.show=!GQ.mini; }catch(e){}
+  try{ sc.globe.tileCacheSize=GQ.mob?65:GQ.mode==='h'?180:100; }catch(e){}
+  try{ sc.globe.maximumScreenSpaceError=GQ.hq?1.4:GQ.mini?2.0:1.8; sc.globe.showWaterEffect=GQ.mode==='h'; sc.postProcessStages.fxaa.enabled=true; if(G.clouds) G.clouds.show=GQ.mode==='h'&&!GQ.mini; sc.fog.enabled=!GQ.mini; if(GQ.mini){ sc.globe.showWaterEffect=false; sc.globe.showGroundAtmosphere=false; sc.globe.tileCacheSize=60; } if(G3night) G3night.show=!GQ.mini; }catch(e){}
   // téléphone : 30 images/s max en Éco (moins de chauffe, donc moins de ralentissements au bout de quelques minutes)
-  try{ V.targetFrameRate=(GQ.mob&&!GQ.hq)?30:undefined; }catch(e){}
-  G.rivalCap=GQ.mini?6:undefined; G.rivAt=0; G.perf=null; }
+  try{ V.targetFrameRate=(GQ.mode!=='h')?30:undefined; }catch(e){}
+  G.rivalCap=GQ.mini?3:GQ.mode==='h'?24:8; G.rivAt=0; G.perf=null; }
 // fonds de carte de la vue 3D (mêmes sources libres que la carte 2D)
 const ESRI3='https://server.arcgisonline.com/ArcGIS/rest/services/';
 const BASE3D={
@@ -174,9 +200,9 @@ function initGlobe(){
   const C=Cesium; C.Ion.defaultAccessToken=''; patchCesium(C); G3night=null;
   const base0=BASE3D[(()=>{ try{ return localStorage.getItem('se-3dstyle'); }catch(e){ return null; } })()]||BASE3D.hybrid;
   const viewer=new C.Viewer('globe',{ baseLayer:new C.ImageryLayer(base0.make(C)[0]), baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
-    navigationHelpButton:false, animation:false, timeline:false, fullscreenButton:false, infoBox:false, selectionIndicator:false, msaaSamples:GQ.hq&&!GQ.mob?4:1, scene3DOnly:true,
+    navigationHelpButton:false, animation:false, timeline:false, fullscreenButton:false, infoBox:false, selectionIndicator:false, msaaSamples:1, scene3DOnly:true,
     // téléphone : pas d'anticrénelage du tampon principal ni de transparence « indépendante de l'ordre » (plusieurs images plein écran en plus) — c'est ce qui saturait la mémoire graphique de l'iPhone
-    orderIndependentTranslucency:!window.SE_NO_OIT&&!GQ.mob, contextOptions:GQ.mob?{webgl:{antialias:false, powerPreference:'default', preserveDrawingBuffer:false}, allowTextureFilterAnisotropic:false}:undefined });
+    orderIndependentTranslucency:!window.SE_NO_OIT&&!GQ.mob&&GQ.mode==='h', contextOptions:GQ.mode!=='h'||GQ.mob?{webgl:{antialias:false, powerPreference:'default', preserveDrawingBuffer:false}, allowTextureFilterAnisotropic:false}:undefined });
   { const extra=base0.make(C).slice(1); G3labels=extra.map(pv=>viewer.imageryLayers.addImageryProvider(pv)); }
   // la nuit, les villes s'allument : images « Black Marble » de la NASA (GIBS, libres d'accès), affichées seulement du côté nuit du globe
   if(!GQ.mini) try{ const nl=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', maximumLevel:8, credit:'Lumières nocturnes : NASA Black Marble (GIBS)'}),1);
@@ -192,17 +218,20 @@ function initGlobe(){
   try{ if(typeof TERRAIN!=='undefined'&&TERRAIN.on&&!GQ.mini){ terrFlattenNetwork(); sc.globe.terrainProvider=terrainProvider(); sc.globe.depthTestAgainstTerrain=true; } }catch(e){ console.warn(e); }
   try{ sc.globe.showGroundAtmosphere=true; sc.globe.atmosphereLightIntensity=12; sc.skyAtmosphere.atmosphereLightIntensity=40; }catch(e){}
   // filet de sécurité : si le rendu plante, on retire les décors optionnels et on redémarre
+  startingViewer=viewer;
   viewer.showRenderLoopErrors=false;
-  sc.canvas.addEventListener('webglcontextlost',viewer._seLost=ev=>{ ev.preventDefault(); log3D('contexte graphique perdu',GQ.mode); cityLiteBump();
+  sc.canvas.addEventListener('webglcontextlost',viewer._seLost=ev=>{ ev.preventDefault(); if(G?.viewer!==viewer) return; log3D('contexte graphique perdu',GQ.mode); cityLiteBump();
     const again=Date.now()-(window._se3dLost||0)<30000; window._se3dLost=Date.now();
     GQ.mode='l'; GQ.mini=true; GQ.hq=false; try{ localStorage.setItem('se-q','l'); }catch(e){}
-    const g=G, fol=g&&g.follow; G=null; setTimeout(()=>{ try{ clearInterval(g.loop); unhook3D(g.viewer); g.viewer.destroy(); }catch(e){} forget3D(); },0);
-    if(again){ live3D(false); try{ close3D(); }catch(e){} fail3D('Le téléphone a coupé la carte graphique deux fois de suite (mémoire graphique pleine).'); return; }
+    const g=G, fol=g&&g.follow; G=null; setTimeout(()=>{ try{ clearInterval(g.loop); unhook3D(g.viewer); g.viewer.destroy(); }catch(e){} if(!G) forget3D(); },0);
+    if($('#globe').hidden) return;
+    if(again||document.hidden||document.body.classList.contains('apClose')){ live3D(false); try{ close3D(); }catch(e){} fail3D('Le contexte graphique a été perdu. Retour sur la carte pour éviter une nouvelle coupure.'); return; }
     // première coupure : on relance tout seul la 3D en mode Minimal, sans quitter l'écran
     toast('⚙️ Le téléphone a manqué de mémoire graphique : relance de la 3D en mode Minimal…','warn');
-    setTimeout(()=>{ if($('#globe').hidden) return; try{ initGlobe(); globeSync(true); if(fol&&S.fleet.some(a=>a.id===fol)) globeFollow(fol); renderGlobeHud(); log3D('relance minimale','ok'); }
-      catch(e){ log3D('relance impossible',String(e&&e.message||e)); try{ close3D(); }catch(_){} toast('⛔ La 3D ne peut pas redémarrer sur cet appareil','bad'); } },700); },false);
+    setTimeout(()=>{ if(G||$('#globe').hidden) return; if(document.hidden){ close3D();return; } try{ initGlobe(); globeSync(true); if(fol&&S.fleet.some(a=>a.id===fol)) globeFollow(fol); renderGlobeHud(); log3D('relance minimale','ok'); }
+      catch(e){ log3D('relance impossible',String(e&&e.message||e)); try{ releaseGlobe(); }catch(_){} toast('⛔ La 3D ne peut pas redémarrer sur cet appareil','bad'); } },700); },false);
   sc.renderError.addEventListener(viewer._seErr=(scene,err)=>{
+    if(G?.viewer!==viewer) return;
     console.warn('rendu 3D',err); log3D('erreur de rendu',String(err&&err.message||err)); G.safe=(G.safe||0)+1;
     // on compte les erreurs rapprochées : quelques erreurs isolées sur une longue session ne doivent pas figer la 3D
     const now=Date.now(); G.errT=(G.errT||[]).filter(t=>now-t<30000); G.errT.push(now); const burst=G.errT.length; if(GQ.mode!=='e'&&GQ.mode!=='l'){ GQ.mode='e'; try{ localStorage.setItem('se-q','e'); }catch(e){} try{ applyQuality(); }catch(e){} }
@@ -215,13 +244,14 @@ function initGlobe(){
     // 2e erreur : aéroport allégé (pistes, terminal, tour, passerelles) au lieu de tout supprimer ; 4e : plus de décor
     if(G.safe>=2&&!G.lite){ G.lite=true; try{ worldClear(); sc.globe.showWaterEffect=false; }catch(e){} toast('⚙️ Aéroport 3D allégé pour cet appareil (décollages et atterrissages toujours visibles)','info'); }
     if(G.safe>=4){ try{ worldClear(); }catch(e){} G.noWorld=true; }
-    if(burst<6) setTimeout(()=>{ try{ viewer.useDefaultRenderLoop=true; }catch(e){} },300);   // on relance toujours le rendu…
-    else { log3D('fermeture','trop d’erreurs de rendu en 30 s'); try{ close3D(); }catch(e){} fail3D('La 3D a rencontré trop d’erreurs d’affichage d’affilée sur cet appareil. Elle est passée en mode Minimal : réessayez.'); }   // …sauf si les erreurs s'enchaînent : on ferme proprement au lieu de figer l'écran
+    if(burst<3) setTimeout(()=>{ try{ if(G?.viewer===viewer&&globeVisible()) viewer.useDefaultRenderLoop=true; }catch(e){} },300);   // on relance toujours le rendu…
+    else { log3D('fermeture','trop d’erreurs de rendu en 30 s'); try{ releaseGlobe(); }catch(e){} fail3D('La 3D a rencontré trop d’erreurs d’affichage d’affilée sur cet appareil. Elle est passée en mode Minimal : réessayez.'); }   // …sauf si les erreurs s'enchaînent : on ferme proprement au lieu de figer l'écran
   });
   sc.globe.enableLighting=true; sc.globe.dynamicAtmosphereLighting=true; sc.skyAtmosphere.show=true; sc.fog.enabled=true; sc.fog.density=0.00012;
   sc.globe.depthTestAgainstTerrain=false; sc.highDynamicRange=false; sc.globe.maximumScreenSpaceError=GQ.hq?1.4:GQ.mini?2.0:1.8;
   viewer.clock.shouldAnimate=false;
   G={viewer, baseKey:(BASE3D[(()=>{ try{ return localStorage.getItem('se-3dstyle'); }catch(e){ return null; } })()]?localStorage.getItem('se-3dstyle'):'hybrid'), planes:new Map(), rivals:[], routes:[], airports:[], follow:null, cam:{mode:'chase',h:0,p:-9,range:120}, lighting:true, tiles:null, simAt:performance.now(), simTime:S.time, att:new Map(), trail:[], hudAt:0, forceDay:(()=>{ try{ return localStorage.getItem('se-day')==='1'; }catch(e){ return false; } })()};
+  startingViewer=null;
   G.forceNight=!G.forceDay&&(()=>{ try{ return localStorage.getItem('se-night')==='1'; }catch(e){ return false; } })();
   G.snowOn=(()=>{ try{ return localStorage.getItem('se-snow')==='1'; }catch(e){ return false; } })();
   applyQuality();
@@ -239,8 +269,8 @@ function initGlobe(){
   const hub=AP(S.company.hub);
   viewer.camera.setView({destination:C.Cartesian3.fromDegrees(hub.lon, hub.lat-18, 7.5e6), orientation:{heading:0, pitch:C.Math.toRadians(-70), roll:0}});
   const key=localStorage.getItem(GKEY);
-  if(key && localStorage.getItem('cst-3dtiles')==='1'){ if(GQ.crashed&&GQ.mob){ try{ localStorage.setItem('cst-3dtiles','0'); }catch(e){} toast('🏙️ Villes 3D Google coupées (trop lourdes pour ce téléphone) : réactivez-les si vous voulez','info'); } else toggleGoogle3D(true); }
-  G.loop=setInterval(()=>{ if(!$('#globe').hidden) globeSync(false); },1000);
+  if(key && localStorage.getItem('cst-3dtiles')==='1'){ if(GQ.crashed||GQ.mini){ toast('Villes 3D suspendues en mode Minimal','info'); } else toggleGoogle3D(true); }
+  G.loop=setInterval(()=>{ if(G?.viewer===viewer&&globeVisible()) globeSync(false); else if(G?.viewer===viewer&&viewer.useDefaultRenderLoop) viewer.useDefaultRenderLoop=false; },1000);
   sc.preRender.addEventListener(globeFollowTick);
   if(!GQ.mini) try{ G.clouds=sc.primitives.add(new C.CloudCollection({noiseDetail:16})); }catch(e){ G.clouds=null; }
 }
@@ -345,10 +375,10 @@ function globeSync(full){
   const seen=new Set();
   // téléphone : seulement les 25 avions les plus proches de ce qu'on regarde (+ l'avion suivi) — une grosse flotte saturait la mémoire
   let keep=null;
-  if(typeof GQ!=='undefined'&&GQ.mob&&!GQ.hq){ try{ let ref=null; const f=G.follow&&S.fleet.find(a=>a.id===G.follow), fs=f&&f.flight&&flightState(f);
+  if(typeof GQ!=='undefined'){ try{ let ref=null; const f=G.follow&&S.fleet.find(a=>a.id===G.follow), fs=f&&f.flight&&flightState(f);
       if(fs) ref={lat:fs.lat,lon:fs.lon}; else { const cp=V.camera.positionCartographic; if(cp) ref={lat:C.Math.toDegrees(cp.latitude),lon:C.Math.toDegrees(cp.longitude)}; }
       if(ref){ const L=[]; for(const ac of S.fleet){ if(ac.status!=='flight'||!ac.flight) continue; const st=flightState(ac); if(st) L.push([gcDist(ref,st),ac.id]); }
-        if(L.length>12){ L.sort((x,y)=>x[0]-y[0]); keep=new Set(L.slice(0,12).map(x=>x[1])); if(G.follow) keep.add(G.follow); if(typeof selectedPlane!=='undefined'&&selectedPlane) keep.add(selectedPlane); } } }catch(e){ keep=null; } }
+        const limit=GQ.mini?6:GQ.mode==='e'?10:GQ.mode==='h'?36:16; if(L.length>limit){ L.sort((x,y)=>x[0]-y[0]); keep=new Set(L.slice(0,limit).map(x=>x[1])); if(G.follow) keep.add(G.follow); if(typeof selectedPlane!=='undefined'&&selectedPlane) keep.add(selectedPlane); } } }catch(e){ keep=null; } }
   for(const ac of S.fleet){
     if(ac.status!=='flight'||!ac.flight) continue;
     if(keep&&!keep.has(ac.id)) continue;
@@ -457,7 +487,7 @@ function setCam(mode){
 }
 // régulateur de fluidité : si la vue 3D tourne sous ~22 images/s, le jeu s'allège par paliers (résolution, effets, avions lointains)
 function perfGov(){
-  if(!G||navigator.webdriver||window.SE_NO_PERF||GQ.mode!=='a') return;
+  if(!G||window.SE_NO_PERF||GQ.mode!=='a') return;
   const now=performance.now(), P=G.perf||(G.perf={t0:now,n:0,lvl:0}); P.n++;
   const el=now-P.t0; if(el<6000) return; const fps=P.n/(el/1000); P.t0=now; P.n=0;
   if(el>12000||document.hidden||P.lvl>=2) return;
@@ -547,7 +577,7 @@ async function toggleGoogle3D(on){
   if(on){
     try{
       // téléphone : bâtiments Google moins détaillés et cache limité (ils saturaient la mémoire de l'iPhone)
-      G.tiles=await C.Cesium3DTileset.fromUrl(`https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(key)}`,GQ.mob?{showCreditsOnScreen:true, maximumScreenSpaceError:GQ.hq?20:28, cacheBytes:96*1024*1024, maximumCacheOverflowBytes:32*1024*1024, skipLevelOfDetail:true, foveatedScreenSpaceError:true, dynamicScreenSpaceError:true}:{showCreditsOnScreen:true, maximumScreenSpaceError:12});
+      G.tiles=await C.Cesium3DTileset.fromUrl(`https://tile.googleapis.com/v1/3dtiles/root.json?key=${encodeURIComponent(key)}`,GQ.mob?{showCreditsOnScreen:true, maximumScreenSpaceError:GQ.hq?20:28, cacheBytes:96*1024*1024, maximumCacheOverflowBytes:32*1024*1024, skipLevelOfDetail:true, foveatedScreenSpaceError:true, dynamicScreenSpaceError:true}:{showCreditsOnScreen:true, cacheBytes:128*1024*1024,maximumCacheOverflowBytes:32*1024*1024,maximumScreenSpaceError:18});
       G.viewer.scene.primitives.add(G.tiles); G.viewer.scene.globe.show=false;
       localStorage.setItem('cst-3dtiles','1'); toast('🏙️ Villes 3D Google activées','ok');
     }catch(e){ G.tiles=null; toast('⛔ Villes 3D Google : clé refusée (activez « Map Tiles API »)','bad'); }
@@ -717,14 +747,14 @@ function airportsTick(p){
   const near=[]; for(const c of AIRPORT_CODES){ const a=AP(c); if(Math.abs(a.lat-here.lat)>3.5) continue; const d=gcDist(a,here); if(d<320) near.push([d,c,a]); }
   near.sort((x,y)=>x[0]-y[0]);
   if(typeof terrFlatten==='function'){ let fresh=false; for(const [d,c] of near) if(d<300&&terrFlatten(c)&&d<60) fresh=true; if(fresh) terrReload(); }
-  for(const [d,c,a] of near.filter(([d,c,a])=>d<90||a.cls>=3||S.hubs.includes(c)).slice(0,GQ.mob&&!GQ.hq?8:16)){
+  for(const [d,c,a] of near.filter(([d,c,a])=>d<90||a.cls>=3||S.hubs.includes(c)).slice(0,GQ.mini?3:GQ.mode!=='h'?5:10)){
     const big=a.cls>=3, mine=S.hubs.includes(c);
     const EL=(typeof gElev==='function'?gElev(c):0);
     N.ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(a.lon,a.lat,40+EL),
       label:{text:`✈ ${c} · ${a.city}`, font:`${big?'700 14px':'600 12px'} system-ui`, fillColor:mine?C.Color.fromCssColorString('#ffe066'):C.Color.fromCssColorString('#e0f2fe'), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0,-6), distanceDisplayCondition:new C.DistanceDisplayCondition(0,big?400000:150000), disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
     if(d>70) continue;
     const surf=[];
-    if(d<(G.lite?25:45)&&typeof airportProps==='function'){ try{ airportProps(c,N); }catch(e){ console.warn(e); } }
+    if(d<(G.lite?12:35)&&(GQ.mode==='h'||c===near[0][1]||d<5)&&typeof airportProps==='function'){ try{ airportProps(c,N); }catch(e){ console.warn(e); } }
     for(const r of runwaysOf(c)){
       const L=r.len, W=Math.max(23,r.wid||45), H=r.hdg;
       if(r._drawn===G.apNear) continue; // une seule fois par piste physique
