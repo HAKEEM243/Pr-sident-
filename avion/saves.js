@@ -29,13 +29,14 @@ function svValid(o){ return o&&o.company&&o.fleet&&o.time; }
 function saveAll(txt){
   if(!S) return;
   let lsOk=true;
-  try{ localStorage.setItem(SAVE_KEY,txt); }catch(e){ lsOk=false; try{ localStorage.removeItem(SAVE_KEY); }catch(_){} }
-  if(typeof indexedDB==='undefined'){ if(!lsOk) svWarn(); return; }
-  svPut('main',{txt, meta:svMeta(S)}).catch(()=>{ if(!lsOk) svWarn(); });
+  try{ localStorage.setItem(SAVE_KEY,txt); }catch(e){ lsOk=false; /* conserver la dernière copie lisible */ }
+  if(typeof indexedDB==='undefined'){ if(!lsOk) svWarn(); return lsOk; }
+  const written=svPut('main',{txt, meta:svMeta(S)}).catch(()=>{ if(!lsOk) svWarn(); return lsOk; });
   // secours automatique toutes les 10 minutes (4 derniers gardés)
   const now=Date.now();
   if(now-_svLastBk>10*60*1000){ _svLastBk=now; const k='bk:'+now;
     svPut(k,{txt, meta:svMeta(S)}).then(svKeys).then(ks=>{ const bk=ks.filter(x=>String(x).startsWith('bk:')).sort(); while(bk.length>4) svDel(bk.shift()); }).catch(()=>{}); }
+  return lsOk || written;
 }
 function svWarn(){ if(_svWarned) return; _svWarned=true; if(typeof toast==='function') toast('⚠️ La sauvegarde automatique a échoué (mémoire du téléphone pleine ?). Exportez votre partie : Plus → 💾 Sauvegardes.','bad'); }
 
@@ -116,11 +117,11 @@ function registerSaveActions(){
   MODALS.saves=()=>openSaves();
   Object.assign(ACTIONS,{
     saves:()=>openSaves(),
-    svNow:()=>{ save(); toast(`💾 Partie sauvegardée (${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})})`,'ok'); openSaves(); },
+    svNow:async()=>{ if(!await save()) return toast('Échec de la sauvegarde. Exportez votre partie dans Fichiers.','bad'); toast(`💾 Partie sauvegardée (${new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})})`,'ok'); openSaves(); },
     svSlot:async()=>{ save(); const label=prompt('Nom de cet emplacement :', `${S.company.name} — ${fmtDate(S.time)}`); if(label===null) return;
       try{ await svPut('slot:'+Date.now(),{txt:JSON.stringify(S),meta:svMeta(S),label:label.slice(0,60)}); toast('🗂️ Emplacement enregistré','ok'); }catch(e){ toast('⛔ Impossible d’enregistrer (mémoire pleine ?) : utilisez Exporter','bad'); }
       openSaves(); },
-    ngUpdate:async()=>{ toast('🔄 Mise à jour…','info'); try{ if(navigator.serviceWorker){ const rg=await navigator.serviceWorker.getRegistrations(); for(const x of rg) await x.unregister(); } if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); } }catch(e){} location.replace(location.pathname+'?u='+Date.now()); },
+    ngUpdate:async()=>{ toast('🔄 Mise à jour…','info'); try{ const reg=await navigator.serviceWorker?.getRegistration(); await reg?.update(); }catch(e){} location.replace(location.pathname+'?u='+Date.now()); },
     svLoad:async d=>{ toast('⏳ Ouverture de la partie…','info'); const r=await svGet(d.k).catch(()=>null); if(!r||!r.txt) return toast('⛔ Sauvegarde introuvable','bad'); applySave(r.txt, d.k.startsWith('bk:')?'Restaurer':'Charger'); },
     svDelete:async d=>{ if(!confirm('Supprimer cet emplacement ?')) return; await svDel(d.k); openSaves(); },
     svExport:()=>svExport(),

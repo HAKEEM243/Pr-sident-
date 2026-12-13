@@ -4,7 +4,7 @@
      public) est fournie avec le jeu et posée sous les images satellite.
      Sans réseau, on voit toujours les continents, les mers, le relief ;
      les endroits déjà regardés gardent leurs images détaillées.
-   • Dès qu'il y a du réseau (une fois), le jeu télécharge en arrière-plan
+   • Sur demande, le jeu télécharge en arrière-plan
      ce qu'il faut pour la 3D et la carte de votre région : ensuite tout
      marche en avion, sans Internet.
    • Sans réseau, les services en ligne (trafic réel, météo réelle…) se
@@ -38,6 +38,7 @@ function offTilesAround(lat,lon,z0,z1,r){ const out=[], n2=z=>2**z;
     for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy++){ const X=((x+dx)%n+n)%n, Y=y+dy; if(Y>=0&&Y<n) out.push([z,X,Y]); } }
   return out; }
 function offPrecache(manual){
+  if(OFF.busy) return;
   if(!('serviceWorker' in navigator)||!navigator.serviceWorker.controller){ if(manual) toast('📴 Le mode hors ligne sera prêt après la prochaine ouverture du jeu (avec réseau).','info'); return; }
   if(!offNet()){ if(manual) toast('📴 Pas de réseau : reconnectez-vous une fois pour télécharger la 3D et les cartes.','bad'); return; }
   const base=location.href.replace(/[#?].*$/,'').replace(/[^/]*$/,'');
@@ -93,9 +94,7 @@ function offHook(){ if(offHook.done) return; offHook.done=true;
   if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message',offOnMsg);
   setInterval(()=>{ try{ if(typeof map!=='undefined'&&map) offEarth2D(map); if(typeof MM!=='undefined'&&MM.map) offEarth2D(MM.map); offWatch3D(); }catch(e){} },1000);
   window.addEventListener('offline',()=>{ try{ offEarth3D(true); }catch(e){} toast('📴 Plus de réseau : le jeu continue (carte et 3D avec les images gardées).','info'); });
-  window.addEventListener('online',()=>{ const s=offStatus(); if(!s||s.v!==OFF.ver) setTimeout(()=>{ OFF.quiet=true; offPrecache(false); },5000); });
-  // première fois (ou après une mise à jour du mode hors ligne) : téléchargement en arrière-plan, le plus tôt possible
-  const auto=()=>{ const s=offStatus(); if(!OFF.busy&&(!s||s.v!==OFF.ver||Date.now()-s.at>7*86400000)&&offNet()&&navigator.serviceWorker&&navigator.serviceWorker.controller){ OFF.quiet=!!s; offPrecache(false); } };
-  setTimeout(auto,4000); if('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('controllerchange',()=>setTimeout(auto,3000));
+  // Le jeu garde les ressources consultées. Le téléchargement complet
+  // (moteur, monde et aéroports) est lancé depuis le menu hors ligne.
 }
 if(typeof window!=='undefined') window.addEventListener('load',()=>setTimeout(()=>{ try{ offHook(); }catch(e){ console.warn(e); } },0));

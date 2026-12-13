@@ -136,7 +136,9 @@ function initMap(){
     .setView([AP(S.company.hub).lat, AP(S.company.hub).lon], runwaysOf(S.company.hub).length?13:6);
   L.control.zoom({position:'topleft'}).addTo(map);
   L.control.scale({position:'bottomleft', imperial:false}).addTo(map);
-  setMapStyle(localStorage.getItem(MAPSTYLE_KEY)||'hybrid', true);
+  let style;
+  try{ style=localStorage.getItem(MAPSTYLE_KEY); }catch{}
+  setMapStyle(style||'hybrid', true);
 
   map.createPane('night'); map.getPane('night').style.zIndex=350; map.getPane('night').style.pointerEvents='none';
   map.createPane('drc'); map.getPane('drc').style.zIndex=360; map.getPane('drc').style.pointerEvents='none';
@@ -279,7 +281,7 @@ function routeLegPath(f,t){
   return legPath({from:f,to:t,dist:dist(f,t),ownerCode:S.company.code,seed:Math.floor((S.time||0)/DAY)*3+(f<t?0:1)},getModel('A20N'));
 }
 // les tracés changent avec les vols : on redessine quand un nouveau jour commence ou qu'un vol part
-setInterval(()=>{ try{ if(typeof S==='undefined'||!S||!map) return; const k=Math.floor(S.time/DAY)+'|'+(S.fleet||[]).filter(a=>a.flight).map(a=>a.id+a.flight.li+(a.flight.legs[0].dep||0)).join(); if(k!==drawRoutes._k){ drawRoutes._k=k; drawRoutes(); } }catch(e){} },8000);
+setInterval(()=>{ try{ if(typeof S==='undefined'||!S||!map||mapCovered()) return; const k=Math.floor(S.time/DAY)+'|'+(S.fleet||[]).filter(a=>a.flight).map(a=>a.id+a.flight.li+(a.flight.legs[0].dep||0)).join(); if(k!==drawRoutes._k){ drawRoutes._k=k; drawRoutes(); } }catch(e){} },8000);
 let hvLocalRoutes=false;
 function drawRoutes(){
   if(!map) return;
@@ -671,7 +673,28 @@ function rivalTip(e){
     `<div class="mut">Liaison ${num(q.d)} km${mn?` · durée estimée ${fmtDur(mn*MIN)}`:''}${carrier&&carrier.price?` · tarif éco estimé ${fmtMoney(carrier.price)}`:''}</div>`+
     `<div class="rv-note">Avion, fréquence et passagers sont estimés par le jeu; ce n’est pas un manifeste réel.</div>`;
 }
+// Une première vue de la carte peut nécessiter des milliers de calculs de trajet.
+// Répartir les routes sur plusieurs images sans empiler les demandes.
+let rivalJob=null;
 function updateRival(){
+  if(!UI.mobile){ for(const _ of rivalFrames()){} return; }
+  if(mapCovered()||UI.catching||rivalJob) return;
+  const job=rivalJob=rivalFrames();
+  function next(){
+    if(job!==rivalJob) return;
+    if(mapCovered()||UI.catching||!MAPOPT.rival){
+      rivalJob=null;
+      if(!MAPOPT.rival) clearRivals();
+      return;
+    }
+    try{
+      if(job.next().done) rivalJob=null;
+      else requestAnimationFrame(next);
+    }catch(error){rivalJob=null;throw error;}
+  }
+  requestAnimationFrame(next);
+}
+function* rivalFrames(){
   if(!map) return;
   if(!MAPOPT.rival || !S.rivals){ if(rivalPool.size) clearRivals(); return; }
   const bounds=map.getBounds().pad(0.3), t=simNow(), c0=map.getCenter().lng, want=new Set();
@@ -681,7 +704,9 @@ function updateRival(){
   if(map.getZoom()>=4 && typeof visibleRealRoutes==='function') list.push(...visibleRealRoutes(map.getBounds().pad(0.1), c0, map.getZoom()>=7?32:75));
   const cap=map.getZoom()>=6?380:280;   // plus d'avions dans le ciel
   const vb=bounds, W=vb.getWest(), E=vb.getEast(), So=vb.getSouth(), No=vb.getNorth();
+  let start=performance.now();
   outer: for(const {R,r} of list){
+    if(UI.mobile && performance.now()-start>7){ yield; start=performance.now(); }
     const bb=routeBBox(r);   // ligne entièrement hors de l'écran : on ne calcule rien
     if(bb.maxLat<So||bb.minLat>No||![-360,0,360].some(o=>bb.maxLon+o>=W&&bb.minLon+o<=E)) continue;
     const sc=rivalSched(r); if(!sc) continue; const cnt=Math.min(typeof routeMoodFreq==='function'? Math.min(routeMoodFreq(r),5) : Math.min(r.freq,3), sc.nP);
@@ -720,13 +745,15 @@ function simNow(){
   if(S.paused) return S.time;
   return S.time + Math.min(now-_clk.perf,450)*SPEEDS[S.speed].mult;
 }
+function mapCovered(){
+  return UI.catching || document.hidden || document.body.classList.contains('globe-on') ||
+    (typeof TM!=='undefined' && TM.open) || (window.seIntroOn && seIntroOn());
+}
 let _rafT=0;
 function animateFrame(now){
   requestAnimationFrame(animateFrame);
-  if(!map||!S||document.hidden||map._animatingZoom) return;
-  if(window.seIntroOn&&seIntroOn()) return;   // intro à l'écran : la carte cachée ne s'anime pas
-  if(typeof TM!=='undefined'&&TM.open) return;   // aérogare ouverte par-dessus : la carte cachée ne s'anime pas (fluidité)
-  const n=planeMarkers.size+rivalPool.size, gap=n>260?50:n>120?30:15;
+  if(!map||!S||map._animatingZoom||mapCovered()) return;
+  const n=planeMarkers.size+rivalPool.size, gap=n>260?50:(UI.mobile||n>120)?30:15;
   if(now-_rafT<gap) return; _rafT=now;
   const t=simNow(), b=map.getBounds().pad(0.4);
   for(const [id,mk] of planeMarkers){
