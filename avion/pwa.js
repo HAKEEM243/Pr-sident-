@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261358';
+const GAME_VER='20261359';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(UI.awaitingResume) return;
@@ -84,6 +84,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['Avions sur la carte 2D','Les appareils reprennent les couleurs de leur livrée. Les proportions, les moteurs et les codes des modèles permettent de reconnaître votre flotte et les concurrents.'],
   ['Fluidité sur mobile','La carte se met au repos pendant les vols 3D. Pour préparer un voyage hors connexion, lancez le téléchargement depuis le menu Jouer sans réseau.'],
   ['Vols 3D','Moteur intégré au jeu, réglage automatique selon les images réellement affichées et retour à la carte en cas de coupure répétée.'],
   ['Gestion des tarifs','Dans une ligne auditée, comparez les recettes en classe économique avant de changer le prix.'],
