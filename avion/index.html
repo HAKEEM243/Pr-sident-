@@ -5,7 +5,7 @@
 <meta name="se-ver" content="20261353">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
-<title>Hakvision Empire · 20261355.2</title>
+<title>Hakvision Empire · 20261356</title>
 <meta name="description" content="Hakvision Empire : créez votre compagnie aérienne n’importe où dans le monde. 3 200 aéroports, 68 avions réels, concurrents IA, carte satellite et mode pilote.">
 <meta name="theme-color" content="#0b1220">
 <link rel="manifest" href="manifest.webmanifest">
@@ -662,7 +662,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 .pc-bp{display:flex;gap:8px;background:linear-gradient(135deg,#1e3a5f,#0f2744);border:1px dashed var(--gold,#ffd60a);border-radius:10px;padding:10px;margin:6px 0}.pc-bp>div{flex:1}.pc-bp small{display:block;font-size:10px;opacity:.7;margin-top:4px}.pc-bp b{display:block;font-size:14px}.pc-barcode{display:flex;gap:1px;height:34px;align-items:stretch;background:#fff;padding:4px 6px;border-radius:6px;margin-bottom:6px}.pc-barcode i{display:block;background:#111;flex:none}
 .cal-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}.cal-hours{display:flex;justify-content:space-between;margin-left:64px;font-size:10px;opacity:.6}.cal-row{display:flex;align-items:stretch;gap:6px;margin:3px 0}.cal-day{width:58px;flex:none;font-size:12px;line-height:1.1;padding-top:4px}.cal-day small{display:block;opacity:.65;font-size:10px}.cal-row.today .cal-day{color:var(--gold,#ffd60a)}.cal-track{position:relative;flex:1;height:34px;background:rgba(255,255,255,.05);border-radius:6px;overflow:hidden}.cal-row.today .cal-track{outline:1px solid var(--gold,#ffd60a)}.cal-grid{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.12)}.cal-blk{position:absolute;border-radius:4px;font-size:10px;line-height:15px;color:#fff;padding:2px 3px;overflow:hidden;white-space:nowrap;text-shadow:0 1px 1px #0008;opacity:.92}
 </style>
-<script src="intro.js?v=20261353"></script>
+<script src="intro.js?v=20261356"></script>
 </head>
 <body>
 <div id="app">
@@ -783,7 +783,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
 <script src="pilot.js?v=20261353"></script>
 <script src="actions.js?v=20261353"></script>
 <script src="aircraft3d.js?v=20261355"></script>
-<script src="globe.js?v=20261355"></script>
+<script src="globe.js?v=20261356"></script>
 <script src="vision3d.js?v=20261353"></script>
 <script src="live-data.js?v=20261353"></script>
 <script src="terrain.js?v=20261353"></script>
@@ -882,7 +882,7 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
    }finally{sat.disabled=false;}
  };
  document.getElementById('hvShare').onclick=async()=>{
-   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261355.2';
+   const url='https://hakeem243.github.io/Pr-sident-/avion/?v=20261356';
    try{if(navigator.share){await navigator.share({title:'Hakvision Empire',url}); return;}}
    catch(e){if(e.name==='AbortError') return;}
    try{await navigator.clipboard.writeText(url); toast('Lien du jeu copié','ok');}
@@ -936,13 +936,15 @@ body.apClose #globeHud>*{flex:none;white-space:nowrap}
        heading=r.hdg+90*ap.side;
      }
      const alt=typeof gElev==='function'?gElev(code):0;
+     const activeViewer=G.viewer;
      view.selectedIndex=1;
      view.onchange=()=>{
+       if(!G||G.viewer!==activeViewer||activeViewer.isDestroyed())return;
        const [distance,height,angle]=[[.48,155,0],[.21,17,26],[1.12,830,-32]][view.selectedIndex];
        const bearing=heading+angle, eye=destPt(center.lat,center.lon,(bearing+540)%360,distance);
        G.viewer.camera.flyTo({destination:C.Cartesian3.fromDegrees(eye.lon,eye.lat,alt+height),
-         orientation:{heading:C.Math.toRadians(bearing),pitch:-Math.atan2(height-9,distance*1000),roll:0},duration:1.35,
-         complete:()=>{if(G?.viewer&&!G.follow&&!document.getElementById('globe').hidden){nightTick({st:center}); airportsTick({st:center});}}
+         orientation:{heading:C.Math.toRadians(bearing),pitch:-Math.atan2(height-9,distance*1000),roll:0},duration:GQ.mini||GQ.mode!=='h'?0:1.35,
+         complete:()=>{if(G?.viewer===activeViewer&&!G.follow&&!document.getElementById('globe').hidden){nightTick({st:center}); airportsTick({st:center});}}
        });
      };
      document.body.classList.add('apClose'); views.hidden=false; cleanView(); view.onchange();
