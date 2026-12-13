@@ -4,7 +4,7 @@
    poursuite façon simulateur (arrière, côté, avant, dessus, cockpit,
    rotation au doigt), HUD de vol, nuages, traînées, villes 3D Google.
    ============================================================ */
-const CESIUM_VER='1.146.0', CESIUM_BASE=`https://cdn.jsdelivr.net/npm/cesium@${CESIUM_VER}/Build/Cesium/`;
+const CESIUM_VER='1.146.0', CESIUM_BASE=`./lib/cesium-${CESIUM_VER}/`;
 let G=null;
 
 function loadCesium(){
@@ -28,7 +28,7 @@ const acLite=()=>typeof GQ!=='undefined'&&GQ.mode!=='h';
 const acLiteFor=ac=>acLite()&&!(G&&G.follow===ac.id);
 
 /* ---------- ouverture / fermeture ---------- */
-let openingGlobe=null, startingViewer=null;
+let openingGlobe=null, startingViewer=null, restart3D=0, viewEpoch=0;
 function open3D(){
   if(!openingGlobe) openingGlobe=startGlobeView().catch(err=>{
     log3D('démarrage',String(err)); releaseGlobe();
@@ -41,19 +41,38 @@ function globeVisible(){
   return !document.hidden&&!$('#globe').hidden&&!(typeof TM!=='undefined'&&TM.open)&&!(window.seIntroOn&&window.seIntroOn());
 }
 function releaseGlobe(){
-  const old=G; G=null;
+  const old=G;
+  if(old?.tm?.auto && old.tm.prev!=null) S.speed=old.tm.prev;
+  G=null;
   GQ.mode='l'; GQ.hq=false; GQ.mini=true;
   try{localStorage.setItem('se-q','l');}catch(e){}
   close3D();
-  if(!old){try{startingViewer?.destroy();}catch(e){} startingViewer=null;return;}
+  if(!old){
+    try{ startingViewer?.destroy(); }catch(e){}
+    startingViewer=null;
+    // Un constructeur interrompu peut laisser un canvas et son message d'erreur.
+    $('#globe').querySelectorAll('.cesium-viewer').forEach(el=>el.remove());
+    return;
+  }
   clearInterval(old.loop);
   try{old.viewer.useDefaultRenderLoop=false;}catch(e){}
   forget3D();
   setTimeout(()=>{try{unhook3D(old.viewer);old.viewer.destroy();}catch(e){}},0);
 }
 async function startGlobeView(){
+  const epoch=++viewEpoch;
   toast('🌍 Chargement de la vue 3D…','info');
-  try{ await loadCesium(); }catch(e){ toast('⛔ Impossible de charger le moteur 3D (connexion Internet ?)','bad'); return false; }
+  let deadline;
+  try{
+    await Promise.race([loadCesium(),new Promise((_,reject)=>{
+      deadline=setTimeout(()=>reject(new Error('Délai de chargement dépassé')),15000);
+    })]);
+  }catch(e){
+    log3D('chargement',e.message);
+    toast('Moteur 3D indisponible. La carte reste accessible, vous pouvez réessayer.','bad');
+    return false;
+  }finally{clearTimeout(deadline);}
+  if(epoch!==viewEpoch) return false;
   if(UI.mobile) setTab('map');
   document.body.classList.add('globe-on'); $('#globe').hidden=false; $('#globeHud').hidden=false;
   if(!G){ try{ log3D('ouverture',GQ.mode); initGlobe(); }catch(e){ log3D('erreur au démarrage',String(e&&e.message||e)); try{ releaseGlobe(); }catch(_){}
@@ -90,13 +109,18 @@ window.addEventListener('pagehide',()=>live3D(false));
    et certains objets « déjà créés » pointaient vers une scène morte : lumières de ville, véhicules au sol…).
    Tous les modules recréent leurs objets dès qu'ils voient une vue différente. */
 /* Cesium garde dans ses caches internes l'ancienne scène et l'ancien canvas : nos écouteurs ne doivent plus y pointer vers la vue */
-function unhook3D(V){ try{ V.entities.removeAll(); }catch(e){} try{ V.dataSources.removeAll(true); }catch(e){} try{ V.scene.primitives.removeAll(); }catch(e){} try{ V.scene.canvas.removeEventListener('webglcontextlost',V._seLost); }catch(e){} try{ V.scene.renderError.removeEventListener(V._seErr); }catch(e){} try{ V._seLost=V._seErr=null; }catch(e){} }
+function unhook3D(V){
+  for(const key of ['_flightInput','_terminalInput']){
+    try{ V[key]?.destroy(); }catch(e){}
+    V[key]=null;
+  }
+   try{ V.entities.removeAll(); }catch(e){} try{ V.dataSources.removeAll(true); }catch(e){} try{ V.scene.primitives.removeAll(); }catch(e){} try{ V.scene.canvas.removeEventListener('webglcontextlost',V._seLost); }catch(e){} try{ V.scene.renderError.removeEventListener(V._seErr); }catch(e){} try{ V._seLost=V._seErr=null; }catch(e){} }
 function forget3D(){
   const nul=(o,...ks)=>{ if(o&&typeof o==='object') for(const k of ks) try{ o[k]=null; }catch(e){} };
   const T=f=>{ try{ return f(); }catch(e){ return null; } };
   nul(T(()=>VIS),'viewer','stage'); T(()=>{ _visHooked=null; });
   for(const o of [T(()=>LIVE),T(()=>RD),T(()=>RW),T(()=>BT),T(()=>TK),T(()=>CL),T(()=>TR),T(()=>P3),T(()=>CINE),T(()=>PPL),T(()=>GR3D),T(()=>HUD3)]) nul(o,'viewer');
-  nul(T(()=>RW),'prim'); nul(T(()=>CL),'col'); nul(T(()=>TM),'hv'); nul(T(()=>OFF),'w'); nul(T(()=>VY),'hooked'); nul(T(()=>WP),'fl','flV','flB');
+  nul(T(()=>RW),'prim'); nul(T(()=>CL),'col'); nul(T(()=>TM),'hv'); nul(T(()=>OFF),'w','g3'); nul(T(()=>VY),'hooked'); nul(T(()=>WP),'fl','flV','flB');
   nul(T(()=>FX2),'ctr','ctrV','rab','rabV','rabFor'); T(()=>{ FX2.trail=[]; FX2.sp=[]; });
   nul(T(()=>FX),'lights','smoke','papi','rain','cabin','cabinFor','spot');
   nul(T(()=>AP3D),'veh','gate'); T(()=>{ AP3D.bridges={}; }); T(()=>{ X3D.lmCity.clear(); X3D.cells.clear(); });
@@ -106,6 +130,11 @@ function forget3D(){
   G3labels=[]; G3night=null;
 }
 function close3D(){
+  viewEpoch++;
+  clearTimeout(restart3D);
+  document.body.classList.remove('globe-follow','hud-cockpit');
+  const panel=$('#hudPanel'); if(panel) panel.hidden=true;
+  if(typeof HUD3!=='undefined') HUD3.open=null;
   live3D(false);   /* la vue reste en mémoire : la détruire puis la recréer coûte ~40 Mo à chaque fois (caches internes de Cesium) */
   if(G?.viewer) G.viewer.useDefaultRenderLoop=false;
   try{globeFollow(null);}catch(e){}
@@ -163,11 +192,22 @@ const GQ=(()=>{ let v=null; try{ v=localStorage.getItem('se-q'); }catch(e){} con
   // une fois : les téléphones passent en Minimal (la 3D coupait sur iPhone) ; on peut remonter la qualité avec ⚙️
   let mig=false; try{ if(mob&&localStorage.getItem('se-q-v2')!=='1'){ localStorage.setItem('se-q-v2','1'); if(v!=='l'){ v='l'; mig=true; localStorage.setItem('se-q','l'); } } }catch(e){}
   const mode=(v==='l'||v==='e'||v==='h'||v==='a')?v:(mob?'l':'a'); return {mode, hq:mode==='h'||mode==='a', mini:mode==='l', mob, crashed, mig}; })();   // e = éco, h = haute, a (défaut) = haute avec allègement doux si la vue rame ; téléphone : FXAA au lieu du MSAA
+function scaleLimit3D(){
+  const dpr=window.devicePixelRatio||1;
+  const pixels=Math.max(1,innerWidth*innerHeight);
+  const budget=GQ.mini?520000:GQ.mode==='e'?820000:GQ.mode==='h'?2300000:1200000;
+  return Math.min(dpr,GQ.mode==='h'?1.5:1,Math.sqrt(budget/pixels))/dpr;
+}
+window.addEventListener('resize',()=>{
+  if(!G) return;
+  G.resBase=scaleLimit3D();
+  G.viewer.resolutionScale=Math.min(G.resBase,G.viewer.resolutionScale);
+});
 function applyQuality(){ if(!G) return; const V=G.viewer, sc=V.scene; GQ.hq=GQ.mode==='h'||GQ.mode==='a'; GQ.mini=GQ.mode==='l'; if(GQ.mini) G.lite=true; else if(!G.safe&&!(window.SE_P3>=3)) G.lite=false;
   try{ sc.msaaSamples=1; sc.postProcessStages.fxaa.enabled=true; }catch(e){}
   // Cesium dessine à (rapport de pixels de l'écran × resolutionScale) quand useBrowserRecommendedResolution est faux, et à 1 pixel CSS sinon (flou sur un écran rétina)
-  try{ const dpr=window.devicePixelRatio||1; V.useBrowserRecommendedResolution=false; const pixels=Math.max(1,innerWidth*innerHeight), budget=GQ.mini?520000:GQ.mode==='e'?820000:GQ.mode==='h'?2300000:1200000;
-    G.resBase=Math.min(dpr,GQ.mode==='h'?1.5:1,Math.sqrt(budget/pixels))/dpr;
+  try{ V.useBrowserRecommendedResolution=false;
+    G.resBase=scaleLimit3D();
     V.resolutionScale=G.resBase; }catch(e){}
   // relief : réglages d'origine (un sol plus grossier faisait traverser la piste à l'avion au décollage et à l'atterrissage)
   try{ sc.globe.tileCacheSize=GQ.mob?65:GQ.mode==='h'?180:100; }catch(e){}
@@ -194,16 +234,19 @@ function setBase3D(key){
   G3labels=[]; const pv=def.make(C); const b=L_.addImageryProvider(pv[0],0);
   if(def.sat){ b.saturation=1.12; b.contrast=1.055; b.brightness=1.04; b.gamma=1.17; }
   for(const x of pv.slice(1)) G3labels.push(L_.addImageryProvider(x));
+  if(typeof OFF!=='undefined'){ OFF.g3=null; OFF.w=null; offWatch3D(); }
   G.baseKey=key; try{ localStorage.setItem('se-3dstyle',key); }catch(e){}
 }
 function initGlobe(){
   const C=Cesium; C.Ion.defaultAccessToken=''; patchCesium(C); G3night=null;
   const base0=BASE3D[(()=>{ try{ return localStorage.getItem('se-3dstyle'); }catch(e){ return null; } })()]||BASE3D.hybrid;
-  const viewer=new C.Viewer('globe',{ baseLayer:new C.ImageryLayer(base0.make(C)[0]), baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
+  const providers=base0.make(C);
+  const viewer=new C.Viewer('globe',{ showRenderLoopErrors:false, baseLayer:new C.ImageryLayer(providers[0]), baseLayerPicker:false, geocoder:false, homeButton:false, sceneModePicker:false,
     navigationHelpButton:false, animation:false, timeline:false, fullscreenButton:false, infoBox:false, selectionIndicator:false, msaaSamples:1, scene3DOnly:true,
     // téléphone : pas d'anticrénelage du tampon principal ni de transparence « indépendante de l'ordre » (plusieurs images plein écran en plus) — c'est ce qui saturait la mémoire graphique de l'iPhone
     orderIndependentTranslucency:!window.SE_NO_OIT&&!GQ.mob&&GQ.mode==='h', contextOptions:GQ.mode!=='h'||GQ.mob?{webgl:{antialias:false, powerPreference:'default', preserveDrawingBuffer:false}, allowTextureFilterAnisotropic:false}:undefined });
-  { const extra=base0.make(C).slice(1); G3labels=extra.map(pv=>viewer.imageryLayers.addImageryProvider(pv)); }
+  startingViewer=viewer;
+  { const extra=providers.slice(1); G3labels=extra.map(pv=>viewer.imageryLayers.addImageryProvider(pv)); }
   // la nuit, les villes s'allument : images « Black Marble » de la NASA (GIBS, libres d'accès), affichées seulement du côté nuit du globe
   if(!GQ.mini) try{ const nl=viewer.imageryLayers.addImageryProvider(new C.UrlTemplateImageryProvider({url:'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png', maximumLevel:8, credit:'Lumières nocturnes : NASA Black Marble (GIBS)'}),1);
     nl.dayAlpha=0; nl.nightAlpha=0.38; nl.brightness=3.6; nl.contrast=1.06; G3night=nl; }catch(e){}
@@ -218,17 +261,24 @@ function initGlobe(){
   try{ if(typeof TERRAIN!=='undefined'&&TERRAIN.on&&!GQ.mini){ terrFlattenNetwork(); sc.globe.terrainProvider=terrainProvider(); sc.globe.depthTestAgainstTerrain=true; } }catch(e){ console.warn(e); }
   try{ sc.globe.showGroundAtmosphere=true; sc.globe.atmosphereLightIntensity=12; sc.skyAtmosphere.atmosphereLightIntensity=40; }catch(e){}
   // filet de sécurité : si le rendu plante, on retire les décors optionnels et on redémarre
-  startingViewer=viewer;
-  viewer.showRenderLoopErrors=false;
+
+
   sc.canvas.addEventListener('webglcontextlost',viewer._seLost=ev=>{ ev.preventDefault(); if(G?.viewer!==viewer) return; log3D('contexte graphique perdu',GQ.mode); cityLiteBump();
     const again=Date.now()-(window._se3dLost||0)<30000; window._se3dLost=Date.now();
     GQ.mode='l'; GQ.mini=true; GQ.hq=false; try{ localStorage.setItem('se-q','l'); }catch(e){}
-    const g=G, fol=g&&g.follow; G=null; setTimeout(()=>{ try{ clearInterval(g.loop); unhook3D(g.viewer); g.viewer.destroy(); }catch(e){} if(!G) forget3D(); },0);
+    const g=G, fol=g.follow;
+    if(g.tm?.auto && g.tm.prev!=null) S.speed=g.tm.prev;
+    clearInterval(g.loop);
+    viewer.useDefaultRenderLoop=false;
+    G=null; setTimeout(()=>{ try{ clearInterval(g.loop); unhook3D(g.viewer); g.viewer.destroy(); }catch(e){} if(!G) forget3D(); },0);
     if($('#globe').hidden) return;
+    document.body.classList.remove('globe-follow','hud-cockpit');
+    for(const id of ['#rfsHud','#hudPanel']){ const el=$(id); if(el) el.hidden=true; }
+    $('#globeHud').innerHTML='<button class="gh" data-act="close3D">Retour à la carte</button>';
     if(again||document.hidden||document.body.classList.contains('apClose')){ live3D(false); try{ close3D(); }catch(e){} fail3D('Le contexte graphique a été perdu. Retour sur la carte pour éviter une nouvelle coupure.'); return; }
     // première coupure : on relance tout seul la 3D en mode Minimal, sans quitter l'écran
     toast('⚙️ Le téléphone a manqué de mémoire graphique : relance de la 3D en mode Minimal…','warn');
-    setTimeout(()=>{ if(G||$('#globe').hidden) return; if(document.hidden){ close3D();return; } try{ initGlobe(); globeSync(true); if(fol&&S.fleet.some(a=>a.id===fol)) globeFollow(fol); renderGlobeHud(); log3D('relance minimale','ok'); }
+    restart3D=setTimeout(()=>{ if(G||$('#globe').hidden) return; if(document.hidden){ close3D();return; } try{ initGlobe(); globeSync(true); if(fol&&S.fleet.some(a=>a.id===fol)) globeFollow(fol); renderGlobeHud(); log3D('relance minimale','ok'); }
       catch(e){ log3D('relance impossible',String(e&&e.message||e)); try{ releaseGlobe(); }catch(_){} toast('⛔ La 3D ne peut pas redémarrer sur cet appareil','bad'); } },700); },false);
   sc.renderError.addEventListener(viewer._seErr=(scene,err)=>{
     if(G?.viewer!==viewer) return;
@@ -252,11 +302,12 @@ function initGlobe(){
   viewer.clock.shouldAnimate=false;
   G={viewer, baseKey:(BASE3D[(()=>{ try{ return localStorage.getItem('se-3dstyle'); }catch(e){ return null; } })()]?localStorage.getItem('se-3dstyle'):'hybrid'), planes:new Map(), rivals:[], routes:[], airports:[], follow:null, cam:{mode:'chase',h:0,p:-9,range:120}, lighting:true, tiles:null, simAt:performance.now(), simTime:S.time, att:new Map(), trail:[], hudAt:0, forceDay:(()=>{ try{ return localStorage.getItem('se-day')==='1'; }catch(e){ return false; } })()};
   startingViewer=null;
+  if(typeof offWatch3D==='function') offWatch3D();
   G.forceNight=!G.forceDay&&(()=>{ try{ return localStorage.getItem('se-night')==='1'; }catch(e){ return false; } })();
   G.snowOn=(()=>{ try{ return localStorage.getItem('se-snow')==='1'; }catch(e){ return false; } })();
   applyQuality();
   // clic sur un avion
-  const h=new C.ScreenSpaceEventHandler(sc.canvas);
+  const h=viewer._flightInput=new C.ScreenSpaceEventHandler(sc.canvas);
   h.setInputAction(e=>{ if(G.follow) return; const p=sc.pick(e.position); const id=p&&p.id&&p.id._acId; if(id){ selectPlane(id); renderGlobeHud(); } }, C.ScreenSpaceEventType.LEFT_CLICK);
   // caméra de poursuite : rotation au doigt / à la souris, zoom molette et pincement
   let drag=null;
@@ -487,7 +538,7 @@ function setCam(mode){
 }
 // régulateur de fluidité : si la vue 3D tourne sous ~22 images/s, le jeu s'allège par paliers (résolution, effets, avions lointains)
 function perfGov(){
-  if(!G||window.SE_NO_PERF||GQ.mode!=='a') return;
+  if(!G||typeof P3!=='undefined'||window.SE_NO_PERF||GQ.mode!=='a') return;
   const now=performance.now(), P=G.perf||(G.perf={t0:now,n:0,lvl:0}); P.n++;
   const el=now-P.t0; if(el<6000) return; const fps=P.n/(el/1000); P.t0=now; P.n=0;
   if(el>12000||document.hidden||P.lvl>=2) return;
@@ -790,7 +841,7 @@ function worldClear(){
   if(G.osmPin){ for(const st of G.osmPin.values()) if(st&&st.prim) V.scene.primitives.remove(st.prim); G.osmPin.clear(); }
   if(G.osmFill){ for(const st of G.osmFill.values()) if(st&&st.prim) V.scene.primitives.remove(st.prim); G.osmFill.clear(); }
   if(G.apNear){ for(const e of G.apNear.ents) V.entities.remove(e); G.apNear.lights.removeAll(); for(const e of G.apNear.rwy) V.scene.primitives.remove(e); V.scene.primitives.remove(G.apNear.lights); G.apNear=null; }
-  if(G.tm){ if(G.tm.auto&&G.tm.prev&&S.speed!==G.tm.prev){ S.speed=G.tm.prev; if(typeof renderTop==='function') renderTop(); } G.tm=null; }
+  if(G.tm){ if(G.tm.auto&&G.tm.prev!=null&&S.speed!==G.tm.prev){ S.speed=G.tm.prev; if(typeof renderTop==='function') renderTop(); } G.tm=null; }
 }
 Object.assign(ACTIONS,{
   globeTime:d=>{ if(!G||!G.tm) return; if(d.k==='auto'){ G.tm.auto=true; } else { G.tm.auto=false; S.speed=d.k; S.paused=false; if(typeof renderTop==='function') renderTop(); } renderGlobeHud(); },

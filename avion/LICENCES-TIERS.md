@@ -33,3 +33,7 @@ Chargées à l'exécution par le navigateur, jamais copiées dans le dépôt :
 - Trafic aérien : [adsb.lol](https://adsb.lol) (données ODbL 1.0), [airplanes.live](https://airplanes.live), [OpenSky Network](https://opensky-network.org) (usage non commercial).
 - Radar de pluie : [RainViewer](https://www.rainviewer.com/api.html) (usage personnel / éducatif).
 - Cyclones : [GDACS](https://www.gdacs.org) (ONU / Commission européenne), [NOAA NHC](https://www.nhc.noaa.gov).
+
+## CesiumJS 1.146.0
+
+Distribution navigateur du [paquet officiel](https://www.npmjs.com/package/cesium/v/1.146.0) dans `lib/cesium-1.146.0/`. Licence Apache 2.0 et mentions des dépendances dans `LICENSE.md` et `ThirdParty.json` de ce dossier.

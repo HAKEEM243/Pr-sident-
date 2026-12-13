@@ -86,7 +86,10 @@
 
   function frame(now){ if(done) return; raf=requestAnimationFrame(frame);
     if(!t0) t0=now;
-    clk=now-t0;
+    // Au ralenti, conserver la continuité du film sans retarder le lancement court.
+    if(brief) clk=now-t0;
+    else if(lastF) clk+=Math.min(45,now-lastF);
+    lastF=now;
     if(brief&&clk>=1000){finish();return;}
     var t=brief?D+1+clk/1000:clk/1000*SC;
     try{ if(typeof G!=='undefined'&&G&&G.viewer&&!G.viewer.isDestroyed()&&G.viewer.useDefaultRenderLoop){ G.viewer.useDefaultRenderLoop=false; p3d=G.viewer; } }catch(e){}   /* la 3D cachée derrière le film ne calcule plus d'images pendant l'intro */

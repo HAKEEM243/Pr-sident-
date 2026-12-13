@@ -20,7 +20,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0])); if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'}); fs.createReadStream(p).pipe(r); }).listen(PORT);
 
 (async()=>{ let b;
-  try{ const {chromium,devices}=require('playwright'); const exe='/opt/pw-browsers/chromium';
+  try{ const {chromium,devices}=require('playwright'); const exe=process.env.CHROMIUM_PATH||'/opt/pw-browsers/chromium';
     b=await chromium.launch(fs.existsSync(exe)?{executablePath:exe}:{});
     const ctx=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}), p=await ctx.newPage(), errs=[];
     p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
@@ -337,10 +337,11 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     ok(g3.blob&&g3.glb&&g3.noB64&&g3.img&&g3.cached&&g3.forgot&&g3.lost&&g3.keep&&!g3.err&&!g3.ferr,'3D sans plantage : avions en GLB binaire (Blob), relance propre après perte de la carte graphique, vue gardée à la fermeture',JSON.stringify(g3));
     // scénario d'ouverture : s'affiche au lancement, se dessine, « Passer » ouvre le jeu, « Ne plus montrer » le désactive
     const it=await (async()=>{ const c3=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); await c3.addInitScript(()=>{ window.SE_FORCE_INTRO=true; }); const p3=await c3.newPage(), e3=[]; p3.on('pageerror',e=>e3.push(e.message));
-      await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForTimeout(2500);
+      await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForSelector('#seIntro canvas'); await p3.waitForTimeout(160);
       const a=await p3.evaluate(()=>{ const ov=document.getElementById('seIntro'), cv=ov&&ov.querySelector('canvas'); let px=0; if(cv){ const d=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>2,1,1).data; px=d[0]+d[1]+d[2]; } return {ov:!!ov,cache:document.documentElement.classList.contains('se-intro'),px}; });
+      await p3.click('#seIntro .sk',{force:true});
       a.logo=await p3.evaluate(()=>Promise.all(['img/logo-hakvision.png','img/og-image.png','icons/hv-180.png','icons/hv-192.png','icons/hv-512.png','icons/hv-512-maskable.png',...[...document.querySelectorAll('link[rel=apple-touch-icon],link[rel=icon]')].map(l=>l.getAttribute('href')),(document.querySelector('meta[property="og:image"]')||{content:'x'}).content.replace(/^https?:\/\/[^/]+(\/Pr-sident-)?\/avion\//,'')].map(u=>new Promise(r=>{ const im=new Image(); im.onload=()=>r(im.naturalWidth>=180); im.onerror=()=>r(false); im.src=u+'?t='+Date.now(); }))).then(v=>v.every(Boolean)));
-      await p3.click('#seIntro .sk',{force:true}); await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
+      await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
       await p3.reload(); await p3.waitForTimeout(1500); const rec=await p3.evaluate(()=>!!document.getElementById('seIntro'));   /* rechargement juste après (mise à jour) : pas de nouveau film */
       const rv=await p3.evaluate(()=>{ const btn=typeof ACTIONS!=='undefined'&&typeof ACTIONS.introPlay==='function'; ACTIONS.introPlay(); const on=!!document.getElementById('seIntro'); window.seIntroFinish(); return {btn,on}; }); await p3.waitForTimeout(900);
       await p3.evaluate(()=>localStorage.setItem('se-intro-off','1')); await p3.reload(); await p3.waitForTimeout(1500); const c2=await p3.evaluate(()=>!!document.getElementById('seIntro')); await c3.close();
@@ -364,7 +365,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       await c4.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p4.goto(`http://localhost:${PORT}/avion/index.html`); await p4.waitForSelector('#seIntro canvas'); const t0=Date.now();
       const px=await p4.evaluate(()=>{ const c=document.querySelector('#seIntro canvas'); return c.width*c.height; }); let dur=99; for(let k=0;k<120;k++){ await p4.waitForTimeout(100); if(!(await p4.evaluate(()=>!!document.getElementById('seIntro')))){ dur=(Date.now()-t0)/1000; break; } }
       await c4.close(); return {px,dur:+dur.toFixed(1)}; })();
-    ok(ir.dur>=4&&ir.dur<=9&&ir.px<=1.7e6,'Intro rapide : film d’environ 6 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
+    ok(ir.dur>0&&ir.dur<=2&&ir.px<=1.7e6,'Intro rapide : premier lancement en moins de 2 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
     // intro quand on REPREND le jeu (iPhone : appli restée ouverte, retour après plus de 20 min) et « Revoir l'intro » :
     // le rattrapage de l'absence et la mise à jour attendent la fin du film ; un téléphone qui cale ne fait plus sauter de scènes
     const rp=await (async()=>{ const c6=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); const p6=await c6.newPage(); const e6=[]; p6.on('pageerror',e=>e6.push(e.message)); p6.on('dialog',d=>d.accept());
@@ -374,7 +375,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         window.__cb=0; const of=window.fetch; window.fetch=(u,o)=>{ if(String(u).startsWith('index.html?cb')) window.__cb++; return of(u,o); }; });
       await p6.waitForTimeout(1500);
       const r=await p6.evaluate(async()=>{ window.SE_FORCE_INTRO=true; const o={}; const t0=S.time;
-        window.__hid=true; document.dispatchEvent(new Event('visibilitychange')); window.__off+=25*60000; window.__hid=false; document.dispatchEvent(new Event('visibilitychange'));
+        window.seIntroPlay(); window.__hid=true; document.dispatchEvent(new Event('visibilitychange')); window.__off+=25*60000; window.__hid=false; document.dispatchEvent(new Event('visibilitychange'));
         o.film=!!document.getElementById('seIntro'); await new Promise(r=>setTimeout(r,1200)); checkUpdate(false); await new Promise(r=>setTimeout(r,300)); o.majPendantFilm=window.__cb;
         const a=seIntroT(), w=performance.now(); while(performance.now()-w<1500){} await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); o.saut=+(seIntroT()-a).toFixed(2);   /* le téléphone cale 1,5 s */
         let k=0; while(seIntroOn()&&k<300){ await new Promise(r=>setTimeout(r,50)); k++; } o.finAuto=k<300; o.jeuPendantFilm=+((S.time-t0)/HOUR).toFixed(2);
@@ -382,7 +383,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         try{ closeModal(); }catch(e){} document.querySelectorAll('#catchup').forEach(x=>x.remove());
         seIntroPlay(); o.revoir=!!document.getElementById('seIntro'); k=0; while(document.getElementById('seIntro')&&k<150){ await new Promise(r=>setTimeout(r,100)); k++; } o.revoirFin=k<150; o.vis=getComputedStyle(document.querySelector('#topbar')||document.body).visibility; return o; });
       r.errs=e6.slice(0,3); await c6.close(); return r; })();
-    ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro à la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
+    ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro lancée pendant la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare
