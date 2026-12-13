@@ -11,7 +11,7 @@
      mettent en pause, le jeu continue.
    ========================================================= */
 'use strict';
-const OFF={ver:'3', earthM:'offline/earth-merc.jpg', earthE:'offline/earth-eq.jpg', ov:new WeakMap(), g3:null, err:0};
+const OFF={ver:'4', earthM:'offline/earth-merc.jpg', earthE:'offline/earth-eq.jpg', ov:new WeakMap(), g3:null, err:0};
 const offNet=()=>typeof navigator==='undefined'||navigator.onLine!==false;
 // --- carte 2D : la Terre sous les images de carte (3 copies pour faire le tour du monde) ---
 function offEarth2D(m){
@@ -82,7 +82,7 @@ async function offDiag(){
     if(navigator.serviceWorker.controller) try{ const v=await new Promise((res,rej)=>{ const ch=new MessageChannel(); ch.port1.onmessage=e=>res(e.data); navigator.serviceWorker.controller.postMessage({type:'ver'},[ch.port2]); setTimeout(()=>rej(),2500); }); L.push('🧩 Version gardée : '+v.cache); }catch(e){ L.push('🧩 Version : ancienne (pas de réponse)'); } }
   try{ const ks=await caches.keys(), parts=[]; for(const k of ks) parts.push(k+'='+(await (await caches.open(k)).keys()).length); L.push('🗄️ Copies : '+(parts.join(', ')||'aucune'));
     const idx=await caches.match(base)||await caches.match(base+'index.html',{ignoreSearch:true}); ok(!!idx,'Page du jeu gardée');
-    const ces=await caches.match('https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/Cesium.js'); ok(!!ces,'3D gardée');
+    const ces=await caches.match('./lib/cesium-1.146.0/Cesium.js'); ok(!!ces,'3D gardée');
   }catch(e){ ok(false,'Accès aux copies impossible : '+(e&&e.message||e)+' (navigation privée ?)'); }
   try{ if(navigator.storage&&navigator.storage.estimate){ const e=await navigator.storage.estimate(); L.push('💾 Place utilisée : '+Math.round((e.usage||0)/1048576)+' Mo sur '+Math.round((e.quota||0)/1048576)+' Mo'); }
     if(navigator.storage&&navigator.storage.persisted) ok(await navigator.storage.persisted(),'Stockage protégé contre l’effacement'); }catch(e){}

@@ -247,10 +247,10 @@ function tmLateArr(D,x,row,i){ const code=TM.code, r=pfRng(D.key+'|late'+i), u=r
   p*=jam.f; p=Math.min(jam.lvl===2?0.2:0.08,p); if(u>=p) return null;
   const why=wet?'la pluie a bloqué la circulation':jam.lvl===2?'énormes embouteillages : la ville est bloquée':tr>1&&rush?'embouteillages sur la route de l’aéroport':['réveil trop tard','taxi arrivé en retard','a oublié son passeport et a dû faire demi-tour','s’est trompé d’heure de vol'][Math.floor(r()*4)];
   return {t:D.ci.close+(4+r()*22)*MIN,why}; }
-function tmSched(L){
+function* tmSched(L){
   const secL=[], polL=[], W={ck:[],sec:[],pol:[]};
   const ALL=[...L.deps,...(L.later||[])];
-  for(const g of ALL){ const f=g.f, D=f.D, N=Math.min(f.Nv||f.N,1600), sc=[], ckL=[]; g._ckL=ckL; g.sched=sc;
+  for(const g of ALL){ yield; const f=g.f, D=f.D, N=Math.min(f.Nv||f.N,1600), sc=[], ckL=[]; g._ckL=ckL; g.sched=sc;
     for(let i=0;i<N;i++){ const r=pfRng(D.key+'|sc'+i), tIn=D.ci.open+(D.ci.close-D.ci.open)*Math.pow(r(),0.85)*0.97, online=r()<(D.ci.online||0)/Math.max(1,f.N), bags=r()<0.8, kiosk=!(online&&!bags)&&(online||r()<0.3);
       const row=f.man&&f.man.rows&&f.man.rows[i]; const x={i,tIn,online,bags:row?row.bags>0:bags,kiosk,r:r(),wc:r()<0.12,alarm:r()<0.1,row}; if(row&&(row.star||row.vip)){
         // une personnalité arrive à SON heure, pas à l’ouverture de l’enregistrement :
@@ -264,9 +264,9 @@ function tmSched(L){
       sc.push(x); if(x.transit){ x.ckStart=x.ckDone=x.tIn; continue; }
       if(x.online&&!x.bags){ x.ckStart=x.ckDone=x.tIn+MIN; } else ckL.push({x,arr:x.tIn+(x.kiosk?3.5:1.5)*MIN}); }   /* heure réelle d'arrivée (retard compris) */
     g._desks=Math.max(1,Math.max(D.ci.desks||0,Math.ceil((f.Nv||f.N)/35))); }
-  for(const gr of L.ckGroups||[]){ const list=[].concat(...gr.fl.map(g=>g._ckL||[])); gr.desks=Math.max(1,Math.min(200,gr.fl.reduce((t,g)=>t+(g._desks||1),0)+tmOps(TM.code).ck));   /* une grande compagnie ouvre autant de comptoirs que nécessaire à son hub */ tmServe(list,gr.desks,o=>(o.x.bags?1.8:1.2)*MIN*(0.7+0.6*o.x.r));
+  for(const gr of L.ckGroups||[]){ yield; const list=[].concat(...gr.fl.map(g=>g._ckL||[])); gr.desks=Math.max(1,Math.min(200,gr.fl.reduce((t,g)=>t+(g._desks||1),0)+tmOps(TM.code).ck));   /* une grande compagnie ouvre autant de comptoirs que nécessaire à son hub */ tmServe(list,gr.desks,o=>(o.x.bags?1.8:1.2)*MIN*(0.7+0.6*o.x.r));
     for(const o of list){ o.x.ckStart=o.start; o.x.ckDone=o.done; o.x.ckArr=o.arr; W.ck.push([o.arr,o.start-o.arr]); } }
-  for(const g of ALL){ const f=g.f, D=f.D, sc=g.sched;
+  for(const g of ALL){ yield; const f=g.f, D=f.D, sc=g.sched;
     // embarquement par zones : priorité (affaires, familles), puis zones 1 à 4
     const win=Math.max(MIN,(D.gate.last-D.gate.open)/5);
     const maxRow=Math.max(1,...sc.map(x=>x.row?parseInt(x.row.seat)||1:1));
@@ -275,6 +275,7 @@ function tmSched(L){
     g.sched=sc; }
   const depN=ALL.reduce((a,g)=>a+g.sched.length,0), intlN=ALL.reduce((a,g)=>a+g.sched.filter(x=>g.f.D.intl||(x.row&&g.f.D.A&&x.row.nat!==g.f.D.A.cc)).length,0); L.secCap=Math.max(L.nL,Math.min(80,Math.ceil(depN/150))); L.polCap=Math.max(L.nB,Math.min(80,Math.ceil(intlN/70)));   /* grand hub chargé : on ouvre plus de lignes de sûreté et de guichets de police */
   { const pr=secL.filter(o=>o.x.zone===0), nm=secL.filter(o=>o.x.zone!==0); tmServe(pr,1,o=>0.3*MIN*(0.6+0.8*o.x.r)); tmServe(nm,Math.max(1,L.secCap-1),o=>0.35*MIN*(0.6+0.8*o.x.r)); } for(const o of secL){ o.x.secStart=o.start; o.x.secDone=o.done+(o.x.alarm?2.5*MIN:0)+0.6*MIN; W.sec.push([o.arr,o.start-o.arr]); if(o.D.intl||(o.x.row&&o.D.A&&o.x.row.nat!==o.D.A.cc)) polL.push({x:o.x,arr:o.x.secDone+1.5*MIN}); }
+  yield;
   tmServe(polL,L.polCap||L.nB,o=>0.5*MIN*(0.6+0.8*o.x.r)); for(const o of polL){ o.x.polStart=o.start; o.x.polDone=o.done; W.pol.push([o.arr,o.start-o.arr]); }
   L.W=W; }
 function tmWait(list,now){ let s=0,n=0; for(const [a,w] of list) if(a>now-25*MIN&&a<=now){ s+=w; n++; } return n?Math.round(s/n/MIN):0; }
@@ -809,7 +810,7 @@ function* tmBuildGen(F0){ TM.builtT=tmNow(); const F=F0||tmFlights(TM.code), L=t
   for(const g of [...L.deps,...L.arrs]){ void g.f.man; yield; }   // fiches des passagers, un vol à la fois
   // personnalités du jour : on réserve leurs sièges dans le manifeste AVANT de calculer les fiches
   try{ tmPersAssign(L,tmNow()); }catch(e){ console.warn('personnalités',e); } yield;
-  tmSched(L); yield;
+  yield* tmSched(L); yield;
   const DG=[...L.deps,...(L.later||[])]; for(let fi=0;fi<DG.length;fi++){ const g=DG[fi]; g.f.col=TM_COL[fi%TM_COL.length]; for(let i=0;i<g.sched.length;i++){ const rw=g.sched[i].row; ppl.push({f:g.f,i,row:rw,K:tmDepKF(g,i,L),c:g.f.col,sk:tmSkin(rw,TM_SKIN[(i*7+fi)%TM_SKIN.length]),dep:1,bag:g.sched[i].bags,ckDone:g.sched[i].ckDone,kid:rw?rw.age<12:i%9===4}); } yield; }
   for(let fi=0;fi<L.arrs.length;fi++){ const g=L.arrs[fi]; g.f.col=TM_COL[(fi+5)%TM_COL.length]; if(g.f.soon) continue; const nLost=Math.min(3,g.f.D.bag&&g.f.D.bag.lost||0);
     for(let i=0;i<Math.min(g.f.Nv||g.f.N,1600);i++){ const R=tmArrKF(g,i,L,i<nLost), rw=g.f.man&&g.f.man.rows&&g.f.man.rows[i]; ppl.push({f:g.f,i,row:rw,K:R.K,c:g.f.col,sk:tmSkin(rw,TM_SKIN[(i*5+fi)%TM_SKIN.length]),dep:0,bag:R.bags,hasBag:R.bags,bagT:R.bagT,kid:rw?rw.age<12:i%9===4}); } yield; }
@@ -1259,7 +1260,7 @@ function tmDraw(){
   { const tn=performance.now(), gap=TM.slow===2?66:TM.slow===1?48:41; if(TM.lastF&&tn-TM.lastF<gap) return; const dF=TM.lastF?tn-TM.lastF:41; TM.lastF=tn; tmAdapt(dF); }   // ~24 im/s (15 en cas d'appareil lent)
   const cv=TM.cv; if(!cv) return; const w=cv.clientWidth, h=cv.clientHeight; if(!w||!h) return;
   if(!TM.built){ TM.job=tmBuildGen(); TM.built=performance.now(); TM.loading=1; }   /* ouverture progressive : le jeu ne se fige plus pendant le calcul */
-  if(TM.loading){ const t0=performance.now(); try{ while(performance.now()-t0<40){ if(TM.job.next().done){ TM.job=null; TM.loading=0; break; } } }catch(e){ TM.job=null; TM.loading=0; console.warn('aérogare',e); }
+  if(TM.loading){ const t0=performance.now(); try{ while(performance.now()-t0<16){ if(TM.job.next().done){ TM.job=null; TM.loading=0; break; } } }catch(e){ TM.job=null; TM.loading=0; console.warn('aérogare',e); }
     if(TM.loading){ const m=cv.getContext('2d'), k=cv.width/Math.max(1,w); m.setTransform(1,0,0,1,0,0); m.fillStyle='#0f172a'; m.fillRect(0,0,cv.width,cv.height); m.fillStyle='#e2e8f0'; m.font=`700 ${Math.round(17*k)}px system-ui`; m.textAlign='center'; m.fillText('🏢 Chargement de l’aérogare…',cv.width/2,cv.height/2); m.font=`500 ${Math.round(13*k)}px system-ui`; m.fillStyle='#94a3b8'; m.fillText((AP(TM.code)||{}).city||TM.code,cv.width/2,cv.height/2+26*k); m.textAlign='left'; return; }
     if(!TM.L) return; }
   else if(TM.job){ const t0=performance.now(); try{ while(performance.now()-t0<7){ if(TM.job.next().done){ TM.job=null; break; } } }catch(e){ TM.job=null; console.warn('aérogare',e); } }
@@ -1621,11 +1622,11 @@ function tmOpen(code){
   ov.querySelectorAll('[data-tz]').forEach(b=>b.onclick=()=>{ if(TM.cam) tmZoomAt(b.dataset.tz==='+'?1.5:1/1.5,TM.cv.clientWidth/2,TM.cv.clientHeight/2); });
   // doigts : déplacer (1 doigt), pincer pour zoomer (2 doigts), toucher pour sélectionner ; molette sur ordinateur
   const P=new Map(); let moved=0, pinch=null;
-  TM.cv.addEventListener('pointerdown',e=>{ if(!TM.cam) return; TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=P.size>1?99:0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
-  TM.cv.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(!o||!TM.cam) return; const r=TM.cv.getBoundingClientRect();
+  TM.cv.addEventListener('pointerdown',e=>{ if(e.currentTarget!==TM.cv||!TM.cam) return; TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=P.size>1?99:0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
+  TM.cv.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(e.currentTarget!==TM.cv||!o||!TM.cam) return; const r=TM.cv.getBoundingClientRect();
     if(P.size>=2&&pinch){ P.set(e.pointerId,{x:e.clientX,y:e.clientY}); const [a,b]=[...P.values()], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch.d>10) tmZoomAt(d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top); pinch.d=d; moved=99; return; }
     const dx=e.clientX-o.x, dy=e.clientY-o.y; moved+=Math.abs(dx)+Math.abs(dy); TM.cam.x-=dx/TM.cam.s; TM.cam.y-=dy/TM.cam.s; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
-  const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!had||moved>8||!TM.cam) return;
+  const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(e.currentTarget!==TM.cv||!had||moved>8||!TM.cam) return;
     const r=TM.cv.getBoundingClientRect(), wx=tmFx(TM.cam.x+(e.clientX-r.left)/TM.cam.s), wy=tmFy(TM.cam.y+(e.clientY-r.top)/TM.cam.s); let best=null, bd=(16/TM.cam.s)**2;
     if(TM._stP&&Math.hypot(TM._stP.x-wx,TM._stP.y-wy)<Math.max(14,24/TM.cam.s)){ const Z=TM._stP, W=Z.W, hc=(AP(TM.code)||{}).cc; tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${Z.visit?' · visite officielle'+(COUNTRIES[hc]?' ('+esc(COUNTRIES[hc][0])+')':''):''}<br>En ce moment : <b>${esc(Z.st)}</b><br><span style="color:#94a3b8">Avion présidentiel ${esc(W.fn)} · gardes du corps · tapis rouge · cortège · visite simulée par le jeu</span>`); return; }
     if(TM._presP&&Math.hypot(TM._presP.x-wx,TM._presP.y-wy)<Math.max(14,24/TM.cam.s)){ const W=tmPresName(tmNow()); tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${W.home?'':' · visite officielle en RD Congo, accueilli par le président Félix Antoine Tshisekedi'}<br>En ce moment : <b>${esc(TM._presP.st)}</b><br><span style="color:#94a3b8">Garde républicaine · tapis rouge · cortège présidentiel · pistes fermées pendant le mouvement</span>`); return; }
@@ -1635,12 +1636,12 @@ function tmOpen(code){
     if(g){ TM.selF=g.f; tmInfoFlight(g); return; }
     const p=TM.L.poi.find(p=>wx>=p.x0&&wx<=p.x1&&wy>=p.y0&&wy<=p.y1); if(p){ tmInfoPOI(p); return; } TM.selF=null; tmInfo(''); };
   TM.cv.addEventListener('pointerup',up); for(const type of ['pointercancel','lostpointercapture']) TM.cv.addEventListener(type,e=>{ if(P.delete(e.pointerId)){ pinch=null; moved=99; } });
-  TM.cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=TM.cv.getBoundingClientRect(); if(TM.cam) tmZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  TM.cv.addEventListener('wheel',e=>{ if(e.currentTarget!==TM.cv) return; e.preventDefault(); const r=TM.cv.getBoundingClientRect(); if(TM.cam) tmZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top); },{passive:false});
   // la 3D se met en pause pendant la visite (économise le téléphone)
   try{ if(typeof G!=='undefined'&&G&&G.viewer){ TM.v3=G.viewer; G.viewer.useDefaultRenderLoop=false; } }catch(e){}
   cancelAnimationFrame(TM.raf); tmDraw(); }
 function tmClose(){ TM.open=false; TM.locator=null; TM.follow=null; TM.job=null; TM.cv=null; cancelAnimationFrame(TM.raf); const ov=document.getElementById('tmOv'); if(ov) ov.remove(); TM.ppl=[]; TM.pts=[];
-  try{ if(TM.v3&&!TM.v3.isDestroyed()) TM.v3.useDefaultRenderLoop=true; }catch(e){} TM.v3=null; }
+  try{ if(TM.v3&&!TM.v3.isDestroyed()) TM.v3.useDefaultRenderLoop=globeVisible(); }catch(e){} TM.v3=null; }
 function tmNearest(){ try{ const ac=typeof G!=='undefined'&&G&&G.follow&&S.fleet.find(a=>a.id===G.follow), st=ac&&ac.flight&&flightState(ac); if(st) return st.phase<=3?st.from:st.to; }catch(e){} return S.company.hub; }
 // bouton 🏢 en vue 3D (avion au sol) et toucher d'un terminal 3D
 function tmTick(){
@@ -1648,7 +1649,7 @@ function tmTick(){
   let b=document.getElementById('tmBtn'); if(!b){ b=document.createElement('button'); b.id='tmBtn'; b.className='btn'; b.textContent='🏢 Aérogare'; b.style.cssText='position:absolute;right:8px;top:calc(46% + env(safe-area-inset-top));z-index:1062;padding:8px 10px;font:600 13px system-ui;border-radius:12px;background:rgba(8,14,26,.85);color:#fff;border:1px solid rgba(148,163,184,.4)'; b.onclick=()=>tmOpen(); host.appendChild(b); }
   let show=false; try{ const ac=G.follow&&S.fleet.find(a=>a.id===G.follow), st=ac&&ac.flight&&flightState(ac); show=!!(st&&(st.phase<=1||st.phase>=7)); }catch(e){}
   b.hidden=!show;
-  if(TM.hv!==G.viewer){ TM.hv=G.viewer; try{ const C=Cesium, h=new C.ScreenSpaceEventHandler(G.viewer.scene.canvas);
+  if(TM.hv!==G.viewer){ TM.hv=G.viewer; try{ const C=Cesium, h=G.viewer._terminalInput=new C.ScreenSpaceEventHandler(G.viewer.scene.canvas);
       h.setInputAction(e=>{ try{ const p=G.viewer.scene.pick(e.position), c=p&&p.id&&p.id._term; if(c) tmOpen(c); const rv=p&&p.id&&p.id._rv; if(rv&&typeof rivFlightAt==='function'){ const fl=rivFlightAt(rv.R,rv.r,rv.i,S.time); if(fl) toast(`✈️ <b>${esc(fl.fn)}</b> ${esc(rv.R.name||'')} · ${esc(fl.ac.reg)}${fl.ac.modelName?' · '+esc(fl.ac.modelName):''}<br>${esc(AP(fl.from).city)} → ${esc(AP(fl.to).city)} · ${fl.N} passagers <button class="btn" data-act="manifest" data-id="${esc(fl.ac.id)}">📋 Manifeste</button>`,'info'); } const x=p&&p.id&&p.id._pax; if(x) toast(`🧍 <b>${esc(x.name)}</b>, ${x.age} ans ${COUNTRIES[x.nat]?COUNTRIES[x.nat][2]:''} · vol ${esc(x.fn)} · siège <b>${esc(x.seat)}</b> <button class="btn" data-act="paxCard" data-id="${esc(x.acId)}" data-i="${x.i}">🪪 Fiche</button>`,'info'); }catch(x){} }, C.ScreenSpaceEventType.LEFT_CLICK); }catch(e){} }
 }
 if(typeof window!=='undefined') window.addEventListener('load',()=>{

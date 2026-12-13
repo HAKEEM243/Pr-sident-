@@ -574,6 +574,8 @@ function startFlight(ac, stops, kind, t, extra={}){
     l.dep=dep; if(typeof atcPlanLeg==='function') atcPlanLeg(l,m,ac); dep+=legProf(l,m).total;
     if(kind==='route'&&route){
       const mk=legMarket(route,l.from,l.to), seats0=acSeats(ac), n=()=>rnd(0.86,1.12), pf=payloadFactor(m,l.dist);
+      // Les billets vendus gardent leur prix, même si le tarif change pendant le vol.
+      l.soldPrices={y:mk.y.price,j:mk.j.price,f:mk.f.price,c:mk.c.price};
       const seats={...seats0, y:Math.floor(seats0.y*pf), j:Math.floor(seats0.j*Math.min(1,pf+0.15)), f:seats0.f, cargo:seats0.cargo*pf};
       if(!isCargo(m)){
         const dmf=typeof ahDemand==='function'?ahDemand(l.from,l.to,l.dep):1;   // passagers selon le jour, la saison et l'heure
@@ -631,7 +633,7 @@ function completeLeg(ac){
   // revenus
   if(fl.kind==='route' && route){
     if(leg.pax){
-      const pr=k=>idealPrice(leg.from,leg.to,k)*((route.pm&&route.pm[k])??1);
+      const pr=k=>leg.soldPrices?.[k]??idealPrice(leg.from,leg.to,k)*((route.pm&&route.pm[k])??1);
       const tix = leg.pax.f*pr('f')+leg.pax.j*pr('j')+leg.pax.y*pr('y');
       const a=S.ancillary;
       const anc = paxCount*((a.seat?6*0.3:0)+(a.bags?25*0.35:0)+(a.wifi&&hrs>1.5?9*0.18:0)+(a.meals&&S.service<4?11*0.3:0));
@@ -642,7 +644,7 @@ function completeLeg(ac){
       S.stats.pax+=paxCount;
       route.stats.pax+=paxCount; route.stats.seats+=acSeats(ac).total; route.stats.shareSum+=leg.share||0; route.stats.shareN++;
     }
-    if(leg.cargo){ const c=leg.cargo*idealPrice(leg.from,leg.to,'c')*((route.pm&&route.pm.c)??1); book('cargo',c); rev+=c; S.stats.cargoT+=leg.cargo; route.stats.cargoT=(route.stats.cargoT||0)+leg.cargo; }
+    if(leg.cargo){ const c=leg.cargo*(leg.soldPrices?.c??idealPrice(leg.from,leg.to,'c')*((route.pm&&route.pm.c)??1)); book('cargo',c); rev+=c; S.stats.cargoT+=leg.cargo; route.stats.cargoT=(route.stats.cargoT||0)+leg.cargo; }
     route.stats.flights++; route.stats.rev+=rev; route.stats.cost+=cost;
     route.stats.recent.push(rev-cost); if(route.stats.recent.length>12) route.stats.recent.shift();
   }

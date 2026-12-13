@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261355';
+const GAME_VER='20261357';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(!manual&&window.seIntroOn&&seIntroOn()){ if(!checkUpdate.w){ checkUpdate.w=1; window.addEventListener('se-intro-end',()=>{ checkUpdate.w=0; setTimeout(()=>checkUpdate(false),800); },{once:true}); } return; }   /* pas de rechargement au milieu de l'intro : on vérifie juste après */
@@ -83,6 +83,8 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['Vols 3D','Moteur intégré au jeu, réglage automatique selon les images réellement affichées et retour à la carte en cas de coupure répétée.'],
+  ['Gestion des tarifs','Dans une ligne auditée, comparez les recettes en classe économique avant de changer le prix.'],
   ['Aérogare · Piste et hall séparés','Les avions restent côté piste, même après un changement de plan. Les portes et les voies de circulation bénéficient d’un nouvel éclairage de nuit.'],
   ['Terminal 3D · Trois angles','Choisissez la façade, une vue au sol ou le panorama. Les nacelles, les ailettes et la lumière sur les avions ont été retravaillées.'],
   ['Carte · Satellite','Passez de la photo satellite à la version avec noms et routes. Les avions ont de nouveaux détails et la nuit laisse mieux voir le terrain.'],

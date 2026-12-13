@@ -293,6 +293,39 @@ function lineCard(r){
     <div class="small mut">${acs.length?'✈️ '+acs.map(a=>a.reg).slice(0,4).join(', ')+(acs.length>4?' +'+(acs.length-4):''):'Aucun avion sur cette ligne'}</div>
   </div>`;
 }
+// Moyenne par départ, pondérée par les rotations de chaque appareil.
+// Les scénarios ne modifient ni les ventes ni le planning.
+function fareScenarios(r, aircraft){
+  if(!r.audit) return '';
+  const [a,b]=r.stops, distance=legsFor(r.stops)[0].dist;
+  const fleet=aircraft.map(ac=>({
+    weekly:ac.plan.find(p=>p.routeId===r.id)?.weekly||0,
+    seats:Math.floor(acSeats(ac).y*payloadFactor(modelOf(ac),distance))
+  })).filter(f=>f.weekly>0&&f.seats>0);
+  const weekly=fleet.reduce((s,f)=>s+f.weekly,0);
+  if(!weekly) return '';
+  const capacity=fleet.reduce((s,f)=>s+f.seats*f.weekly,0)/weekly;
+  const current=r.pm.y??1;
+  const options=[-0.1,0,0.1].map(delta=>{
+    const ratio=delta===0?current:clamp(+(current+delta).toFixed(3),0.3,3);
+    const market=legMarket({...r,pm:{...r.pm,y:ratio}},a,b).y;
+    const pax=fleet.reduce((s,f)=>s+f.weekly*clamp(Math.round(market.perFlight),Math.min(2,f.seats),f.seats),0)/weekly;
+    return {ratio,price:market.price,pax,revenue:pax*market.price};
+  });
+  const base=options[1].revenue;
+  return `<section class="fare-lab"><h3>Simuler un tarif éco · ${a} → ${b}</h3>
+    <p class="small mut">Par départ, selon la demande moyenne et les avions programmés. Recettes des billets avant frais, hors variations du jour.</p>
+    <table class="tbl"><tr><th>Billet</th><th>Sièges vendus</th><th>Recettes</th></tr>
+    ${options.map(({ratio,price,pax,revenue},i)=>{
+      if(i!==1&&ratio===current) return '';
+      const diff=Math.round(revenue-base);
+      return `<tr><td>${i===1?`<b>${fmtMoney(price)}</b><br>Actuel`:`<button class="btn sm" data-act="price" data-id="${r.id}" data-k="y" data-d="${i===0?-0.1:0.1}">Choisir ${fmtMoney(price)}</button>`}</td>
+        <td>${Math.round(pax)} · ${Math.round(100*pax/capacity)} %</td>
+        <td>${fmtMoney(revenue)}${i===1?'':`<br><span class="badge ${diff>=0?'ok':'warn'}">${diff>0?'+':''}${fmtMoney(diff)}</span>`}</td></tr>`;
+    }).join('')}</table>
+    <p class="small mut">Le choix ajuste la classe éco sur toute la ligne. Les billets déjà vendus gardent leur prix.</p></section>`;
+}
+
 function lineModalHtml(r){
   const acs=routeAircraft(r), legs=legsFor(r.stops);
   const a=r.stops[0], b=r.stops[1];
@@ -312,6 +345,7 @@ function lineModalHtml(r){
     return (typeof warNote==='function'?warNote(a,b):'')+(typeof duelNote==='function'?duelNote(a,b):'')+(rv.length? `<h3>Compagnies réelles sur cette ligne</h3>${mn?`<div class="small mut">Durée de vol réelle (horaire) ≈ <b>${fmtDur(mn*MIN)}</b></div>`:''}${rv.map(x=>`<div class="small"><span class="dot" style="background:${x.R.color}"></span><b>${x.R.name}</b> <span class="mut">${x.R.code}</span> — ≈ ${x.freq} vol(s)/j par sens</div>`).join('')}`
       : `<div class="small mut">✈️ Aucune compagnie ne relie aujourd’hui ${AP(a).city} et ${AP(b).city} en direct : marché vierge.</div>`); })()}
   ${legMarket(r,a,b).transfer>1?`<div class="small">🔁 Correspondances via votre réseau : +${num(legMarket(r,a,b).transfer)} pax/j potentiels.</div>`:''}
+  ${fareScenarios(r,acs)}
   <h3>Prix des billets</h3>
   <div class="prices">${['y','j','f','c'].map(priceRow).join('')}</div>
   <div class="mut small">Plus cher que l’idéal = moins de passagers ; moins cher = plus de passagers mais moins de recettes. Les prix s’appliquent à tous les tronçons de la ligne.</div>

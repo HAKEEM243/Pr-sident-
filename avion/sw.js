@@ -3,9 +3,9 @@
    • 3D (Cesium) : téléchargée en arrière-plan une fois, puis gardée ;
    • images de carte et de relief déjà vues : gardées (les plus anciennes sont effacées au-delà de 6 000).
    Les mises à jour sont récupérées dès qu'Internet est là. */
-const CACHE='sky-empire-v38', TILES='sky-tiles-v1';
+const CACHE='sky-empire-v39', TILES='sky-tiles-v1';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icons/hv-180.png','./icons/hv-192.png','./icons/hv-512.png','./img/logo-hakvision.png','./lib/leaflet/leaflet.js','./lib/leaflet/leaflet.css','./offline/earth-merc.jpg','./offline/earth-eq.jpg'];
-const CES='https://cdn.jsdelivr.net/npm/cesium@1.146.0/Build/Cesium/';
+const CES=new URL('./lib/cesium-1.146.0/',self.location.href).href;
 const CES_FILES=['Cesium.js','Widgets/widgets.css','Assets/approximateTerrainHeights.json','Assets/IAU2006_XYS/IAU2006_XYS_17.json','Assets/IAU2006_XYS/IAU2006_XYS_18.json','Assets/IAU2006_XYS/IAU2006_XYS_19.json','Assets/Images/ion-credit.png',
   'Assets/Textures/moonSmall.jpg','Assets/Textures/waterNormals.jpg','Assets/Textures/waterNormalsSmall.jpg',...['mx','my','mz','px','py','pz'].map(s=>`Assets/Textures/SkyBox/tycho2t3_80_${s}.jpg`),
   ...["chunk-6FYG4X2F.js", "chunk-GWE2HRAQ.js", "chunk-HNL5VMHB.js", "chunk-IGOYCRIJ.js", "chunk-J6FR5PFB.js", "chunk-LOEQS4D5.js", "chunk-MXXXHGW3.js", "chunk-QVYSL4VL.js", "chunk-VF77DAIX.js", "chunk-YYTML7GF.js", "combineGeometry.js", "createBoxGeometry.js", "createBoxOutlineGeometry.js", "createCircleGeometry.js", "createCircleOutlineGeometry.js", "createCoplanarPolygonGeometry.js", "createCoplanarPolygonOutlineGeometry.js", "createCorridorGeometry.js", "createCorridorOutlineGeometry.js", "createCylinderGeometry.js", "createCylinderOutlineGeometry.js", "createEllipseGeometry.js", "createEllipseOutlineGeometry.js", "createEllipsoidGeometry.js", "createEllipsoidOutlineGeometry.js", "createFrustumGeometry.js", "createFrustumOutlineGeometry.js", "createGeometry.js", "createGroundPolylineGeometry.js", "createPlaneGeometry.js", "createPlaneOutlineGeometry.js", "createPolygonGeometry.js", "createPolygonOutlineGeometry.js", "createPolylineGeometry.js", "createPolylineVolumeGeometry.js", "createPolylineVolumeOutlineGeometry.js", "createRectangleGeometry.js", "createRectangleOutlineGeometry.js", "createSimplePolylineGeometry.js", "createSphereGeometry.js", "createSphereOutlineGeometry.js", "createTaskProcessorWorker.js", "createVectorTileClampedPolylines.js", "createVectorTileGeometries.js", "createVectorTilePoints.js", "createVectorTilePolygons.js", "createVectorTilePolylines.js", "createVerticesFromCesium3DTilesTerrain.js", "createVerticesFromGoogleEarthEnterpriseBuffer.js", "createVerticesFromHeightmap.js", "createVerticesFromQuantizedTerrainMesh.js", "createWallGeometry.js", "createWallOutlineGeometry.js", "decodeDraco.js", "decodeGoogleEarthEnterprisePacket.js", "decodeI3S.js", "gaussianSplatSorter.js", "gaussianSplatTextureGenerator.js", "incrementallyBuildTerrainPicker.js", "transcodeKTX2.js", "transferTypedArrayTest.js", "upsampleQuantizedTerrainMesh.js", "upsampleVerticesFromCesium3DTilesTerrain.js"].map(w=>'Workers/'+w)];
@@ -31,6 +31,21 @@ async function trimTiles(){ try{ const c=await caches.open(TILES), k=await c.key
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const url=new URL(req.url);
+  // Ressources 3D immuables. Évite de retélécharger le moteur sur chaque vol.
+  if(url.href.startsWith(CES)){
+    e.respondWith((async()=>{
+      const cache=await caches.open(CACHE).catch(()=>null);
+      const saved=await cache?.match(req);
+      if(saved) return saved;
+      const response=await fetch(req);
+      if(cache&&response.ok&&response.status===200){
+        const copy=response.clone();
+        e.waitUntil(cache.put(req,copy).catch(()=>{}));
+      }
+      return response;
+    })());
+    return;
+  }
   // fichiers du jeu : réseau d'abord (toujours la dernière version), copie gardée si pas de réseau
   if(url.origin===location.origin){
     e.respondWith(timed(fetch(req),4000).then(res=>{ if(res.ok){ const cp=res.clone(); caches.open(CACHE).then(c=>c.put(req,cp)); } return res; })

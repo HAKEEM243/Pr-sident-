@@ -333,6 +333,7 @@
     var n = Math.min(Math.abs(steps), 20), dir = steps > 0 ? -300 : 300, i = 0;
     tmZoomBusy = true;
     (function step() {
+      if (!cv.isConnected || cv !== document.getElementById('tmCv') || !tmOpenNow()) { tmZoomBusy = false; return; }
       cv.dispatchEvent(new WheelEvent('wheel', { deltaY: dir, clientX: cx, clientY: cy, bubbles: true, cancelable: true }));
       if (++i < n) setTimeout(step, 28); else tmZoomBusy = false;
     })();
