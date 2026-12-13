@@ -310,6 +310,33 @@ Object.assign(INPUTS,{
   ngColor:el=>{ UI.ng.color=el.value; }, ngLogo:el=>{ UI.ng.logo=el.value||'✈️'; },
 });
 /* rattrapage d'une absence par petits morceaux : l'écran reste vivant (barre de progression, bouton Passer) */
+// Sur mobile, une longue absence peut représenter des milliers de pas de simulation.
+function resumeOnLaunch(plan){
+  if(!UI.mobile || plan.total<=6*HOUR) return runCatchUp(plan);
+  UI.catching=true; UI.awaitingResume=true;
+  const box=document.createElement('dialog');
+  box.id='resume-flight';
+  box.setAttribute('aria-labelledby','resume-title');
+  box.innerHTML=`<h2 id="resume-title">Reprendre ma compagnie</h2>
+    <p>${esc(S.company.name)} · ${fmtDate(S.time)} · ${fmtTime(S.time)}</p>
+    <button class="btn gold" autofocus>Jouer maintenant</button>
+    <small>Reprendre à la date sauvegardée, sans gains ni frais pendant votre absence.</small>
+    <button class="btn">Simuler ${fmtDur(plan.total)} de jeu</button>
+    <small>Calculer les vols, recettes et dépenses depuis votre départ. Cela peut prendre quelques secondes.</small>`;
+  const finish=simulate=>{
+    box.close(); box.remove(); UI.catching=false; UI.awaitingResume=false;
+    S.lastReal=UI.lastWall=Date.now();
+    if(simulate) runCatchUp(plan);
+    else { delete S.awayFrom; renderTop(); }
+  };
+  const [play,simulate]=box.querySelectorAll('button');
+  play.onclick=()=>finish(false);
+  simulate.onclick=()=>finish(true);
+  box.oncancel=e=>{e.preventDefault();finish(false);};
+  document.body.appendChild(box);
+  if(typeof box.showModal==='function') box.showModal();
+  else {box.setAttribute('open','');box.close=()=>box.remove();}
+}
 function runCatchUp(pl){
   if(UI.catching) return; UI.catching=true;
   const small=pl.total<=6*HOUR; let box=null, skip=false; pl.cpu=0;
@@ -324,8 +351,8 @@ function runCatchUp(pl){
     try{ renderTop(); if(typeof renderPanel==='function') renderPanel(); updatePlanes(); }catch(e){}
     try{ offlineReport(catchUpReport(pl)); }catch(e){ console.warn(e); } };
   const step=()=>{ if(window.seIntroOn&&seIntroOn()) return setTimeout(step,250);   /* le film passe d'abord */ const t0=performance.now();
-    // morceaux de 30 min, ~40 ms de calcul par image : l'écran et le bouton Passer restent vivants
-    try{ UI.silent=true; while(pl.left>0&&!skip&&performance.now()-t0<40){ const d=Math.min(pl.left,30*MIN); advance(d); pl.left-=d; } }
+    // Sur mobile, céder la main après chaque tranche de calcul.
+    try{ UI.silent=true; while(pl.left>0&&!skip&&performance.now()-t0<(UI.mobile?12:40)){ const d=Math.min(pl.left,UI.mobile?5*MIN:30*MIN); advance(d); pl.left-=d; } }
     catch(e){ skip=true; UI.silent=false; setTimeout(()=>{ throw e; },0); }
     finally{ UI.silent=false; }
     pl.cpu+=performance.now()-t0;
@@ -369,10 +396,12 @@ let booted=false;
 function boot(){
   if(booted) return; booted=true;
   initMap(); renderTabs();
-  if(localStorage.getItem('se-news')!=='v13'){ try{ localStorage.setItem('se-news','v13'); }catch(e){} setTimeout(()=>toast('Nouveau : 🗼 contrôle aérien (un seul avion par piste, attentes, autorisations), 📻 radio de la tour avec voix et 📡 radar !','ok'),1500); }
+  let showNews=false;
+  try{ showNews=localStorage.getItem('se-news')!=='v13'; }catch{}
+  if(showNews){ try{ localStorage.setItem('se-news','v13'); }catch(e){} setTimeout(()=>toast('Nouveau : 🗼 contrôle aérien (un seul avion par piste, attentes, autorisations), 📻 radio de la tour avec voix et 📡 radar !','ok'),1500); }
   if(typeof maybeInstallHint==='function') maybeInstallHint();
   renderTop(); setTab(window.innerWidth<820?'map':(isSimple()?'network':'dash'));
-  updatePlanes(); updateRival();
+  updatePlanes(); if(!UI.mobile) updateRival();
   let last=performance.now(), acc1=0, acc2=0, acc30=0, acc10=0;
   setInterval(()=>{
     // l'horloge de jeu suit l'heure réelle (Date.now) : un iPhone qui fige l'appli en arrière-plan ne fige plus le temps
@@ -389,22 +418,25 @@ function boot(){
       if(lim!==UI.speedLimited){ UI.speedLimited=lim; const el=document.getElementById('speedlim'); if(el) el.hidden=!lim; } }
     if(typeof globeNoteSim==='function') globeNoteSim();
     pilotBackground(dt);
-    // vue 3D ouverte : la carte 2D (cachée) n'est rafraîchie que toutes les 2 s, pour laisser le téléphone dessiner la 3D
-    const g3=document.body.classList.contains('globe-on')||(typeof TM!=='undefined'&&TM.open); UI.g3n=(UI.g3n||0)+1;   // aérogare ouverte : la carte cachée se repose aussi
-    if(!g3||UI.g3n%10===0) updatePlanes();
+    const g3=mapCovered();
+    if(!g3){
+      updatePlanes();
+      if(UI.mapWasCovered){ acc1=1000; acc30=20000; }
+    }
+    UI.mapWasCovered=g3;
     acc1+=dt; acc2+=dt; acc30+=dt; acc10+=dt;
     if(acc1>=1000){ acc1=0; checkMissions(); if(typeof progressTick==='function') progressTick(); renderTop(); if(!g3){ updateRival(); drawWeather(); } if(typeof maybeShowDecision==='function') maybeShowDecision(); }
-    if(acc2>=2000){ acc2=0; if(!P||P.hidden) liveRefresh(); }
+    if(acc2>=2000){ acc2=0; if(!g3&&(!P||P.hidden)) liveRefresh(); }
     if(acc30>=20000){ acc30=0; if(!g3){ drawNight(); drawAirports(); } }
     if(acc10>=(g3?120000:30000)){ acc10=0; save(); }   // en 3D : sauvegarde toutes les 2 min (une grosse partie prend du temps à enregistrer : à-coups)
   },200);
   const pn=document.getElementById('panel'); if(pn) for(const ev of ['pointerdown','wheel','touchstart','scroll','keydown']) pn.addEventListener(ev,()=>{ UI.touchAt=performance.now(); },{capture:true,passive:true});
-  window.addEventListener('beforeunload',save);
+  window.addEventListener('beforeunload',()=>{ if(!UI.awaitingResume) save(); });
   window.addEventListener('se-intro-end',()=>setTimeout(wakeUp,700));
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden){ save(); try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} } else wakeUp(); });
+  document.addEventListener('visibilitychange',()=>{ if(UI.awaitingResume) return; if(document.hidden){ save(); try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} } else wakeUp(); });
   window.addEventListener('pageshow',()=>wakeUp()); window.addEventListener('focus',()=>wakeUp());
   function wakeUp(){ if(!S||S.paused||UI.catching) return; if(window.seIntroOn&&seIntroOn()) return;   /* intro à l'écran : le rattrapage attend la fin du film (sinon le film saccade et saute des scènes) */ const wall=Date.now(), gap=wall-(UI.lastWall||wall); if(gap<=15000) return; UI.lastWall=wall; S.lastReal=wall-gap; let pl=null; try{ pl=catchUpPlan(); }catch(e){ console.warn(e); } if(pl) runCatchUp(pl); renderTop(); }
-  setInterval(()=>{ try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} },5000);
+  setInterval(()=>{ if(UI.awaitingResume) return; try{ localStorage.setItem('se-lr',String(Date.now())); }catch(e){} },5000);
 }
 
 document.addEventListener('DOMContentLoaded',()=>{
@@ -424,8 +456,8 @@ document.addEventListener('DOMContentLoaded',()=>{
   (typeof loadAsync==='function'? loadAsync() : Promise.resolve(load())).catch(e=>{ console.warn(e); setTimeout(()=>{ throw e; },0); return load(); }).then(ok=>{
     // la partie s'ouvre toujours en vitesse Réaliste si elle était restée en Turbo ou Ultra (trop de notifications, boutons inaccessibles)
     if(ok&&S&&['turbo','ultra'].includes(S.speed)){ S.speed='realiste'; S.paused=false; setTimeout(()=>toast('⏱️ Jeu remis en vitesse <b>Réaliste</b> (il était resté en Ultra/Turbo).','info'),3000); }
-    if(ok){ let pl=null; try{ pl=catchUpPlan(); }catch(e){ console.warn(e); } boot(); if(pl) runCatchUp(pl); }
-    if(ok&&typeof GQ!=='undefined'&&GQ.crashed) setTimeout(()=>{ try{ let L=[]; try{ L=JSON.parse(localStorage.getItem('se-3d-log')||'[]'); }catch(e){}
+    if(ok){ let pl=null; try{ pl=catchUpPlan(); }catch(e){ console.warn(e); } boot(); if(pl) resumeOnLaunch(pl); }
+    if(ok&&!UI.catching&&typeof GQ!=='undefined'&&GQ.crashed) setTimeout(()=>{ try{ let L=[]; try{ L=JSON.parse(localStorage.getItem('se-3d-log')||'[]'); }catch(e){}
       showModal('⚠️ La 3D avait fermé la page',`<p>La dernière fois, le jeu s’est fermé pendant la vue 3D. La 3D repart en mode <b>Minimal</b>.</p><p class="small">Si ça recommence, envoyez une capture de cet écran.</p><h3>Derniers événements</h3>${L.slice(0,6).map(x=>`<div class="small">${new Date(x.t).toLocaleString('fr-FR')} — <b>${esc(x.ev)}</b> ${esc(x.msg)}</div>`).join('')||'<div class="small mut">Aucun</div>'}<div class="small mut" style="margin-top:6px">${esc(navigator.userAgent)}</div><div class="btns"><button class="btn gold" data-act="closeModal">OK</button><button class="btn" data-act="openCity">🏙️ Ville 3D</button></div>`); }catch(e){} },2500);
     if(!ok){ UI.modal='newgame'; newGameModal(); }
   });

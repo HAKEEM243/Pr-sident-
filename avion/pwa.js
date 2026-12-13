@@ -65,24 +65,26 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261357';
+const GAME_VER='20261358';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
+  if(UI.awaitingResume) return;
   if(!manual&&window.seIntroOn&&seIntroOn()){ if(!checkUpdate.w){ checkUpdate.w=1; window.addEventListener('se-intro-end',()=>{ checkUpdate.w=0; setTimeout(()=>checkUpdate(false),800); },{once:true}); } return; }   /* pas de rechargement au milieu de l'intro : on vérifie juste après */
   try{
     const r=await fetch('index.html?cb='+Date.now(),{cache:'no-store'}), t=await r.text(), m=t.match(/name="se-ver" content="(\d+)"/), cur=(document.querySelector('meta[name="se-ver"]')||{}).content;
-    if(m&&cur&&m[1]!==cur){
+    if(m&&cur&&Number(m[1])>Number(cur)){
       const [uv,ut]=String(sessionStorage.getItem('se-upd')||'').split('|');
       if(uv===m[1]&&Date.now()-(+ut||0)<3*60000){ if(manual) toast('Mise à jour en cours… si rien ne change, fermez complètement l’appli puis rouvrez-la.','warn'); return; }   /* nouvel essai au bout de 3 min (avant : plus jamais tant que l'appli restait ouverte) */
-      sessionStorage.setItem('se-upd',m[1]+'|'+Date.now()); toast('🔄 Mise à jour du jeu…','ok'); try{ save(); }catch(e){}
-      if('serviceWorker' in navigator){ const rg=await navigator.serviceWorker.getRegistrations(); for(const x of rg) await x.unregister(); }
-      if(window.caches){ for(const k of await caches.keys()) await caches.delete(k); }
+      sessionStorage.setItem('se-upd',m[1]+'|'+Date.now()); toast('🔄 Mise à jour du jeu…','ok'); try{ if(S&&!await save()) return; }catch(e){ return; }
+      // Ne pas effacer les cartes hors ligne ni les caches des autres jeux.
+      navigator.serviceWorker?.getRegistration().then(r=>r?.update()).catch(()=>{});
       location.replace(location.pathname+'?u='+m[1]+location.hash); return;   /* adresse nouvelle : la page ne peut pas revenir d'un cache du téléphone */
     }
     if(manual) toast('✅ Le jeu est à jour (version '+cur+')','ok');
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['Fluidité sur mobile','La carte se met au repos pendant les vols 3D. Pour préparer un voyage hors connexion, lancez le téléchargement depuis le menu Jouer sans réseau.'],
   ['Vols 3D','Moteur intégré au jeu, réglage automatique selon les images réellement affichées et retour à la carte en cas de coupure répétée.'],
   ['Gestion des tarifs','Dans une ligne auditée, comparez les recettes en classe économique avant de changer le prix.'],
   ['Aérogare · Piste et hall séparés','Les avions restent côté piste, même après un changement de plan. Les portes et les voies de circulation bénéficient d’un nouvel éclairage de nuit.'],
@@ -406,8 +408,8 @@ const WHATS_NEW=[
   ['🧑‍🤝‍🧑 Passagers','Touchez un vol → <b>📋 Passagers</b> → un passager : carte d’embarquement, bagages, santé, contact…'],
   ['🌊 Mers, 🌙 nuit','Vagues et reflets en 3D ; la nuit, villes et aéroports éclairés.'],
 ];
-MODALS.whatsnew=()=>showModal('🆕 Nouveautés (version '+GAME_VER+')', `<ul class="inst">${WHATS_NEW.map(([a,b])=>`<li><b>${a}</b><br><span class="small">${b}</span></li>`).join('')}</ul><div class="btns"><button class="btn gold" data-act="checkUpdate">🔄 Vérifier la mise à jour</button></div><p class="small mut">Si une nouveauté n’apparaît pas, touchez « Vérifier la mise à jour » : le jeu vide son cache et se recharge (votre partie est gardée).</p>`);
+MODALS.whatsnew=()=>showModal('🆕 Nouveautés (version '+GAME_VER+')', `<ul class="inst">${WHATS_NEW.map(([a,b])=>`<li><b>${a}</b><br><span class="small">${b}</span></li>`).join('')}</ul><div class="btns"><button class="btn gold" data-act="checkUpdate">🔄 Vérifier la mise à jour</button></div><p class="small mut">Si une nouveauté n’apparaît pas, touchez « Vérifier la mise à jour » : le jeu recherche la dernière version disponible.</p>`);
 document.addEventListener('DOMContentLoaded',()=>{ setTimeout(()=>{ try{ Object.assign(ACTIONS,{ checkUpdate:()=>checkUpdate(true), whatsNew:()=>openM('whatsnew') });
   checkUpdate(false);
   setInterval(()=>checkUpdate(false),10*60*1000); document.addEventListener('visibilitychange',()=>{ if(!document.hidden) checkUpdate(false); });   /* iPhone : l'appli reste ouverte en arrière-plan, on vérifie aussi en revenant dedans et toutes les 10 min */
-  if(typeof S!=='undefined'&&S&&localStorage.getItem('se-seen-ver')!==GAME_VER){ localStorage.setItem('se-seen-ver',GAME_VER); setTimeout(()=>{ const g=document.getElementById('globe'); if(!UI.modal&&!(g&&!g.hidden)) openM('whatsnew'); },2500); } }catch(e){} },2500); });
+  if(typeof S!=='undefined'&&S&&localStorage.getItem('se-seen-ver')!==GAME_VER){ localStorage.setItem('se-seen-ver',GAME_VER); setTimeout(()=>{ const g=document.getElementById('globe'); if(!UI.modal&&!UI.catching&&!(g&&!g.hidden)&&!document.hidden) toast('Version '+GAME_VER+' installée. <button class="btn sm" data-act="whatsNew">Nouveautés</button>','ok'); },2500); } }catch(e){} },2500); });

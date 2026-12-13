@@ -1,9 +1,9 @@
 /* Hakvision Empire — service worker : le jeu s'ouvre comme une application et fonctionne SANS RÉSEAU
    • fichiers du jeu, carte (Leaflet) et image de la Terre : gardés sur le téléphone ;
-   • 3D (Cesium) : téléchargée en arrière-plan une fois, puis gardée ;
+   • 3D (Cesium) : gardée à l’usage ou sur demande ;
    • images de carte et de relief déjà vues : gardées (les plus anciennes sont effacées au-delà de 6 000).
    Les mises à jour sont récupérées dès qu'Internet est là. */
-const CACHE='sky-empire-v39', TILES='sky-tiles-v1';
+const CACHE='sky-empire-v40', TILES='sky-tiles-v1';
 const SHELL=['./','./index.html','./manifest.webmanifest','./icons/hv-180.png','./icons/hv-192.png','./icons/hv-512.png','./img/logo-hakvision.png','./lib/leaflet/leaflet.js','./lib/leaflet/leaflet.css','./offline/earth-merc.jpg','./offline/earth-eq.jpg'];
 const CES=new URL('./lib/cesium-1.146.0/',self.location.href).href;
 const CES_FILES=['Cesium.js','Widgets/widgets.css','Assets/approximateTerrainHeights.json','Assets/IAU2006_XYS/IAU2006_XYS_17.json','Assets/IAU2006_XYS/IAU2006_XYS_18.json','Assets/IAU2006_XYS/IAU2006_XYS_19.json','Assets/Images/ion-credit.png',
@@ -14,15 +14,13 @@ const TILE_HOSTS=/(^|\.)arcgisonline\.com$|(^|\.)basemaps\.cartocdn\.com$|^tile\
 self.addEventListener('install',e=>{ e.waitUntil((async()=>{ const c=await caches.open(CACHE); await Promise.all(SHELL.map(u=>c.add(u).catch(()=>{})));
   try{ const html=await (await fetch('./index.html',{cache:'no-store'})).text(), files=[...html.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"]+)"/g)].map(m=>m[1]).filter(u=>!/^(https?:|data:|\/\/)/.test(u));
     let i=0; const run=async()=>{ while(i<files.length){ const u=files[i++]; await c.add(u).catch(()=>{}); } }; await Promise.all([run(),run(),run(),run()]); }catch(err){} })()); self.skipWaiting(); });
-// nouvelle version du service worker : anciens caches supprimés et pages ouvertes rechargées (partie gardée par le jeu)
+// nouvelle version du service worker : anciens caches supprimés sans interrompre les parties ouvertes
 self.addEventListener('activate',e=>{ e.waitUntil((async()=>{
   const ks=await caches.keys(), old=ks.filter(k=>k.startsWith('sky-empire-')&&k!==CACHE);
   // la 3D déjà téléchargée est reprise de l'ancien cache (pas besoin de la retélécharger)
   try{ const nc=await caches.open(CACHE); for(const k of old){ const oc=await caches.open(k); for(const rq of await oc.keys()) if(rq.url.startsWith(CES)||/\/offline\/|\/lib\//.test(rq.url)){ const r=await oc.match(rq); if(r) await nc.put(rq,r); } } }catch(err){}
   await Promise.all(old.map(k=>caches.delete(k)));
-  try{ const t=await caches.open(TILES); for(const rq of await t.keys()){ const r=await t.match(rq); if(!r||r.type==='opaque') await t.delete(rq); } }catch(err){}   // anciennes images opaques : trop lourdes
   await self.clients.claim();
-  if(old.length){ const cs=await self.clients.matchAll({type:'window'}); await Promise.all(cs.map(c=>c.navigate(c.url).catch(()=>{}))); }   // mise à jour d'une ancienne version : on recharge une fois
 })()); });
 // réseau avec délai : en avion ou avec un mauvais réseau, on n'attend pas plus de 4 s avant de prendre la copie gardée
 const timed=(p,ms)=>new Promise((res,rej)=>{ const t=setTimeout(()=>rej(new Error('lent')),ms); p.then(v=>{ clearTimeout(t); res(v); },e=>{ clearTimeout(t); rej(e); }); });
@@ -32,7 +30,8 @@ self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const url=new URL(req.url);
   // Ressources 3D immuables. Évite de retélécharger le moteur sur chaque vol.
-  if(url.href.startsWith(CES)){
+  if(url.href.startsWith(CES) || (url.href.startsWith(self.registration.scope) &&
+      url.pathname.endsWith('.js') && url.searchParams.has('v'))){
     e.respondWith((async()=>{
       const cache=await caches.open(CACHE).catch(()=>null);
       const saved=await cache?.match(req);

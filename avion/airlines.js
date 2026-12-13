@@ -71,14 +71,20 @@ function airspaceReason(cc){
   return cc==='KP'?'La Corée du Nord n’autorise que les compagnies de Chine, Russie, RDC et Nigeria.':cc==='CD'?'La RDC interdit le survol aux compagnies rwandaises.':cc==='IR'?'L’Iran ferme son espace aérien aux compagnies américaines.':cc==='UA'?'L’Ukraine ferme son espace aérien aux compagnies russes.':'La compagnie n’est pas autorisée dans cet espace aérien.';
 }
 // cache : les zones interdites ne dépendent que du pays de la compagnie et des règles en vigueur
-let _azKey='', _azCache=new Map();
+let _azRevision, _azSource, _azWars, _azCache=new Map();
 function airspaceZonesFor(code){
-  const k=airspacePolicyRev()+'|'+JSON.stringify((typeof S!=='undefined'&&S&&S.airspaceBans)||0).length+'|'+airspaceWarZones().join(','); if(k!==_azKey){ _azKey=k; _azCache.clear(); }
+  // Toute modification des règles passe par airspacePolicyChanged().
+  const rev=airspacePolicyRev(), src=typeof S!=='undefined'&&S&&S.airspaceBans, wars=airspaceWarZones();
+  if(rev!==_azRevision||src!==_azSource||wars!==_azWars){
+    _azRevision=rev; _azSource=src; _azWars=wars;
+    _azCache.clear();
+  }
   const home=airlineHomeCountry(code); let z=_azCache.get(home); if(!z){ z=airspaceZonesCalc(home); _azCache.set(home,z); } return z; }
 // pays en guerre (directeur du monde) : le ciel est fermé à toutes les compagnies étrangères
-let _awT=-1, _awZ=[];
-function airspaceWarZones(){ const W=typeof S!=='undefined'&&S&&S.wd; if(!W||!Array.isArray(W.wars)) return [];
-  const t=Math.floor(S.time/HOUR); if(t===_awT) return _awZ; _awT=t;
+const noWars=[];
+let _awT=-1, _awZ=[], _awSource;
+function airspaceWarZones(){ const W=typeof S!=='undefined'&&S&&S.wd; if(!W||!Array.isArray(W.wars)) return noWars;
+  const t=Math.floor(S.time/HOUR); if(t===_awT&&_awSource===W.wars) return _awZ; _awT=t; _awSource=W.wars;
   return _awZ=[...new Set(W.wars.filter(w=>w.stage==='war').flatMap(w=>w.ccs||[]))].filter(cc=>_airspacePolygons[cc]).sort(); }
 { const _ar=airspaceReason; airspaceReason=function(cc){ return airspaceWarZones().includes(cc)?`⚔️ ${COUNTRIES[cc]?COUNTRIES[cc][0]:cc} est en guerre : son espace aérien est fermé aux compagnies étrangères.`:_ar(cc); }; }
 function airspaceZonesCalc(home){
