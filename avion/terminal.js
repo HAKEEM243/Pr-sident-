@@ -1622,11 +1622,11 @@ function tmOpen(code){
   ov.querySelectorAll('[data-tz]').forEach(b=>b.onclick=()=>{ if(TM.cam) tmZoomAt(b.dataset.tz==='+'?1.5:1/1.5,TM.cv.clientWidth/2,TM.cv.clientHeight/2); });
   // doigts : déplacer (1 doigt), pincer pour zoomer (2 doigts), toucher pour sélectionner ; molette sur ordinateur
   const P=new Map(); let moved=0, pinch=null;
-  TM.cv.addEventListener('pointerdown',e=>{ if(!TM.cam) return; TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=P.size>1?99:0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
-  TM.cv.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(!o||!TM.cam) return; const r=TM.cv.getBoundingClientRect();
+  TM.cv.addEventListener('pointerdown',e=>{ if(e.currentTarget!==TM.cv||!TM.cam) return; TM.moved=1; TM.follow=null; TM.cv.setPointerCapture(e.pointerId); P.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=P.size>1?99:0; TM.goal=null; if(P.size===2){ const [a,b]=[...P.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}; } });
+  TM.cv.addEventListener('pointermove',e=>{ const o=P.get(e.pointerId); if(e.currentTarget!==TM.cv||!o||!TM.cam) return; const r=TM.cv.getBoundingClientRect();
     if(P.size>=2&&pinch){ P.set(e.pointerId,{x:e.clientX,y:e.clientY}); const [a,b]=[...P.values()], d=Math.hypot(a.x-b.x,a.y-b.y); if(pinch.d>10) tmZoomAt(d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top); pinch.d=d; moved=99; return; }
     const dx=e.clientX-o.x, dy=e.clientY-o.y; moved+=Math.abs(dx)+Math.abs(dy); TM.cam.x-=dx/TM.cam.s; TM.cam.y-=dy/TM.cam.s; P.set(e.pointerId,{x:e.clientX,y:e.clientY}); });
-  const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(!had||moved>8||!TM.cam) return;
+  const up=e=>{ const had=P.has(e.pointerId); P.delete(e.pointerId); if(P.size<2) pinch=null; if(e.currentTarget!==TM.cv||!had||moved>8||!TM.cam) return;
     const r=TM.cv.getBoundingClientRect(), wx=tmFx(TM.cam.x+(e.clientX-r.left)/TM.cam.s), wy=tmFy(TM.cam.y+(e.clientY-r.top)/TM.cam.s); let best=null, bd=(16/TM.cam.s)**2;
     if(TM._stP&&Math.hypot(TM._stP.x-wx,TM._stP.y-wy)<Math.max(14,24/TM.cam.s)){ const Z=TM._stP, W=Z.W, hc=(AP(TM.code)||{}).cc; tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${Z.visit?' · visite officielle'+(COUNTRIES[hc]?' ('+esc(COUNTRIES[hc][0])+')':''):''}<br>En ce moment : <b>${esc(Z.st)}</b><br><span style="color:#94a3b8">Avion présidentiel ${esc(W.fn)} · gardes du corps · tapis rouge · cortège · visite simulée par le jeu</span>`); return; }
     if(TM._presP&&Math.hypot(TM._presP.x-wx,TM._presP.y-wy)<Math.max(14,24/TM.cam.s)){ const W=tmPresName(tmNow()); tmInfo(`<b>${vipFlag(W.cc)} ${W.cc==='MA'||W.cc==='BE'?'Sa Majesté':W.cc==='QA'?'Son Altesse':'Son Excellence'} ${esc(W.name)}</b><br>${esc(W.title.charAt(0).toUpperCase()+W.title.slice(1))}${W.home?'':' · visite officielle en RD Congo, accueilli par le président Félix Antoine Tshisekedi'}<br>En ce moment : <b>${esc(TM._presP.st)}</b><br><span style="color:#94a3b8">Garde républicaine · tapis rouge · cortège présidentiel · pistes fermées pendant le mouvement</span>`); return; }
@@ -1636,7 +1636,7 @@ function tmOpen(code){
     if(g){ TM.selF=g.f; tmInfoFlight(g); return; }
     const p=TM.L.poi.find(p=>wx>=p.x0&&wx<=p.x1&&wy>=p.y0&&wy<=p.y1); if(p){ tmInfoPOI(p); return; } TM.selF=null; tmInfo(''); };
   TM.cv.addEventListener('pointerup',up); for(const type of ['pointercancel','lostpointercapture']) TM.cv.addEventListener(type,e=>{ if(P.delete(e.pointerId)){ pinch=null; moved=99; } });
-  TM.cv.addEventListener('wheel',e=>{ e.preventDefault(); const r=TM.cv.getBoundingClientRect(); if(TM.cam) tmZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top); },{passive:false});
+  TM.cv.addEventListener('wheel',e=>{ if(e.currentTarget!==TM.cv) return; e.preventDefault(); const r=TM.cv.getBoundingClientRect(); if(TM.cam) tmZoomAt(e.deltaY<0?1.15:1/1.15,e.clientX-r.left,e.clientY-r.top); },{passive:false});
   // la 3D se met en pause pendant la visite (économise le téléphone)
   try{ if(typeof G!=='undefined'&&G&&G.viewer){ TM.v3=G.viewer; G.viewer.useDefaultRenderLoop=false; } }catch(e){}
   cancelAnimationFrame(TM.raf); tmDraw(); }
