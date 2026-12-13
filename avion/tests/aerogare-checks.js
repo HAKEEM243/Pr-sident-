@@ -31,7 +31,12 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     const id=await p.evaluate(()=>{ const ac=addAircraft('A20N',{hub:'FIH'}); for(let k=0;k<4;k++) S.pilots.push(makePilot(['A320'])); const rt=openLine(['FIH','BZV']); S.fleet.forEach(a=>a.plan=[]); ac.readyAt=0; dispatchRoute(ac,rt,1,S.time); return ac.id; });
 
     // 3. aérogares : passagers visibles au départ et à l'arrivée, nombre de vols conforme
-    const ap=await p.evaluate(async()=>{ const o=[]; for(const c of ['FIH','BZV','ADD','CDG','NBO']){ TM.code=null; tmOpen(c); await new Promise(r=>setTimeout(r,1300)); const pp=TM.ppl||[]; o.push({c,dep:pp.filter(x=>x.dep===1).length,arr:pp.filter(x=>x.dep===0).length,vis:(TM.pts||[]).length,nd:TM.F.deps.length,na:TM.F.arrs.length}); tmClose(); } return o; });
+    const ap=await p.evaluate(async()=>{ const o=[]; for(const c of ['FIH','BZV','ADD','CDG','NBO']){ TM.code=null; tmOpen(c); const deadline=performance.now()+6000;
+      while(!TM.L||TM.loading||!TM.pts?.length){
+        if(performance.now()>deadline) throw Error('Aérogare non prête après 6 s à '+c);
+        await new Promise(r=>setTimeout(r,50));
+      }
+      const pp=TM.ppl||[]; o.push({c,dep:pp.filter(x=>x.dep===1).length,arr:pp.filter(x=>x.dep===0).length,vis:(TM.pts||[]).length,nd:TM.F.deps.length,na:TM.F.arrs.length}); tmClose(); } return o; });
     for(const a of ap) ok(a.vis>50&&a.dep>0&&a.nd<=(a.c==='FIH'?32:16)&&a.na<=(a.c==='FIH'?48:8),'Aérogare '+a.c+' : passagers visibles',`${a.vis} visibles, ${a.dep} départ, ${a.arr} arrivée, ${a.nd}/${a.na} vols`);
 
     // 4. règles : étrangers à la police, personne vers une porte fermée

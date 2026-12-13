@@ -347,7 +347,70 @@ function drawNight(){
 }
 
 /* ---------- avions ---------- */
-function planeColor(ac){ const m=modelOf(ac); return m.color || S.company.color; }
+// Plan de dessus commun aux marqueurs Leaflet et aux images des concurrents.
+// Les dimensions sont celles du modèle. La catégorie commerciale reste inchangée.
+function mapShape(m){
+  if(['C208','PC12'].includes(m.id)) return 'single';
+  if(['B722','TU54'].includes(m.id)) return 'triRear';
+  if(['MD11','DC10'].includes(m.id)) return 'tri';
+  if(['RJ85','IL96'].includes(m.id)) return 'quad';
+  if(['MD83','E145','F100','AJ27','B712'].includes(m.id)) return 'rj';
+  if(['B762','B764','A310'].includes(m.id)) return 'wb';
+  if(m.fam==='EMB' || m.fam==='A220') return 'regional';
+  return planeCat(m);
+}
+function mapPaint(ac,m){
+  return ac.expo?.livery || ac.livery || m.color || S.livery ||
+    (typeof currentLivery==='function'?currentLivery():S.company.color);
+}
+function paintKey(l){
+  return typeof l==='string'?l:[l.body,l.tail,l.stripe,l.engine,l.style].join('|');
+}
+function mapIconSVG(m,paint,w,h){
+  const shape=mapShape(m), l=typeof paint==='string'?{tail:paint}:paint||{};
+  const color=(x,fallback)=>typeof x==='string'&&/^(#[\da-f]{3,8}|hsla?\([\d.,% ]+\)|rgba?\([\d.,% ]+\))$/i.test(x)?x:fallback;
+  const tail=color(l.tail,'#167ac4'), stripe=color(l.stripe,tail), engine=color(l.engine,tail);
+  const rdc=l.style==='rdc', body=color(l.body,tail);
+  const prop=shape==='prop'||shape==='single', rear=shape==='rj'||shape==='triRear';
+  const big=['wb','quad','tri'].includes(shape), boeing=m.fam==='B737';
+  const sweep=prop?0:rear?11:big?17:boeing?15:shape==='regional'?9:12;
+  const root=prop?20:rear?25:big?19:22, tip=root+sweep;
+  const radius=m.id==='A388'?5.4:big?4.3:rear||prop?2.7:3.4;
+  const wing=shape==='conc'?'M32 13 Q40 31 62 50 V55 L32 52 L2 55 V50 Q24 31 32 13Z':
+    `M32 ${root} L62 ${tip} v4 L32 ${root+(prop?8:12)} L2 ${tip+4} v-4 Z`;
+  const tailY=prop||rear?52:47;
+  const engines=shape==='single'?[]:shape==='quad'?[12,23]:shape==='conc'?[8,13]:[prop?14:rear?6:big?16:14];
+  const nacelles=engines.flatMap(dx=>[-dx,dx]).map(x=>{
+    const y=prop?21:rear?43:shape==='conc'?49:root+sweep*Math.abs(x)/30-1;
+    const r=big&&shape!=='quad'?3.5:2.35;
+    return `<g transform="translate(${32+x} ${y})"><rect x="-${r}" y="-5" width="${2*r}" height="11" rx="${r}" fill="${engine}" stroke="#122436" stroke-width="1"/><path d="M-${r} -3h${r*2}" stroke="#f4fbff" stroke-width="1.5"/>${prop?'<path d="M-8 -6h16" stroke="#14273b" stroke-width="2.5"/><path d="M-7 -6h14" stroke="white"/>':''}</g>`;
+  }).join('');
+  const hull=`M32 2 Q${32+radius} 3 ${32+radius} 10 V42 L33 60 Q32 63 31 60 L${32-radius} 42 V10 Q${32-radius} 3 32 2Z`;
+  const band=l.style==='sans'?'':rdc?
+    '<path d="M32 5V24" stroke="'+stripe+'" stroke-width="5"/><path d="M29 20l6 5" stroke="#ffdc28" stroke-width="6"/><path d="M29 20l6 5" stroke="#d52235" stroke-width="3"/>':
+    `<path d="M32 ${l.style==='queue'?34:10}V48" stroke="${stripe}" stroke-width="${l.style==='ventre'?radius*1.6:radius}"/>${l.style==='double'?`<path d="M32 11V44" stroke="${body}" stroke-width="1"/>`:''}`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" class="ac-svg" data-model="${esc(m.id)}" viewBox="0 0 64 64" width="${w}" height="${h}" preserveAspectRatio="none">
+    <g stroke-linejoin="round"><path d="${wing}" fill="${tail}" stroke="#08172a" stroke-width="1.6"/>
+    <path d="${wing}" fill="none" stroke="#fff" stroke-opacity=".82" stroke-width="1.25"/>
+    ${shape!=='conc'?`<path d="M2 ${tip+2}l7 ${-sweep*7/30} M62 ${tip+2}l-7 ${-sweep*7/30}" stroke="${stripe}" stroke-width="3.3"/>
+    <path d="M32 ${tailY} L${big?16:20} 56 V59 L32 56 L${big?48:44} 59 V56Z" fill="${tail}" stroke="#142237" stroke-width="1"/>`:''}
+    ${nacelles}<path d="${hull}" fill="${body}" stroke="#102439" stroke-width="1.15"/>
+    ${band}<path d="${hull}" fill="none" stroke="#f4fbff" stroke-opacity=".72" stroke-width="1.15"/><path d="M32 41L34 50L32 61L30 50Z" fill="${tail}"/>
+    <path d="M30 8 Q32 6 34 8" fill="none" stroke="#102439" stroke-width="2"/>
+    ${shape==='single'?'<path d="M22 2h20" stroke="#111e35" stroke-width="3"/><path d="M23 2h18" stroke="white"/>':''}
+    ${shape==='tri'||shape==='triRear'?`<rect x="29" y="44" width="6" height="10" rx="2" fill="${engine}" stroke="#102439"/>`:''}
+    ${m.fam==='B747'?'<ellipse cx="32" cy="14" rx="3.6" ry="9" fill="#ffffff" opacity=".42"/>':''}
+    ${rdc?'<path d="M32 47l1 3h3l-2.5 2 1 3-2.5-2-2.5 2 1-3-2.5-2h3Z" fill="#ffe238"/>':''}
+    </g></svg>`;
+}
+
+function markerPaintKey(ac){
+  return ac.model+'|'+paintKey(mapPaint(ac,modelOf(ac)));
+}
+function mapModelTag(m){
+  if(map.getZoom()<6||map.getZoom()>=12&&map.getZoom()<16) return '';
+  return `<span class="map-model">${esc(m.id)}</span>`;
+}
 function updatePlanes(){
   if(!map) return;
   document.body.classList.toggle('bigfleet',S.fleet.length>60);
@@ -358,16 +421,18 @@ function updatePlanes(){
     if(cull&&ac.id!==selectedPlane&&!cull.contains([st.lat,st.lon])) continue;
     seen.add(ac.id);
     let mk=planeMarkers.get(ac.id);
+    const paint=markerPaintKey(ac);
+    if(mk&&mk._paint!==paint){ L_planes.removeLayer(mk); mk=null; }
     const pos=[st.lat,st.lon];
     if(!mk){
       const m=modelOf(ac), cat=planeCat(m);
       const base = cat==='quad'?34 : cat==='wb'?31 : cat==='conc'?28 : cat==='nb'?26 : 22;
-      const D=acDims(m, st.lat, map.getZoom()>=12? 20 : base*zoomScale()), sz=Math.max(D.w,D.h); // vue aéroport : taille réelle
-      mk=L.marker(pos,{icon:L.divIcon({className:'plane-icon'+(D.real?' real':''), html:`<div class="rot" style="width:${sz}px;height:${sz}px;display:grid;place-items:center">${PLANE_SVG(planeColor(ac),D.w,cat,D.h)}</div>`, iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}), zIndexOffset:1000});
+      const D=acDims(m, st.lat, map.getZoom()>=12? Math.round(base*.78) : base*zoomScale()), sz=Math.max(D.w,D.h); // vue aéroport : taille réelle
+      mk=L.marker(pos,{icon:L.divIcon({className:'plane-icon'+(D.real?' real':''), html:`<div class="rot" style="width:${sz}px;height:${sz}px;display:grid;place-items:center">${mapIconSVG(m,mapPaint(ac,m),D.w,D.h)}</div>${mapModelTag(m)}`, iconSize:[sz,sz], iconAnchor:[sz/2,sz/2]}), zIndexOffset:1000});
       mk.bindTooltip('',{direction:'right',offset:[14,0],className:'flight-tip'});
       mk.on('tooltipopen',()=>{ const s2=flightState(ac); if(s2) mk.setTooltipContent(flightTipHtml(ac,s2)); });
       mk.on('click',(e)=>{ L.DomEvent.stopPropagation(e); selectPlane(ac.id); });
-      mk.addTo(L_planes); planeMarkers.set(ac.id,mk);
+      mk._paint=paint; mk.addTo(L_planes); planeMarkers.set(ac.id,mk);
     } else mk.setLatLng(pos);
     mk._ac=ac;
     const el=mk.getElement();
@@ -469,24 +534,24 @@ function updateParked(){
       list.slice().sort((a,b)=>a.id<b.id?-1:1).forEach((ac,i)=>{ const N=(typeof apGates==='function'&&(apGates(code)||[]).length)||40; let k=gateIdx(code,ac,!!ac.gIntl), t=0; while(used.has(k)&&t++<N) k=(k+1)%N; if(real&&used.has(k)) return; used.add(k); want.set(ac.id,{ac,code,i,k}); });
     }
   }
-  for(const [id,mk] of parkedMarkers){ const w=want.get(id); if(!w || mk._code!==w.code || mk._i!==(real?w.k:w.i) || mk._st!==w.ac.status || mk._real!==real){ L_planes.removeLayer(mk); parkedMarkers.delete(id); } }
+  for(const [id,mk] of parkedMarkers){ const w=want.get(id); if(!w || mk._code!==w.code || mk._i!==(real?w.k:w.i) || mk._st!==w.ac.status || mk._real!==real || mk._paint!==markerPaintKey(w.ac)){ L_planes.removeLayer(mk); parkedMarkers.delete(id); } }
   for(const [id,{ac,code,i,k}] of want){
     if(parkedMarkers.has(id)) continue;
     const a=AP(code), m=modelOf(ac);
     let mk;
     const tip=`<b>${ac.reg}</b> ${m.name}<br>${ac.status==='maint'?'🔧 En maintenance':'Au sol'} à ${a.city}`;
     if(real){
-      const sp=(typeof RIV_GATE_AP!=='undefined'&&RIV_GATE_AP.has(code)&&typeof ownGatePt==='function')?ownGatePt(code,ac):slotPt(code,k), D=acDims(m,sp.lat,10), zz=Math.max(D.w,D.h);
-      mk=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:'plane-icon parked'+(D.real?' real':'')+(ac.status==='maint'?' maint':''),html:`<div class="rot" style="transform:rotate(${sp.hdg}deg);--sh:1px;width:${zz}px;height:${zz}px;display:grid;place-items:center">${PLANE_SVG(m.color||S.company.color,D.w,planeCat(m),D.h)}</div>`,iconSize:[zz,zz],iconAnchor:[zz/2,zz/2]}),zIndexOffset:800});
+      const sp=(typeof RIV_GATE_AP!=='undefined'&&RIV_GATE_AP.has(code)&&typeof ownGatePt==='function')?ownGatePt(code,ac):slotPt(code,k), D=acDims(m,sp.lat,Math.min(24,11+acSpec(m).span*.19)), zz=Math.max(D.w,D.h);
+      mk=L.marker([sp.lat,sp.lon],{icon:L.divIcon({className:'plane-icon parked'+(D.real?' real':'')+(ac.status==='maint'?' maint':''),html:`<div class="rot" style="transform:rotate(${sp.hdg}deg);--sh:1px;width:${zz}px;height:${zz}px;display:grid;place-items:center">${mapIconSVG(m,mapPaint(ac,m),D.w,D.h)}</div>${mapModelTag(m)}`,iconSize:[zz,zz],iconAnchor:[zz/2,zz/2]}),zIndexOffset:800});
       mk._i=k;
     } else {
       const D=acDims(m,a.lat,14*zoomScale()), zz=Math.max(D.w,D.h), ang=i*0.9+0.6, rad=zz*0.9+i*zz*0.25;
       const dx=Math.cos(ang)*rad, dy=Math.sin(ang)*rad;
-      mk=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'plane-icon parked'+(ac.status==='maint'?' maint':''),html:`<div class="rot" style="transform:rotate(${(i*47)%360}deg);--sh:1px;width:${zz}px;height:${zz}px;display:grid;place-items:center">${PLANE_SVG(m.color||S.company.color,D.w,planeCat(m),D.h)}</div>`,iconSize:[zz,zz],iconAnchor:[zz/2-dx,zz/2-dy]}),zIndexOffset:800});
+      mk=L.marker([a.lat,a.lon],{icon:L.divIcon({className:'plane-icon parked'+(ac.status==='maint'?' maint':''),html:`<div class="rot" style="transform:rotate(${(i*47)%360}deg);--sh:1px;width:${zz}px;height:${zz}px;display:grid;place-items:center">${mapIconSVG(m,mapPaint(ac,m),D.w,D.h)}</div>${mapModelTag(m)}`,iconSize:[zz,zz],iconAnchor:[zz/2-dx,zz/2-dy]}),zIndexOffset:800});
       mk._i=i;
     }
     mk.bindTooltip(tip,{direction:'top'}).on('click',e=>{ L.DomEvent.stopPropagation(e); setTab('fleet'); });
-    mk._code=code; mk._st=ac.status; mk._real=real;
+    mk._paint=markerPaintKey(ac); mk._code=code; mk._st=ac.status; mk._real=real;
     mk.addTo(L_planes); parkedMarkers.set(id,mk);
   }
 }
@@ -496,14 +561,16 @@ function updateParked(){
 const rivalPool=new Map();
 // Les avions des autres compagnies suivent le même profil que les vôtres : roulage, décollage dans l'axe
 // de la vraie piste, montée, croisière, approche, atterrissage, dégagement et roulage jusqu'au poste.
-const TRAFFIC_MODEL={prop:'AT76', nb:'A20N', wb:'B789', quad:'A388'};
+const TRAFFIC_MODEL={prop:'AT76', rj:'CRJ9', nb:'A20N', wb:'B789', quad:'A388', conc:'CONC'};
 // horaire d'une ligne d'une autre compagnie : chaque avion part du poste à une heure locale fixe (la même chaque jour)
 const _tzAp=c=>{ const a=AP(c); if(!a) return 0; if(typeof ahStd==='function') return ahStd(c)*HOUR; return (a.utc!==undefined&&a.utc!==null&&a.utc!==''?+a.utc:a.lon/15)*HOUR; };   /* heure d'hiver fixe : base des horaires des compagnies */
 function rivalSched(r){
-  const hv=typeof ahSig==='function'?'h3|'+ahSig(r.a)+'|'+ahSig(r.b):'h0';
+  const hv=(typeof ahSig==='function'?'h3|'+ahSig(r.a)+'|'+ahSig(r.b):'h0')+(r.model?'|'+r.model:'');
   let K=r._tk; if(K&&K.c===(r.c||'')&&K.P&&K.pv===airspacePolicyRev()&&K.hv===hv) return K;
   const A=AP(r.a), B=AP(r.b); if(!A||!B) return null;
-  const d=typeof airspaceRouteDistance==='function'?airspaceRouteDistance(r.c||'',r.a,r.b):gcDist(A,B), cat=r.cat||(d<1200?'prop':d<5000?'nb':'wb'), m=getModel(TRAFFIC_MODEL[cat])||getModel('B789'); if(!m) return null;
+  const d=typeof airspaceRouteDistance==='function'?airspaceRouteDistance(r.c||'',r.a,r.b):gcDist(A,B), assigned=r.model&&getModel(r.model),
+    cat=assigned?planeCat(assigned):r.cat||(d<1200?'prop':d<5000?'nb':'wb'),
+    m=assigned||getModel(TRAFFIC_MODEL[cat])||getModel('B789'); if(!m) return null;
   const pA=legProfile(d,m,0,r.a,r.b), pB=legProfile(d,m,0,r.b,r.a), turn=55*MIN, T0=pA.total+pB.total+2*turn, f=Math.max(1,r.freq||1), nP=Math.max(1,Math.min(f,5));
   const base=Math.max(T0,nP*DAY/f), P=base<=DAY? DAY/Math.floor(DAY/base) : Math.ceil(base/DAY)*DAY;   // période : un nombre entier de départs par jour (ou un départ tous les n jours)
   const hs=hashStr(r.a+r.b+(r.c||'')), hb=(6+(hs%1000)/1000*9)*HOUR, tzA=_tzAp(r.a), tzB=_tzAp(r.b), bA=pA.segs[0].t1-pA.segs[0].t0, bB=pB.segs[0].t1-pB.segs[0].t0;
@@ -608,13 +675,24 @@ function routeBBox(r){
 /* Les avions des autres compagnies sont dessinés sur UN canvas (au lieu de centaines d'éléments HTML) : la carte reste fluide. */
 let rivalCv=null, rivalCtx=null, rivalHover=null, rivalTipLayer=null, rivalTipPinned=false, _rvTipAt=0, _rvDirty=false;
 const spriteCache=new Map();
-function rivalSprite(color,cat){
-  const k=color+'|'+cat; let sp=spriteCache.get(k); if(sp) return sp.ok? sp.img : null;
-  const img=new Image(); sp={img,ok:false}; spriteCache.set(k,sp);
-  img.onload=()=>{ const c=document.createElement('canvas'); c.width=c.height=64; c.getContext('2d').drawImage(img,0,0,64,64); sp.img=c; sp.ok=true; _rvDirty=true; };   // pré-rastérisé : dessin très rapide
-  const body=SHAPES[cat]().replace(/class="b"/g,`fill="${color}" stroke="#0b1220" stroke-width="1.1" stroke-linejoin="round"`);
-  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">${body}${hvAirframe(cat)}</svg>`;
-  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+function rivalSprite(e){
+  const m=e.model, paint=e.R.livery||e.R.color||airlineColor(e.R.code);
+  const key=m.id+'|'+paintKey(paint);
+  const hit=spriteCache.get(key);
+  if(hit) return hit.canvas;
+  const entry={canvas:null}, img=new Image();
+  if(spriteCache.size>=320) spriteCache.delete(spriteCache.keys().next().value);
+  spriteCache.set(key,entry);
+  img.onload=()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=96;
+    const ctx=canvas.getContext('2d');
+    if(ctx) ctx.drawImage(img,0,0,96,96);
+    entry.canvas=ctx?canvas:img;
+    _rvDirty=true;
+  };
+  img.onerror=()=>spriteCache.delete(key);
+  img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(mapIconSVG(m,paint,96,96));
   return null;
 }
 function initRivalCanvas(){
@@ -637,14 +715,27 @@ function drawRivals(){
   if(!rivalCtx||!map) return; _rvDirty=false;
   const g=rivalCtx, d=rivalCv._d||1; g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,rivalCv.width,rivalCv.height);
   if(!MAPOPT.rival||!rivalPool.size) return;
-  const sz=Math.round(19*zoomScale()), W=rivalCv.width/d, H=rivalCv.height/d; g.setTransform(d,0,0,d,0,0);
+  const clean=typeof mcOn==='function'&&mcOn(), zoom=map.getZoom();
+  const base=zoom>=12?20:21*zoomScale(), W=rivalCv.width/d, H=rivalCv.height/d;
+  g.setTransform(d,0,0,d,0,0);
   for(const e of rivalPool.values()){
     const p=map.latLngToContainerPoint([e.lat,e.lon]); e.px=p.x; e.py=p.y;
-    if(p.x<-30||p.y<-30||p.x>W+30||p.y>H+30) continue;
-    const img=rivalSprite(e.R.color,e.cat); if(!img) continue;
-    const k=e.gnd?0.72:1, z=Math.round(sz*k);
-    g.save(); g.translate(p.x,p.y); g.rotate(e.hdg*Math.PI/180); g.globalAlpha=e.gnd?1:0.92; g.drawImage(img,-z/2,-z/2,z,z); g.restore();
-    if(e.lbl&&sz>=22){ g.font='600 10px system-ui'; g.fillStyle='#fff'; g.strokeStyle='rgba(0,0,0,.75)'; g.lineWidth=3; g.strokeText(e.lbl,p.x+z/2+2,p.y+3); g.fillText(e.lbl,p.x+z/2+2,p.y+3); }
+    if(p.x<-100||p.y<-100||p.x>W+100||p.y>H+100) continue;
+    const img=rivalSprite(e); if(!img) continue;
+    const scale=Math.max(.7,Math.min(1.45,Math.sqrt(e.spec.span/36)));
+    const min=base*scale*(clean?.92:1)*(e.gnd?.88:1);
+    const width=Math.round(Math.max(min,zoom>=12?e.spec.span*2**zoom/(156543.03*Math.cos(toRad(e.lat))):0));
+    const height=Math.round(width*e.spec.len/e.spec.span);
+    g.save();
+    g.translate(p.x,p.y); g.rotate(e.hdg*Math.PI/180);
+    g.globalAlpha=clean?.93:1;
+    g.drawImage(img,-width/2,-height/2,width,height); g.restore();
+    const label=zoom>=16 ? [e.R.code,e.model.id,e.lbl].filter(Boolean).join(' · ') : e.lbl;
+    if(label&&base>=20){
+      g.font='600 10px system-ui'; g.fillStyle='#fff'; g.strokeStyle='rgba(0,0,0,.8)'; g.lineWidth=3;
+      const x=p.x+width/2+2;
+      g.strokeText(label,x,p.y+3); g.fillText(label,x,p.y+3);
+    }
   }
 }
 function clearRivals(){ rivalPool.clear(); rivalHover=null; rivalTipPinned=false; if(rivalTipLayer&&map){ map.removeLayer(rivalTipLayer); rivalTipLayer=null; } _rvDirty=true; }
@@ -717,7 +808,7 @@ function* rivalFrames(){
       if(n++>cap) break outer;
       const key=R.code+'|'+r.a+'|'+r.b+'|'+i; if(want.has(key)) continue; want.add(key);
       let e=rivalPool.get(key);
-      if(!e){ e={key,R,r,i,cat:r.cat||(q.d<1200?'prop':q.d<5000?'nb':'wb')}; rivalPool.set(key,e); }
+      if(!e||e.model!==sc.m||e.R!==R||e.r!==r){ e={key,R,r,i,cat:sc.cat,model:sc.m,spec:acSpec(sc.m)}; rivalPool.set(key,e); }
       e.lat=q.p.lat; e.lon=lon; e.hdg=q.hdg; e.gnd=q.gnd; e.lbl=phaseLbl(q);
     }
   }
