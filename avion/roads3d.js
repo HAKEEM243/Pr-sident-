@@ -125,7 +125,7 @@ const FILL_CELL=0.0075;   // ≈ 830 m : les maisons sont bâties par petites ca
 function fillTick(v){
   if(typeof kinFill!=='function'||typeof KIN==='undefined'||!KIN.idx||!KIN.idx.d) return false;
   if(!G.osmFill) G.osmFill=new Map(); if(G.osmFillBusy) return false;
-  const k=typeof cityK==='function'?cityK():1, rad=(GQ.mini?0.8:GQ.mob?1.2:2.6)*Math.max(0.5,k), budget=Math.round((GQ.mini?200:GQ.mob?280:800)*k);   // téléphone : ~800 à 1 500 maisons autour de la vue
+  const k=typeof cityK==='function'?cityK():1, rad=(GQ.mini?1.0:GQ.mob?1.3:2.6)*Math.max(0.5,k), budget=Math.round((GQ.mini?480:GQ.mob?620:800)*k);   // téléphone : ~3 000 à 5 000 maisons basses autour de la vue (Masina, N'Djili, Kimbanseke denses comme en vrai) ; chaque case = un seul dessin, et la densité baisse toute seule si le téléphone a coupé la 3D (cityK)
   const F=FILL_CELL, ctr=c=>({lat:(c.s+c.n)/2,lon:(c.w+c.e)/2});
   for(const [key,st] of G.osmFill){ if(st&&st.ok&&gcDist(v,ctr(st))>rad+1.2){ if(st.prim) G.viewer.scene.primitives.remove(st.prim); G.osmFill.delete(key); } }
   const B=KIN.box, ci=Math.floor(v.lat/F), cj=Math.floor(v.lon/F), R=Math.ceil(rad/0.83)+1, want=[];
@@ -244,8 +244,13 @@ function minimapInit(){
   box.querySelector('#mmShow').onclick=ev=>{ ev.stopPropagation(); MM.size='m'; try{ localStorage.setItem('se-mm','m'); }catch(e){} mmApply(); };
   mmApply();
 }
+// la mini-carte se place toujours juste sous la barre de boutons de la 3D (sur ordinateur la barre peut faire 2 ou 3 rangées :
+// avant, les rangées du bas recouvraient la mini-carte). Mesure relative au cadre de la 3D, refaite dès que la barre change de taille.
+function mmPlace(){ const box=document.getElementById('minimap'), host=document.getElementById('globe'), hud=document.getElementById('globeHud'); if(!box||!host||!hud) return;
+  try{ const hr=host.getBoundingClientRect(), b=hud.getBoundingClientRect(); if(!b.height||hud.hidden) return; const top=Math.round(b.bottom-hr.top+8); if(top>0&&top<hr.height*0.6) box.style.top=top+'px';
+    if(!MM.ro&&window.ResizeObserver){ MM.ro=new ResizeObserver(()=>mmPlace()); MM.ro.observe(hud); } }catch(e){} }
 function mmApply(){ const box=document.getElementById('minimap'); if(!box) return; const sz=mmSize(), off=sz==='off';
-  try{ const bar=document.querySelector('#globe [data-act="globeCam"]'), hb=bar&&bar.closest('div'); if(hb){ const b=hb.getBoundingClientRect().bottom; if(b>0&&b<window.innerHeight*0.5) box.style.top=Math.round(b+8)+'px'; } }catch(e){}   // juste sous la barre de boutons de la 3D
+  mmPlace();
   box.className='mm-'+sz; box.querySelector('#mmMap').hidden=off; box.querySelector('#mmTitle').hidden=off; box.querySelector('.mmbar').hidden=off; box.querySelector('#mmShow').hidden=!off;
   setTimeout(()=>{ try{ MM.map.invalidateSize({pan:false}); if(G&&G.viewer){ const c=rdCam(); MM.map.setView([c.lat,c.lon],MM.map.getZoom(),{animate:false}); } }catch(e){} },50); }
 function minimapUpdate(cam){

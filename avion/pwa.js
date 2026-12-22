@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261359';
+const GAME_VER='20261360';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(UI.awaitingResume) return;
@@ -84,6 +84,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🏘️ Kinshasa plus vraie en 3D, aérogare plus lisible','En 3D sur téléphone, les quartiers autour de N’Djili (Masina, Kimbanseke…) sont maintenant denses comme en vrai : des milliers de petites maisons simples et légères, regroupées pour que le jeu ne rame pas (et moins nombreuses toutes seules si votre téléphone a déjà coupé la 3D). Dans l’aérogare, le bandeau des annonces d’embarquement est deux fois plus petit et ne cache plus les avions au poste. Sur ordinateur, la mini-carte « Où suis-je ? » de la 3D n’est plus recouverte par les boutons.'],
   ['Avions sur la carte 2D','Les appareils reprennent les couleurs de leur livrée. Les proportions, les moteurs et les codes des modèles permettent de reconnaître votre flotte et les concurrents.'],
   ['Fluidité sur mobile','La carte se met au repos pendant les vols 3D. Pour préparer un voyage hors connexion, lancez le téléchargement depuis le menu Jouer sans réseau.'],
   ['Vols 3D','Moteur intégré au jeu, réglage automatique selon les images réellement affichées et retour à la carte en cas de coupure répétée.'],
