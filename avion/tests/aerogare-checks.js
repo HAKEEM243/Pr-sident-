@@ -394,13 +394,18 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       await c7.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p7.goto(`http://localhost:${PORT}/avion/index.html`); await p7.waitForTimeout(1500);
       await p7.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p7.click('[data-act="ngGo"]'); await p7.waitForTimeout(2500);
       await p7.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} open3D(); }); await p7.waitForTimeout(6000);
+      const mmOv=pg=>pg.evaluate(()=>{ const m=document.getElementById('minimap'), h=document.getElementById('globeHud'); if(!m||!h) return -1; const a=m.getBoundingClientRect(); let n=0; for(const x of h.querySelectorAll('button')){ const q=x.getBoundingClientRect(); if(q.width&&q.right>a.left&&q.left<a.right&&q.bottom>a.top&&q.top<a.bottom) n++; } return n; }); const mmPhone=await mmOv(p7);
       await p7.evaluate(()=>G.viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(15.40,-4.39,600),orientation:{heading:Cesium.Math.toRadians(60),pitch:Cesium.Math.toRadians(-18),roll:0}}));
       let r={}; for(let k=0;k<14;k++){ await p7.waitForTimeout(5000); r=await p7.evaluate(()=>{ const v=[...(G.osmFill||new Map()).values()]; return {maisons:v.reduce((t,s)=>t+(s.cnt||0),0),cases:v.length,mode:GQ.mode}; }); if(r.maisons>=1500) break; }
       // aérogare : le bandeau des annonces reste compact et laisse passer les doigts
       await p7.evaluate(()=>{ try{ close3D&&close3D(); }catch(e){} }); await p7.evaluate(async()=>{ TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,2500)); });
       const an=await p7.evaluate(()=>{ const b=document.getElementById('tmAnn'); b.innerHTML='<div class="a1">📢 Dernier appel pour le vol ET846 à destination de Mbuji-Mayi. Présentez-vous immédiatement porte E19.</div><div class="a2">🇬🇧 Final call for flight ET846 to Mbuji-Mayi, gate E19.</div>'; b.hidden=false; const h=b.getBoundingClientRect().height, pe=getComputedStyle(b).pointerEvents; b.hidden=true; return {h:Math.round(h),pe}; });
-      r.bandeau=an; r.errs=e7.slice(0,3); await c7.close(); return r; })();
-    ok(q3.maisons>=1500&&q3.mode==='l'&&q3.bandeau.h<=62&&q3.bandeau.pe==='none'&&!q3.errs.length,'3D iPhone : quartiers de Masina denses (maisons simples, une seule forme par case) ; aérogare : bandeau des annonces compact qui ne cache plus les avions',JSON.stringify(q3));
+      r.bandeau=an; r.mmPhone=mmPhone; r.errs=e7.slice(0,3); await c7.close();
+      // ordinateur : la barre de boutons de la 3D fait plusieurs rangées et ne doit plus recouvrir la mini-carte « Où suis-je ? »
+      const c8=await b.newContext({viewport:{width:1200,height:720},serviceWorkers:'block'}); const p8=await c8.newPage(); p8.on('pageerror',e=>r.errs.push(e.message)); p8.on('dialog',d=>d.accept()); await c8.route('**/*',q=>q.request().url().startsWith('http://localhost')?q.continue():q.abort());
+      await p8.goto(`http://localhost:${PORT}/avion/index.html`); await p8.waitForTimeout(1500); await p8.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p8.click('[data-act="ngGo"]'); await p8.waitForTimeout(2500);
+      await p8.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} open3D(); }); await p8.waitForTimeout(7000); r.mmPC=await mmOv(p8); await c8.close(); return r; })();
+    ok(q3.maisons>=1500&&q3.mode==='l'&&q3.bandeau.h<=62&&q3.bandeau.pe==='none'&&q3.mmPhone===0&&q3.mmPC===0&&!q3.errs.length,'3D iPhone : quartiers de Masina denses (maisons simples, une seule forme par case) ; mini-carte jamais cachée par les boutons (iPhone et ordinateur) ; aérogare : bandeau des annonces compact qui ne cache plus les avions',JSON.stringify(q3));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare

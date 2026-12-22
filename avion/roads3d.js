@@ -244,8 +244,13 @@ function minimapInit(){
   box.querySelector('#mmShow').onclick=ev=>{ ev.stopPropagation(); MM.size='m'; try{ localStorage.setItem('se-mm','m'); }catch(e){} mmApply(); };
   mmApply();
 }
+// la mini-carte se place toujours juste sous la barre de boutons de la 3D (sur ordinateur la barre peut faire 2 ou 3 rangées :
+// avant, les rangées du bas recouvraient la mini-carte). Mesure relative au cadre de la 3D, refaite dès que la barre change de taille.
+function mmPlace(){ const box=document.getElementById('minimap'), host=document.getElementById('globe'), hud=document.getElementById('globeHud'); if(!box||!host||!hud) return;
+  try{ const hr=host.getBoundingClientRect(), b=hud.getBoundingClientRect(); if(!b.height||hud.hidden) return; const top=Math.round(b.bottom-hr.top+8); if(top>0&&top<hr.height*0.6) box.style.top=top+'px';
+    if(!MM.ro&&window.ResizeObserver){ MM.ro=new ResizeObserver(()=>mmPlace()); MM.ro.observe(hud); } }catch(e){} }
 function mmApply(){ const box=document.getElementById('minimap'); if(!box) return; const sz=mmSize(), off=sz==='off';
-  try{ const bar=document.querySelector('#globe [data-act="globeCam"]'), hb=bar&&bar.closest('div'); if(hb){ const b=hb.getBoundingClientRect().bottom; if(b>0&&b<window.innerHeight*0.5) box.style.top=Math.round(b+8)+'px'; } }catch(e){}   // juste sous la barre de boutons de la 3D
+  mmPlace();
   box.className='mm-'+sz; box.querySelector('#mmMap').hidden=off; box.querySelector('#mmTitle').hidden=off; box.querySelector('.mmbar').hidden=off; box.querySelector('#mmShow').hidden=!off;
   setTimeout(()=>{ try{ MM.map.invalidateSize({pan:false}); if(G&&G.viewer){ const c=rdCam(); MM.map.setView([c.lat,c.lon],MM.map.getZoom(),{animate:false}); } }catch(e){} },50); }
 function minimapUpdate(cam){
