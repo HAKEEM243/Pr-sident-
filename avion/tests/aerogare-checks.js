@@ -389,6 +389,18 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         seIntroPlay(); o.revoir=!!document.getElementById('seIntro'); k=0; while(document.getElementById('seIntro')&&k<150){ await new Promise(r=>setTimeout(r,100)); k++; } o.revoirFin=k<150; o.vis=getComputedStyle(document.querySelector('#topbar')||document.body).visibility; return o; });
       r.errs=e6.slice(0,3); await c6.close(); return r; })();
     ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro lancée pendant la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
+    // 3D sur iPhone (mode Minimal) : les quartiers autour de N'Djili (Masina) sont denses comme en vrai, en maisons simples
+    const q3=await (async()=>{ const c7=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); const p7=await c7.newPage(); const e7=[]; p7.on('pageerror',e=>e7.push(e.message)); p7.on('dialog',d=>d.accept());
+      await c7.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p7.goto(`http://localhost:${PORT}/avion/index.html`); await p7.waitForTimeout(1500);
+      await p7.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p7.click('[data-act="ngGo"]'); await p7.waitForTimeout(2500);
+      await p7.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} open3D(); }); await p7.waitForTimeout(6000);
+      await p7.evaluate(()=>G.viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(15.40,-4.39,600),orientation:{heading:Cesium.Math.toRadians(60),pitch:Cesium.Math.toRadians(-18),roll:0}}));
+      let r={}; for(let k=0;k<14;k++){ await p7.waitForTimeout(5000); r=await p7.evaluate(()=>{ const v=[...(G.osmFill||new Map()).values()]; return {maisons:v.reduce((t,s)=>t+(s.cnt||0),0),cases:v.length,mode:GQ.mode}; }); if(r.maisons>=1500) break; }
+      // aérogare : le bandeau des annonces reste compact et laisse passer les doigts
+      await p7.evaluate(()=>{ try{ close3D&&close3D(); }catch(e){} }); await p7.evaluate(async()=>{ TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,2500)); });
+      const an=await p7.evaluate(()=>{ const b=document.getElementById('tmAnn'); b.innerHTML='<div class="a1">📢 Dernier appel pour le vol ET846 à destination de Mbuji-Mayi. Présentez-vous immédiatement porte E19.</div><div class="a2">🇬🇧 Final call for flight ET846 to Mbuji-Mayi, gate E19.</div>'; b.hidden=false; const h=b.getBoundingClientRect().height, pe=getComputedStyle(b).pointerEvents; b.hidden=true; return {h:Math.round(h),pe}; });
+      r.bandeau=an; r.errs=e7.slice(0,3); await c7.close(); return r; })();
+    ok(q3.maisons>=1500&&q3.mode==='l'&&q3.bandeau.h<=62&&q3.bandeau.pe==='none'&&!q3.errs.length,'3D iPhone : quartiers de Masina denses (maisons simples, une seule forme par case) ; aérogare : bandeau des annonces compact qui ne cache plus les avions',JSON.stringify(q3));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare

@@ -125,7 +125,7 @@ const FILL_CELL=0.0075;   // ≈ 830 m : les maisons sont bâties par petites ca
 function fillTick(v){
   if(typeof kinFill!=='function'||typeof KIN==='undefined'||!KIN.idx||!KIN.idx.d) return false;
   if(!G.osmFill) G.osmFill=new Map(); if(G.osmFillBusy) return false;
-  const k=typeof cityK==='function'?cityK():1, rad=(GQ.mini?0.8:GQ.mob?1.2:2.6)*Math.max(0.5,k), budget=Math.round((GQ.mini?200:GQ.mob?280:800)*k);   // téléphone : ~800 à 1 500 maisons autour de la vue
+  const k=typeof cityK==='function'?cityK():1, rad=(GQ.mini?1.0:GQ.mob?1.3:2.6)*Math.max(0.5,k), budget=Math.round((GQ.mini?480:GQ.mob?620:800)*k);   // téléphone : ~3 000 à 5 000 maisons basses autour de la vue (Masina, N'Djili, Kimbanseke denses comme en vrai) ; chaque case = un seul dessin, et la densité baisse toute seule si le téléphone a coupé la 3D (cityK)
   const F=FILL_CELL, ctr=c=>({lat:(c.s+c.n)/2,lon:(c.w+c.e)/2});
   for(const [key,st] of G.osmFill){ if(st&&st.ok&&gcDist(v,ctr(st))>rad+1.2){ if(st.prim) G.viewer.scene.primitives.remove(st.prim); G.osmFill.delete(key); } }
   const B=KIN.box, ci=Math.floor(v.lat/F), cj=Math.floor(v.lon/F), R=Math.ceil(rad/0.83)+1, want=[];
