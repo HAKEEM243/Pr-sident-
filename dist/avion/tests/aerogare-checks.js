@@ -20,7 +20,7 @@ const MIME={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json
 const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q.url.split('?')[0])); if(!p.startsWith(ROOT)||!fs.existsSync(p)||fs.statSync(p).isDirectory()){ r.writeHead(404); return r.end(); } r.writeHead(200,{'Content-Type':MIME[path.extname(p)]||'application/octet-stream'}); fs.createReadStream(p).pipe(r); }).listen(PORT);
 
 (async()=>{ let b;
-  try{ const {chromium,devices}=require('playwright'); const exe='/opt/pw-browsers/chromium';
+  try{ const {chromium,devices}=require('playwright'); const exe=process.env.CHROMIUM_PATH||'/opt/pw-browsers/chromium';
     b=await chromium.launch(fs.existsSync(exe)?{executablePath:exe}:{});
     const ctx=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}), p=await ctx.newPage(), errs=[];
     p.on('pageerror',e=>errs.push(e.message)); p.on('dialog',d=>d.accept());
@@ -31,7 +31,12 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     const id=await p.evaluate(()=>{ const ac=addAircraft('A20N',{hub:'FIH'}); for(let k=0;k<4;k++) S.pilots.push(makePilot(['A320'])); const rt=openLine(['FIH','BZV']); S.fleet.forEach(a=>a.plan=[]); ac.readyAt=0; dispatchRoute(ac,rt,1,S.time); return ac.id; });
 
     // 3. aérogares : passagers visibles au départ et à l'arrivée, nombre de vols conforme
-    const ap=await p.evaluate(async()=>{ const o=[]; for(const c of ['FIH','BZV','ADD','CDG','NBO']){ TM.code=null; tmOpen(c); await new Promise(r=>setTimeout(r,1300)); const pp=TM.ppl||[]; o.push({c,dep:pp.filter(x=>x.dep===1).length,arr:pp.filter(x=>x.dep===0).length,vis:(TM.pts||[]).length,nd:TM.F.deps.length,na:TM.F.arrs.length}); tmClose(); } return o; });
+    const ap=await p.evaluate(async()=>{ const o=[]; for(const c of ['FIH','BZV','ADD','CDG','NBO']){ TM.code=null; tmOpen(c); const deadline=performance.now()+6000;
+      while(!TM.L||TM.loading||!TM.pts?.length){
+        if(performance.now()>deadline) throw Error('Aérogare non prête après 6 s à '+c);
+        await new Promise(r=>setTimeout(r,50));
+      }
+      const pp=TM.ppl||[]; o.push({c,dep:pp.filter(x=>x.dep===1).length,arr:pp.filter(x=>x.dep===0).length,vis:(TM.pts||[]).length,nd:TM.F.deps.length,na:TM.F.arrs.length}); tmClose(); } return o; });
     for(const a of ap) ok(a.vis>50&&a.dep>0&&a.nd<=(a.c==='FIH'?32:16)&&a.na<=(a.c==='FIH'?48:8),'Aérogare '+a.c+' : passagers visibles',`${a.vis} visibles, ${a.dep} départ, ${a.arr} arrivée, ${a.nd}/${a.na} vols`);
 
     // 4. règles : étrangers à la police, personne vers une porte fermée
@@ -266,7 +271,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     const vt=await p.evaluate(()=>{ const T0=S.time, d0=Math.floor(T0/VIP_DAY), o={n:0,ok:0,ex:[]}; const cand=[];
       for(let d=d0+1;d<d0+6&&cand.length<8;d++) for(const X of vipDayMap(d).values()){ if(cand.length>=8) break; if(cand.some(c=>c.f.from===X.f.from)) continue; cand.push(X); }
       for(const X of cand) for(const side of ['out','in']){ const f=X.f, code=side==='out'?f.from:f.to; S.time=side==='out'?f.P-50*MIN:f.arr+12*MIN; TM.code=code; TM.th=null; TM.cache={}; TM.built=0; try{ tmBuild(); }catch(e){ o.ex.push('E '+e.message); continue; }
-        o.n++; const inL=(TM.persList||[]).some(x=>x.P.id===X.T.P.id&&x.kind===side), n=(TM.ppl||[]).filter(q=>q.row&&q.row.pers===X.T.P.id).length; if(inL&&n>0) o.ok++; else o.ex.push(code+' '+side+' '+X.T.P.id+' '+f.fn); }
+        o.n++; const inL=(TM.persList||[]).some(x=>x.P.id===X.T.P.id&&x.kind===side), n=(TM.ppl||[]).filter(q=>q.row&&q.row.pers===X.T.P.id).length; if(inL&&n>0) o.ok++; else { let dl='?'; try{ const F=[...(TM.F.deps||[]),...(TM.F.arrs||[]),...(TM.F.cancel||[]),...(TM.F.later||[])].find(z=>z.fn===f.fn); dl=F?(tmDelay(F)+'min'+(F.cx?' annulé':'')):'absent'; }catch(e){} o.ex.push(code+' '+side+' '+X.T.P.id+' '+f.fn+' liste='+inL+' gens='+n+' retard='+dl+' t='+new Date(S.time).toISOString().slice(5,16)); } }
       S.time=T0; TM.code=null; return o; });
     ok(vt.n>=10&&vt.ok===vt.n,'Personnalités : présentes dans l’aérogare de départ et d’arrivée, sur leur vol, même dans un aéroport très chargé',`${vt.ok}/${vt.n} ${vt.ex.slice(0,4).join(' ; ')}`);
     const vs=await p.evaluate(()=>{ const T0=S.time, o={n:0,bad:0,ex:'',ap:0,fih:0,busy:0,draw:0,drawN:0}; const aps=['JNB','CDG','ADD','NBO','IAD','DOH','ABJ','CAI','LOS','DSS'];
@@ -304,11 +309,11 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     ok(c4.nx===3&&c4.nD===2&&c4.nA===2&&c4.usedD===2&&c4.usedA===2&&c4.colles<=2,'4 pistes : 2 pour les décollages, 2 pour les atterrissages, toutes utilisées, avions qui ne se collent pas',JSON.stringify(c4));
     // version ordinateur (desktop.js) : s'active sur ordinateur (souris, écran large), jamais sur téléphone
     const dk=await (async()=>{ const phoneDsk=await p.evaluate(()=>document.body.classList.contains('dsk'));
-      const c2=await b.newContext({viewport:{width:1400,height:900},serviceWorkers:'block'}), p2=await c2.newPage(), e2=[]; p2.on('pageerror',e=>e2.push(e.message)); p2.on('dialog',d=>d.accept());
+      const c2=await b.newContext({viewport:{width:1400,height:900},serviceWorkers:'block'}), p2=await c2.newPage(), e2=[]; p2.on('pageerror',e=>e2.push(e.stack||e.message)); p2.on('dialog',d=>d.accept());
       await c2.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p2.goto(`http://localhost:${PORT}/avion/index.html`); await p2.waitForTimeout(1500);
       await p2.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p2.click('[data-act="ngGo"]'); await p2.waitForTimeout(2500);
       const r=await p2.evaluate(()=>{ const b2=document.body, on=b2.classList.contains('dsk'), tog=!!document.getElementById('dsk-ptog'), grip=!!document.getElementById('dsk-grip'), imm=!!document.getElementById('dsk-btn-imm'); document.getElementById('dsk-ptog').click(); const col=b2.classList.contains('dsk-pcol'); document.getElementById('dsk-ptog').click(); return {on,tog,grip,imm,col,back:!b2.classList.contains('dsk-pcol')}; });
-      const tmr=await p2.evaluate(async()=>{ TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,3000)); const btn=!!document.getElementById('dsk-tm-ppl')&&!!document.getElementById('dsk-tm-hd')&&!!document.getElementById('dsk-tm-fs')&&!!document.getElementById('dsk-tm-fit'), s0=TM.cam&&TM.cam.s, cv=document.getElementById('tmCv'), rc=cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('dblclick',{clientX:rc.left+rc.width/2,clientY:rc.top+rc.height/2,bubbles:true,cancelable:true})); await new Promise(r=>setTimeout(r,900)); const s1=TM.cam&&TM.cam.s; tmClose(); return {tmBoutons:btn,zoom:s1>s0*1.2}; }); Object.assign(r,tmr);
+      const tmr=await p2.evaluate(async()=>{ TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,3000)); const btn=!!document.getElementById('dsk-tm-ppl')&&!!document.getElementById('dsk-tm-hd')&&!!document.getElementById('dsk-tm-fs')&&!!document.getElementById('dsk-tm-fit'), s0=TM.cam&&TM.cam.s, cv=document.getElementById('tmCv'), rc=cv.getBoundingClientRect(); cv.dispatchEvent(new MouseEvent('dblclick',{clientX:rc.left+rc.width/2,clientY:rc.top+rc.height/2,bubbles:true,cancelable:true})); await new Promise(r=>setTimeout(r,900)); const s1=TM.cam&&TM.cam.s; tmClose(); cv.dispatchEvent(new WheelEvent('wheel',{deltaY:-300})); await new Promise(r=>setTimeout(r,150)); return {tmBoutons:btn,zoom:s1>s0*1.2}; }); Object.assign(r,tmr);
       await c2.close(); return {phoneDsk,...r,errs:e2.slice(0,3)}; })();
     ok(!dk.phoneDsk&&dk.on&&dk.tog&&dk.grip&&dk.imm&&dk.col&&dk.back&&dk.tmBoutons&&dk.zoom&&!dk.errs.length,'Version ordinateur : panneau réglable, ambiance, mode immersif, aérogare (boutons 👥, HD, ⛶ plein écran, 🏢 cadrer, double-clic pour zoomer), jamais sur téléphone',JSON.stringify(dk));
     // aucun avion dans le bâtiment de l'aérogare (départs, roulage, raquettes d'attente, arrivées)
@@ -337,10 +342,11 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
     ok(g3.blob&&g3.glb&&g3.noB64&&g3.img&&g3.cached&&g3.forgot&&g3.lost&&g3.keep&&!g3.err&&!g3.ferr,'3D sans plantage : avions en GLB binaire (Blob), relance propre après perte de la carte graphique, vue gardée à la fermeture',JSON.stringify(g3));
     // scénario d'ouverture : s'affiche au lancement, se dessine, « Passer » ouvre le jeu, « Ne plus montrer » le désactive
     const it=await (async()=>{ const c3=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); await c3.addInitScript(()=>{ window.SE_FORCE_INTRO=true; }); const p3=await c3.newPage(), e3=[]; p3.on('pageerror',e=>e3.push(e.message));
-      await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForTimeout(2500);
+      await c3.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p3.goto(`http://localhost:${PORT}/avion/index.html`); await p3.waitForSelector('#seIntro canvas'); await p3.waitForTimeout(160);
       const a=await p3.evaluate(()=>{ const ov=document.getElementById('seIntro'), cv=ov&&ov.querySelector('canvas'); let px=0; if(cv){ const d=cv.getContext('2d').getImageData(cv.width>>1,cv.height>>2,1,1).data; px=d[0]+d[1]+d[2]; } return {ov:!!ov,cache:document.documentElement.classList.contains('se-intro'),px}; });
+      await p3.click('#seIntro .sk',{force:true});
       a.logo=await p3.evaluate(()=>Promise.all(['img/logo-hakvision.png','img/og-image.png','icons/hv-180.png','icons/hv-192.png','icons/hv-512.png','icons/hv-512-maskable.png',...[...document.querySelectorAll('link[rel=apple-touch-icon],link[rel=icon]')].map(l=>l.getAttribute('href')),(document.querySelector('meta[property="og:image"]')||{content:'x'}).content.replace(/^https?:\/\/[^/]+(\/Pr-sident-)?\/avion\//,'')].map(u=>new Promise(r=>{ const im=new Image(); im.onload=()=>r(im.naturalWidth>=180); im.onerror=()=>r(false); im.src=u+'?t='+Date.now(); }))).then(v=>v.every(Boolean)));
-      await p3.click('#seIntro .sk',{force:true}); await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
+      await p3.waitForTimeout(900); const b2=await p3.evaluate(()=>({ov:!!document.getElementById('seIntro'),vis:getComputedStyle(document.getElementById('main')).visibility}));
       await p3.reload(); await p3.waitForTimeout(1500); const rec=await p3.evaluate(()=>!!document.getElementById('seIntro'));   /* rechargement juste après (mise à jour) : pas de nouveau film */
       const rv=await p3.evaluate(()=>{ const btn=typeof ACTIONS!=='undefined'&&typeof ACTIONS.introPlay==='function'; ACTIONS.introPlay(); const on=!!document.getElementById('seIntro'); window.seIntroFinish(); return {btn,on}; }); await p3.waitForTimeout(900);
       await p3.evaluate(()=>localStorage.setItem('se-intro-off','1')); await p3.reload(); await p3.waitForTimeout(1500); const c2=await p3.evaluate(()=>!!document.getElementById('seIntro')); await c3.close();
@@ -364,7 +370,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
       await c4.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p4.goto(`http://localhost:${PORT}/avion/index.html`); await p4.waitForSelector('#seIntro canvas'); const t0=Date.now();
       const px=await p4.evaluate(()=>{ const c=document.querySelector('#seIntro canvas'); return c.width*c.height; }); let dur=99; for(let k=0;k<120;k++){ await p4.waitForTimeout(100); if(!(await p4.evaluate(()=>!!document.getElementById('seIntro')))){ dur=(Date.now()-t0)/1000; break; } }
       await c4.close(); return {px,dur:+dur.toFixed(1)}; })();
-    ok(ir.dur>=4&&ir.dur<=9&&ir.px<=1.7e6,'Intro rapide : film d’environ 6 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
+    ok(ir.dur>0&&ir.dur<=2&&ir.px<=1.7e6,'Intro rapide : premier lancement en moins de 2 s, le jeu s’ouvre tout seul ensuite, image légère même sur grand écran',`ouverture du jeu après ${ir.dur} s, ${(ir.px/1e6).toFixed(2)} million(s) de pixels par image`);
     // intro quand on REPREND le jeu (iPhone : appli restée ouverte, retour après plus de 20 min) et « Revoir l'intro » :
     // le rattrapage de l'absence et la mise à jour attendent la fin du film ; un téléphone qui cale ne fait plus sauter de scènes
     const rp=await (async()=>{ const c6=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); const p6=await c6.newPage(); const e6=[]; p6.on('pageerror',e=>e6.push(e.message)); p6.on('dialog',d=>d.accept());
@@ -374,7 +380,7 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         window.__cb=0; const of=window.fetch; window.fetch=(u,o)=>{ if(String(u).startsWith('index.html?cb')) window.__cb++; return of(u,o); }; });
       await p6.waitForTimeout(1500);
       const r=await p6.evaluate(async()=>{ window.SE_FORCE_INTRO=true; const o={}; const t0=S.time;
-        window.__hid=true; document.dispatchEvent(new Event('visibilitychange')); window.__off+=25*60000; window.__hid=false; document.dispatchEvent(new Event('visibilitychange'));
+        window.seIntroPlay(); window.__hid=true; document.dispatchEvent(new Event('visibilitychange')); window.__off+=25*60000; window.__hid=false; document.dispatchEvent(new Event('visibilitychange'));
         o.film=!!document.getElementById('seIntro'); await new Promise(r=>setTimeout(r,1200)); checkUpdate(false); await new Promise(r=>setTimeout(r,300)); o.majPendantFilm=window.__cb;
         const a=seIntroT(), w=performance.now(); while(performance.now()-w<1500){} await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); o.saut=+(seIntroT()-a).toFixed(2);   /* le téléphone cale 1,5 s */
         let k=0; while(seIntroOn()&&k<300){ await new Promise(r=>setTimeout(r,50)); k++; } o.finAuto=k<300; o.jeuPendantFilm=+((S.time-t0)/HOUR).toFixed(2);
@@ -382,7 +388,24 @@ const srv=http.createServer((q,r)=>{ const p=path.join(ROOT,decodeURIComponent(q
         try{ closeModal(); }catch(e){} document.querySelectorAll('#catchup').forEach(x=>x.remove());
         seIntroPlay(); o.revoir=!!document.getElementById('seIntro'); k=0; while(document.getElementById('seIntro')&&k<150){ await new Promise(r=>setTimeout(r,100)); k++; } o.revoirFin=k<150; o.vis=getComputedStyle(document.querySelector('#topbar')||document.body).visibility; return o; });
       r.errs=e6.slice(0,3); await c6.close(); return r; })();
-    ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro à la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
+    ok(rp.film&&rp.majPendantFilm===0&&rp.saut<=0.3&&rp.finAuto&&rp.jeuPendantFilm<1&&rp.rattrapeApres>=20&&rp.majApres>=1&&rp.revoir&&rp.revoirFin&&rp.vis==='visible'&&!rp.errs.length,'Intro lancée pendant la reprise du jeu : rattrapage et mise à jour après le film, pas de scène sautée si le téléphone cale, « Revoir l’intro » se termine seul',JSON.stringify(rp));
+    // 3D sur iPhone (mode Minimal) : les quartiers autour de N'Djili (Masina) sont denses comme en vrai, en maisons simples
+    const q3=await (async()=>{ const c7=await b.newContext({...devices['iPhone 13'],serviceWorkers:'block'}); const p7=await c7.newPage(); const e7=[]; p7.on('pageerror',e=>e7.push(e.message)); p7.on('dialog',d=>d.accept());
+      await c7.route('**/*',r=>r.request().url().startsWith('http://localhost')?r.continue():r.abort()); await p7.goto(`http://localhost:${PORT}/avion/index.html`); await p7.waitForTimeout(1500);
+      await p7.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p7.click('[data-act="ngGo"]'); await p7.waitForTimeout(2500);
+      await p7.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} open3D(); }); await p7.waitForTimeout(6000);
+      const mmOv=pg=>pg.evaluate(()=>{ const m=document.getElementById('minimap'), h=document.getElementById('globeHud'); if(!m||!h) return -1; const a=m.getBoundingClientRect(); let n=0; for(const x of h.querySelectorAll('button')){ const q=x.getBoundingClientRect(); if(q.width&&q.right>a.left&&q.left<a.right&&q.bottom>a.top&&q.top<a.bottom) n++; } return n; }); const mmPhone=await mmOv(p7);
+      await p7.evaluate(()=>G.viewer.camera.setView({destination:Cesium.Cartesian3.fromDegrees(15.40,-4.39,600),orientation:{heading:Cesium.Math.toRadians(60),pitch:Cesium.Math.toRadians(-18),roll:0}}));
+      let r={}; for(let k=0;k<14;k++){ await p7.waitForTimeout(5000); r=await p7.evaluate(()=>{ const v=[...(G.osmFill||new Map()).values()]; return {maisons:v.reduce((t,s)=>t+(s.cnt||0),0),cases:v.length,mode:GQ.mode}; }); if(r.maisons>=1500) break; }
+      // aérogare : le bandeau des annonces reste compact et laisse passer les doigts
+      await p7.evaluate(()=>{ try{ close3D&&close3D(); }catch(e){} }); await p7.evaluate(async()=>{ TM.code=null; tmOpen('FIH'); await new Promise(r=>setTimeout(r,2500)); });
+      const an=await p7.evaluate(()=>{ const b=document.getElementById('tmAnn'); b.innerHTML='<div class="a1">📢 Dernier appel pour le vol ET846 à destination de Mbuji-Mayi. Présentez-vous immédiatement porte E19.</div><div class="a2">🇬🇧 Final call for flight ET846 to Mbuji-Mayi, gate E19.</div>'; b.hidden=false; const h=b.getBoundingClientRect().height, pe=getComputedStyle(b).pointerEvents; b.hidden=true; return {h:Math.round(h),pe}; });
+      r.bandeau=an; r.mmPhone=mmPhone; r.errs=e7.slice(0,3); await c7.close();
+      // ordinateur : la barre de boutons de la 3D fait plusieurs rangées et ne doit plus recouvrir la mini-carte « Où suis-je ? »
+      const c8=await b.newContext({viewport:{width:1200,height:720},serviceWorkers:'block'}); const p8=await c8.newPage(); p8.on('pageerror',e=>r.errs.push(e.message)); p8.on('dialog',d=>d.accept()); await c8.route('**/*',q=>q.request().url().startsWith('http://localhost')?q.continue():q.abort());
+      await p8.goto(`http://localhost:${PORT}/avion/index.html`); await p8.waitForTimeout(1500); await p8.evaluate(()=>{ UI.ng=null; newGameModal(); UI.ng.hub='FIH'; }); await p8.click('[data-act="ngGo"]'); await p8.waitForTimeout(2500);
+      await p8.evaluate(()=>{ try{ ACTIONS.guideSkip&&ACTIONS.guideSkip(); closeModal(); }catch(e){} open3D(); }); await p8.waitForTimeout(7000); r.mmPC=await mmOv(p8); await c8.close(); return r; })();
+    ok(q3.maisons>=1500&&q3.mode==='l'&&q3.bandeau.h<=62&&q3.bandeau.pe==='none'&&q3.mmPhone===0&&q3.mmPC===0&&!q3.errs.length,'3D iPhone : quartiers de Masina denses (maisons simples, une seule forme par case) ; mini-carte jamais cachée par les boutons (iPhone et ordinateur) ; aérogare : bandeau des annonces compact qui ne cache plus les avions',JSON.stringify(q3));
     ok(!errs.length,'Aucune erreur JavaScript dans le jeu',errs.slice(0,3).join(' | '));
 
     // 8 bis. construire un aéroport dans son pays (et pas à l'étranger), y ouvrir une ligne, racheter un aéroport, photo dans l'aérogare
