@@ -78,7 +78,9 @@ function airportScenery(code,N){
   box(a0+span*0.3,land(330),40,26,hh,'#cbd5e1'); box(a0+span*0.3,land(330)-s*13.2,36,0.6,hh-4,win);
   if(big&&A.xp>=5){ box(a0-span*0.3,land(340),34,24,hh*0.8,'#e2e8f0'); box(a0-span*0.3,land(340)-s*12.2,30,0.6,hh*0.8-4,win); }
   // arbres le long de la route
-  if(!lite) for(let x=-span/2-250;x<span/2+250;x+=28){ const z=_scRnd(Math.round(x)+code.charCodeAt(1)); cyl(a0+x,land(312)+s*(z*6),0.8,5,'#78350f'); cyl(a0+x,land(312)+s*(z*6),6+z*3,10+z*5,z<0.5?'#166534':'#15803d',0.5,4); }
+  if(!lite) for(let x=-span/2-250;x<span/2+250;x+=28){ const z=_scRnd(Math.round(x)+code.charCodeAt(1)); const sd=land(312)+s*(z*6), gc=['#2f6b2a','#3a7d32','#4a8c3a','#2c5f2d'][Math.floor(z*4)%4];   /* arbres tropicaux (manguiers ronds et palmiers), plus de sapins */
+    if(z<0.32){ cyl(a0+x,sd,0.35,11,'#8b6b4a'); cyl(a0+x,sd,1.2,0.9,'#3f7d32',4.6,10.6); cyl(a0+x,sd,4.6,0.7,'#4a8c3a',1.6,11.5); }
+    else { const R=3.2+z*2.2; cyl(a0+x,sd,0.55,4.2,'#6b4423'); cyl(a0+x,sd,R*0.55,2.2,gc,R,3.4); cyl(a0+x,sd,R,2.4,gc,R*0.85,5.6); cyl(a0+x,sd,R*0.85,2,gc,R*0.35,8); } }
   if(!inst.length) return;
   const prim=V.scene.primitives.add(new C.Primitive({geometryInstances:inst, appearance:new C.PerInstanceColorAppearance({flat:false,closed:true,translucent:false}), asynchronous:true, shadows:GQ.hq?C.ShadowMode.ENABLED:C.ShadowMode.DISABLED}));
   N.rwy.push(prim);
