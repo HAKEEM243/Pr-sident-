@@ -1047,7 +1047,7 @@ function tmAnnounce(now){ const F=TM.F; if(!F) return; const last=TM.annT||now; 
   if(TM.voice&&typeof fx2Say==='function') try{ fx2Say(msg,'fr',0.9); if(en&&en!==msg) fx2Say(en,'en',0.9); }catch(e){} }
 // avion au départ : au poste → repoussage → virage → roulage ; avion à l'arrivée : roulage → virage → entrée au poste
 const TM_TWY=-250;
-function tmDepPlane(d,now){ const D=d.f.D, P=D.P+(d.pushW||0), st=d.stand, n={x:-Math.sin(st.a),y:Math.cos(st.a)}; if(now<(d.showFrom!=null?d.showFrom:D.gate.open-40*MIN)) return null; if(d.f.riv&&d.f.reg&&now<D.P-95*MIN&&!tmRivShown(now).has(d.f.reg)) return null;   /* longue escale : tant que la 3D ne le montre pas (parking éloigné), l'aérogare non plus ; il arrive à sa porte 95 min avant le départ */ if(now<P) return {x:st.x,y:st.y,a:st.a,at:1};
+function tmDepPlane(d,now){ const D=d.f.D, P=D.P+(d.pushW||0), st=d.stand, n={x:-Math.sin(st.a),y:Math.cos(st.a)}; if(now<(d.showFrom!=null?d.showFrom:D.gate.open-40*MIN)) return null; if(now<P) return {x:st.x,y:st.y,a:st.a,at:1};
   const u=now-P, px=st.x-n.x*d.push, py=st.y-n.y*d.push; if(u<2.5*MIN){ const k=u/(2.5*MIN); return {x:st.x-n.x*d.push*k,y:st.y-n.y*d.push*k,a:st.a,push:1}; }
   if(u<3*MIN){ const rt0=d._rt||(d._rt=tmTaxiRoute(d,px,py,st.a+d.turn*Math.PI/2)); let at=st.a+d.turn*Math.PI/2; if(rt0&&rt0.pts.length>1){ const A=rt0.pts[0], B=rt0.pts[1]; at=Math.atan2(-(B.x-A.x),B.y-A.y); let df=((at-st.a+Math.PI)%(2*Math.PI)+2*Math.PI)%(2*Math.PI)-Math.PI; at=st.a+df; } return {x:px,y:py,a:st.a+(at-st.a)*(u-2.5*MIN)/(0.5*MIN)}; } const a2=st.a+d.turn*Math.PI/2, end=(D.hold?D.hold[0]:(D.tko||P+7*MIN)), tx=Math.max(4*MIN,end-P-3*MIN), wt=D.hold?Math.max(0,(D.tko||end)-end):0, k=Math.min(1,(u-3*MIN)/tx);   // roule jusqu'au point d'arrêt, attend son tour, décolle
   const Lr=TM.L, rt=d._rt||(d._rt=tmTaxiRoute(d,px,py,a2)); if(Lr&&Lr.rx0!=null&&rt){   /* jusqu'à la raquette d'attente par la voie de circulation, puis attente en épi (jamais en file collée) */
@@ -1066,6 +1066,9 @@ function tmDepPlane(d,now){ const D=d.f.D, P=D.P+(d.pushW||0), st=d.stand, n={x:
   if(u<3*MIN+tx+wt) return {x:px-Math.sin(a2)*650*k,y:py+Math.cos(a2)*650*k,a:a2,hold:k>=1&&wt>0};
   if(d.f.rr&&typeof rivalPos==='function'&&u<3*MIN+tx+wt+4*MIN){ const q=rivalPos(d.f.rr,d.f.ri,now); if(q&&q.gnd&&q.ph<=1) return {x:px-Math.sin(a2)*650,y:py+Math.cos(a2)*650,a:a2,hold:true}; }   // la piste est occupée en 3D : il attend encore
   return null; }
+// avion au départ tel qu'il est DESSINÉ : longue escale cachée tant que la 3D ne la montre pas (parking éloigné) ; il rejoint sa porte 95 min avant le départ, comme en 3D.
+// Les calculs internes (postes occupés, repoussages, files) gardent tmDepPlane : le poste reste réservé pendant ce temps.
+function tmDepVis(d,now){ const D=d.f.D; if(d.f.riv&&d.f.reg&&now<D.P-95*MIN&&!tmRivShown(now).has(d.f.reg)) return null; return tmDepPlane(d,now); }
 // avions des autres compagnies montrés en 3D à cet aéroport (mémorisé à la minute : appelé à chaque image)
 function tmRivShown(now){ const k=TM.code+'|'+Math.floor(now/MIN); if(TM._rvs&&TM._rvs.k===k) return TM._rvs.s; let s=new Set(); try{ if(typeof rivPresentShown==='function') s=new Set(rivPresentShown(TM.code,now).map(x=>x.reg)); }catch(e){} TM._rvs={k,s}; return s; }
 // itinéraire de roulage jusqu'à la raquette : le long de la voie (A, ou B pour le satellite), ou d'abord par la voie de la jetée
@@ -1123,7 +1126,7 @@ function tmPres(now){ if(TM.code!=='FIH'||!TM.L||!TM.L.nd) return null; const P=
   if(!o||o.key!==key){ const X=ndjX(slotPt('FIH',typeof RIV_PRES_K!=='undefined'?RIV_PRES_K:13)); o=TM._pres={key,dep:P.dep,X,who:P.who,
       d:{f:{D:{P:w.s+8*MIN,tko:w.s+20*MIN,gate:{open:w.s-40*MIN}},fn:P.who.home?'RDC 001':P.who.cc+' 001'},stand:{x:X,y:-64,a:0},push:182,turn:-1,showFrom:w.s-150*MIN},
       a:{f:{D:{arr:w.s+16*MIN,td:w.s+10*MIN}},door:{x:X,y:38},sy:-64,until:w.e+150*MIN,same:1}}; }
-  const q=o.dep?tmDepPlane(o.d,now):tmArrPlaneR(o.a,now,TM.L); return q?{...q,dep:o.dep,X:o.X,who:o.who}:null; }
+  const q=o.dep?tmDepVis(o.d,now):tmArrPlaneR(o.a,now,TM.L); return q?{...q,dep:o.dep,X:o.X,who:o.who}:null; }
 function tmPresDraw(g,q){ const sc=0.7, air=q.air||0, s2=sc*(1+air*0.55); if(air>0){ g.save(); tmApronClip(g); g.globalAlpha=0.22*(1-air*0.5); g.fillStyle='#020617'; g.translate(q.x+air*22,q.y+air*30); g.rotate(q.a); g.beginPath(); g.ellipse(0,-50*sc,8*sc,46*sc,0,0,6.283); g.ellipse(0,-50*sc,52*sc,7*sc,0,0,6.283); g.fill(); g.restore(); }
   const W=q.who||tmPresWho(0), cs=W.home?['#0ea5e9','#facc15','#dc2626']:[W.col[0],W.col[1],W.col[0]]; tmPlane(g,q.x,q.y,W.home?'#0369a1':W.col[0],q.a,s2,1,null); g.save(); g.translate(q.x,q.y); g.rotate(q.a||0); g.scale(s2,s2); for(const [dx,c] of [[-3.2,cs[0]],[-2.1,cs[1]],[-1.1,cs[2]]]){ g.fillStyle=c; g.fillRect(dx,-86,0.9,76); g.fillRect(-dx-0.9,-86,0.9,76); } g.restore();   /* bande aux couleurs du drapeau */
   if(q.at||q.hold){ g.font='700 7px system-ui'; g.fillStyle='#fef08a'; g.fillText(vipFlag(W.cc)+' Avion présidentiel · '+tmPresCountry(W),q.x+18,q.y-58); } }
@@ -1363,7 +1366,7 @@ function tmDraw(){
     { g.strokeStyle='rgba(30,41,59,.25)'; g.lineWidth=0.6; const P=d.bq.pts; g.beginPath(); for(let k=0;k<P.length;k+=2){ g.moveTo(P[k].x,P[k].y+5); g.lineTo(P[k+1]?P[k+1].x:P[k].x,P[k].y+5); } g.stroke(); }
     g.fillStyle='#334155'; g.fillRect(d.desk.x-14,d.desk.y-4,28,8); 
     if(d.lounge.y1-d.lounge.y0>150) fit(D.B.city+' '+tmHM(D.P),d.lounge.x0+4,d.lounge.y0+60,Math.min(56,d.lounge.x1-d.lounge.x0-8),12,'#22c55e','#0f172a');   // écran de porte
-    { const pl=tmDepPlane(d,now), st=d.stand, n={x:-Math.sin(st.a),y:Math.cos(st.a)}, nx=st.x+n.x*2, ny=st.y+n.y*2;
+    { const pl=tmDepVis(d,now), st=d.stand, n={x:-Math.sin(st.a),y:Math.cos(st.a)}, nx=st.x+n.x*2, ny=st.y+n.y*2;
       if(pl&&pl.at){ tmPlane(g,pl.x,pl.y,col0(f),pl.a,tmPSc(f),0,f); tmGSE(g,pl,f,now,0); }
       { const rt=pl&&pl.at?Math.min(1,Math.max(0,(now-D.gate.close)/(2*MIN))):1, fr=1-0.7*rt, ex=d.door.x+(nx-d.door.x)*fr, ey=d.door.y+(ny-d.door.y)*fr; if(L.nd){ if(pl&&pl.at) tmStairsDraw(g,st,f); } else tmBridge(g,d.door.x,d.door.y,ex,ey); } }
     { const lw=d.lounge.x1-d.lounge.x0-4; fit(`${D.gate.name} → ${D.B.city}`,d.lounge.x0+2,d.lounge.y0+2,lw,13,'#0f172a','rgba(255,255,255,.8)'); const gs=D.tko&&now>=D.P&&now<D.tko?(D.hold&&now>=D.hold[0]?['ATTENTE DÉCOLLAGE','#d97706']:['ROULE VERS LA PISTE','#475569']):now>D.gate.close?['FERMÉ','#64748b']:now>D.gate.last?['DERNIER APPEL','#dc2626']:now>D.gate.open?['EMBARQUEMENT','#16a34a']:tmDelay(f)?['RETARD '+tmDelay(f)+' MIN','#d97706']:now>D.ci.open?['ENREGISTREMENT','#2563eb']:['À L’HEURE','#334155'];
@@ -1438,7 +1441,7 @@ function tmDraw(){
   { g.strokeStyle='#b45309'; g.lineWidth=1; g.beginPath(); g.moveTo(14,946); g.lineTo(14,876); g.moveTo(50,946); g.lineTo(50,906); g.stroke(); fit('⭐ Coupe-file prioritaire',4,866,96,9,'#fff','#b45309'); }
   };
   // décor fixe mis en cache : redessiné seulement si la vue bouge, ou toutes les 1,5 s (les avions qui roulent sont dessinés à chaque image)
-  const DP=L.deps.map(d=>tmDepPlane(d,now)), AP2=L.arrs.map(a=>tmArrPlane(a,now)), TP=(L.taxi||[]).map(d=>tmDepPlane(d,now));
+  const DP=L.deps.map(d=>tmDepVis(d,now)), AP2=L.arrs.map(a=>tmArrPlane(a,now)), TP=(L.taxi||[]).map(d=>tmDepVis(d,now));
   { const key=[TM.code,TH.mx,TH.my,TM.dpr,s,c.x,c.y,cv.width,cv.height,TM.built,TM.heat,DP.map(p=>p?(p.at?1:2):0).join(''),AP2.map(p=>p?(p.at?1:2):0).join('')].join('|'), stable=key===TM.camKey, tn=performance.now(); TM.camKey=key; TM.cacheOn=stable;
     if(stable){ if(!TM.sc||TM.sc.width!==cv.width||TM.sc.height!==cv.height){ TM.sc=document.createElement('canvas'); TM.sc.width=cv.width; TM.sc.height=cv.height; TM.scKey=null; }
       if(TM.scKey!==key||tn-(TM.scAt||0)>6000){ g=TM.sc.getContext('2d'); prep(g,true); drawStatic(); TM.scKey=key; TM.scAt=tn; TM.scCam={s,x:c.x,y:c.y,d:TM.dpr,w:cv.width,h:cv.height}; g=main; }
