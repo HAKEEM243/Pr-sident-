@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261360';
+const GAME_VER='20261361';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(UI.awaitingResume) return;
@@ -84,6 +84,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🏛️ N’Djili refait en 3D','L’aérogare de N’Djili a une nouvelle allure en 3D : toiture blanche en vagues avec une verrière bleue au sommet de chaque voûte, bordure dorée, façade vitrée qui monte jusque sous les voûtes et poteaux en V dorés. Le pavillon présidentiel suit le même style. La tour de contrôle est maintenant ronde avec une vigie vitrée évasée, le terminal fret et le hangar sont de vrais bâtiments à toit cintré avec grandes portes. Les arbres autour de l’aéroport sont des manguiers et des palmiers, plus des sapins. Le plan reste celui de l’aérogare du jeu : la 3D, la carte et l’aérogare coïncident toujours.'],
   ['🏘️ Kinshasa plus vraie en 3D, aérogare plus lisible','En 3D sur téléphone, les quartiers autour de N’Djili (Masina, Kimbanseke…) sont maintenant denses comme en vrai : des milliers de petites maisons simples et légères, regroupées pour que le jeu ne rame pas (et moins nombreuses toutes seules si votre téléphone a déjà coupé la 3D). Dans l’aérogare, le bandeau des annonces d’embarquement est deux fois plus petit et ne cache plus les avions au poste. Sur ordinateur, la mini-carte « Où suis-je ? » de la 3D n’est plus recouverte par les boutons.'],
   ['Avions sur la carte 2D','Les appareils reprennent les couleurs de leur livrée. Les proportions, les moteurs et les codes des modèles permettent de reconnaître votre flotte et les concurrents.'],
   ['Fluidité sur mobile','La carte se met au repos pendant les vols 3D. Pour préparer un voyage hors connexion, lancez le téléchargement depuis le menu Jouer sans réseau.'],

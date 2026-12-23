@@ -15,7 +15,7 @@ function glbBoxes(boxes,nodeName,lit){
   for(const g of groups){
     const pos=[], nor=[], col=[], idx=[];
     const face=(a,b,c,d,n,k)=>{ const s=pos.length/3; for(const v of [a,b,c,d]){ pos.push(...v); nor.push(...n); col.push(...k); } idx.push(s,s+1,s+2,s,s+2,s+3); };
-    for(const [x0,x1,y0,y1,z0,z1,k] of g.boxes){
+    for(const e of g.boxes){ if(e&&e.q){ for(const [a,b,c,d,n,k] of e.q) face(a,b,c,d,n,k); continue; } const [x0,x1,y0,y1,z0,z1,k]=e;
       face([x0,y1,z0],[x0,y1,z1],[x1,y1,z1],[x1,y1,z0],[0,1,0],k);
       face([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1],[0,0,1],k);
       face([x1,y0,z0],[x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[0,0,-1],k);
@@ -41,8 +41,36 @@ function glbBoxes(boxes,nodeName,lit){
 }
 const C3=(h)=>{ const n=parseInt(h.slice(1),16); return [(n>>16&255)/255,(n>>8&255)/255,(n&255)/255]; };
 function apModel(key,fn,node){ let u=AP3D.models.get(key); if(!u){ const r=fn(); u=Array.isArray(r)? glbBoxes(r,node) : glbBoxes(r.b,node,r.lit); AP3D.models.set(key,u); } return u; }
+// --- formes courbes (quads) pour les modèles soignés : voûtes, poutres inclinées, cylindres ---
+const _v3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]], cr:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], nz:a=>{ const l=Math.hypot(a[0],a[1],a[2])||1; return [a[0]/l,a[1]/l,a[2]/l]; }, dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2]};
+function QD(a,b,c,d,k,hint){ const n=_v3.nz(_v3.cr(_v3.sub(b,a),_v3.sub(d,a))); if(hint&&_v3.dot(n,hint)<0) return [a,d,c,b,[-n[0],-n[1],-n[2]],k]; return [a,b,c,d,n,k]; }   // l'ordre des sommets suit la normale (sinon la face montre son envers, sombre)
+// voûte (arc en X, prolongée en Z de zA à zB), base yb, flèche h ; verrière au sommet ; bordure dorée devant et derrière ; vitrage en arc sous la voûte
+function qVault(q,x0,x1,zA,zB,yb,h,seg,col,o){ const f=t=>yb+h*Math.sin(Math.PI*t);
+  for(let i=0;i<seg;i++){ const ta=i/seg, tb=(i+1)/seg, xa=x0+(x1-x0)*ta, xb=x0+(x1-x0)*tb, ya=f(ta), yb2=f(tb);
+    q.push(QD([xa,ya,zA],[xb,yb2,zA],[xb,yb2,zB],[xa,ya,zB],col,[0,1,0]));
+    if(o.sky&&ta>=0.3&&tb<=0.72) q.push(QD([xa,ya+0.12,o.sky[0]],[xb,yb2+0.12,o.sky[0]],[xb,yb2+0.12,o.sky[1]],[xa,ya+0.12,o.sky[1]],o.skyC,[0,1,0]));
+    if(o.trim){ q.push(QD([xa,ya-0.75,zB],[xb,yb2-0.75,zB],[xb,yb2,zB],[xa,ya,zB],o.trim,[0,0,1])); q.push(QD([xa,ya-0.75,zA],[xb,yb2-0.75,zA],[xb,yb2,zA],[xa,ya,zA],o.trim,[0,0,-1])); }
+    if(o.gl) for(const z of o.gl) q.push(QD([xa,o.wy,z],[xb,o.wy,z],[xb,yb2-0.2,z],[xa,ya-0.2,z],o.glC,[0,0,z>-20?1:-1])); } }
+// poutre de section carrée entre deux points
+function qBeam(q,p0,p1,w,col){ const d=_v3.nz(_v3.sub(p1,p0)); let u=_v3.cr(d,[0,0,1]); if(Math.hypot(...u)<1e-3) u=_v3.cr(d,[1,0,0]); u=_v3.nz(u); const v=_v3.nz(_v3.cr(d,u)), h=w/2;
+  const C=(p,a,b)=>[p[0]+(u[0]*a+v[0]*b)*h,p[1]+(u[1]*a+v[1]*b)*h,p[2]+(u[2]*a+v[2]*b)*h], S=[[1,1],[-1,1],[-1,-1],[1,-1]];
+  for(let i=0;i<4;i++){ const [a1,b1]=S[i], [a2,b2]=S[(i+1)%4]; q.push(QD(C(p0,a1,b1),C(p0,a2,b2),C(p1,a2,b2),C(p1,a1,b1),col,[u[0]*(a1+a2)+v[0]*(b1+b2),u[1]*(a1+a2)+v[1]*(b1+b2),u[2]*(a1+a2)+v[2]*(b1+b2)])); } }
+// cylindre (ou tronc de cône) vertical, avec couvercle
+function qCyl(q,x,z,r0,r1,y0,y1,seg,col,cap){ for(let i=0;i<seg;i++){ const a=2*Math.PI*i/seg, b=2*Math.PI*(i+1)/seg, ca=Math.cos(a), sa=Math.sin(a), cb=Math.cos(b), sb=Math.sin(b);
+    q.push(QD([x+r0*ca,y0,z+r0*sa],[x+r0*cb,y0,z+r0*sb],[x+r1*cb,y1,z+r1*sb],[x+r1*ca,y1,z+r1*sa],col,[ca+cb,0,sa+sb]));
+    if(cap) q.push([[x,y1,z],[x,y1,z],[x+r1*cb,y1,z+r1*sb],[x+r1*ca,y1,z+r1*sa],[0,1,0],cap]); } }
 // --- modèles ---
-const M_TOWER=()=>{ const sh=C3('#d6d3cc'), gl=C3('#1e3a5f'), dk=C3('#334155'), wh=C3('#f8fafc'), rd=C3('#dc2626'); const b=[
+// tour de contrôle ronde : fût blanc, vigie vitrée évasée, toit et antenne (comme une vraie tour moderne)
+const M_TOWER=()=>{ const q=[], wh=C3('#f1f5f9'), sh=C3('#e2e8f0'), gl=C3('#1e4f7a'), dk=C3('#334155'), rd=C3('#dc2626'), gy=C3('#94a3b8');
+  qCyl(q,0,0,9,7.5,0,6,16,C3('#cbd5e1'),C3('#e5e7eb'));            // socle
+  qCyl(q,0,0,3.6,3.1,6,44,16,sh);                                    // fût
+  qCyl(q,0,0,3.3,3.3,20,21,16,dk); qCyl(q,0,0,3.25,3.25,32,33,16,dk);  // bandeaux
+  qCyl(q,0,0,3.2,7.2,44,47,16,wh,wh);                                // console sous la vigie
+  qCyl(q,0,0,7.2,8.2,47,53.5,16,gl);                                 // vigie vitrée évasée
+  qCyl(q,0,0,8.6,8.6,53.5,55,16,wh,wh);                              // toit
+  qCyl(q,0,0,0.35,0.3,55,64,6,gy); qCyl(q,0,0,0.7,0.7,63.6,64.4,6,rd,rd);
+  return {b:[{q}], lit:[{q:(()=>{ const l=[]; qCyl(l,0,0,7.25,8.25,48,53,16,C3('#d9f99d')); return l; })()}]}; };
+const M_TOWER_OLD=()=>{ const sh=C3('#d6d3cc'), gl=C3('#1e3a5f'), dk=C3('#334155'), wh=C3('#f8fafc'), rd=C3('#dc2626'); const b=[
   [-9,9,0,8,-9,9,C3('#a8a29e')],                // socle
   [-3.2,3.2,8,46,-3.2,3.2,sh],                  // fût
   [-4.2,4.2,22,23,-4.2,4.2,dk],[-4.2,4.2,34,35,-4.2,4.2,dk],
@@ -51,7 +79,7 @@ const M_TOWER=()=>{ const sh=C3('#d6d3cc'), gl=C3('#1e3a5f'), dk=C3('#334155'), 
   [-7.6,7.6,53.5,55,-7.6,7.6,wh],                // toit
   [-0.3,0.3,55,64,-0.3,0.3,C3('#94a3b8')],[-0.6,0.6,63,64.2,-0.6,0.6,rd]];
   return {b, lit:[[-6.86,6.86,48.4,53.2,-6.86,6.86,C3('#d9f99d')],[-3.26,3.26,12,14,-3.26,3.26,C3('#fde68a')],[-3.26,3.26,28,30,-3.26,3.26,C3('#fde68a')]]}; };
-const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96'), r=C3('#dfe5ec'), r2=C3('#c3ccd6'), sky=C3('#7fa6c9'), acc=C3('#0f766e'), d=C3('#78716c'), m=C3('#f1f5f9'), asp=C3('#3f4247'), curb=C3('#d6d3d1'), b=[
+const M_TERMINAL=(L,wave)=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96'), r=C3('#dfe5ec'), r2=C3('#c3ccd6'), sky=C3('#7fa6c9'), acc=C3('#0f766e'), d=C3('#78716c'), m=C3('#f1f5f9'), asp=C3('#3f4247'), curb=C3('#d6d3d1'), b=[
   [-L/2,L/2,0,4.2,-40,0,c],                       // rez-de-chaussée (bagages, services)
   [-L/2,L/2,4.2,4.8,-40,1.5,m],                   // dalle de l'étage départs
   [-L/2,L/2,4.8,14,-40,-1.2,c],                   // étage
@@ -60,22 +88,26 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
   [-L/2,L/2,0.6,3.6,-0.5,0.1,g2],                 // vitrage du rez-de-chaussée
   [-L/2,L/2,5.2,13.2,-40.6,-39.8,g]];             // façade vitrée côté ville
   // toiture en voûtes : chaque travée est bombée (3 couches) ; verrière au sommet une travée sur deux
-  const bay=L/Math.max(1,Math.round(L/48)); for(let x=-L/2,i=0;i<Math.max(1,Math.round(L/48));x+=bay,i++){ const x1=x+bay+(i===Math.round(L/48)-1?2:0), x0=x-(i===0?2:0);
+  if(wave){ const q=[], gold=C3('#d99a2b'), roofC=C3('#f4f6f8'), glw=C3('#2f6f9a'), nb=Math.max(1,Math.round(L/48)), bw=L/nb;   /* N'Djili : toiture en vagues blanches, verrière bleue au sommet de chaque voûte, bordure dorée, vitrage en arc, poteaux en V dorés */
+    for(let i=0;i<nb;i++){ const x0=-L/2+i*bw; qVault(q,x0,x0+bw,-44,6.5,14.2,6.5,10,roofC,{sky:[-31,-7],skyC:C3('#3b82c4'),trim:gold,gl:[-0.9,-40.4],glC:glw,wy:14}); }
+    for(let i=0;i<=nb;i++){ const x=-L/2+i*bw; qBeam(q,[x,0,3.6],[x-5.5,14.3,5.6],0.95,gold); qBeam(q,[x,0,3.6],[x+5.5,14.3,5.6],0.95,gold); qBeam(q,[x,0,-41.6],[x,14.3,-43],0.8,gold); }
+    b.push({q}); }
+  if(!wave){ const bay=L/Math.max(1,Math.round(L/48)); for(let x=-L/2,i=0;i<Math.max(1,Math.round(L/48));x+=bay,i++){ const x1=x+bay+(i===Math.round(L/48)-1?2:0), x0=x-(i===0?2:0);
     b.push([x0,x1,14,15,-43,4.5,r],[x0+1,x1-1,15,16.1,-36,-2,r2],[x0+2,x1-2,16.1,16.9,-28,-10,r]);
-    if(i%2===0) b.push([x0+4,x1-4,16.9,17.1,-24,-14,sky]); }
+    if(i%2===0) b.push([x0+4,x1-4,16.9,17.1,-24,-14,sky]); } }
   for(let x=-L/2;x<=L/2;x+=6) b.push([x-0.18,x+0.18,4.8,13.2,-1.2,-0.2,m]);          // montants de façade
-  for(let x=-L/2+10;x<L/2;x+=60) b.push([x-0.5,x+0.5,4.8,14,2.6,3.6,m]);           // poteaux de l'auvent
-  for(let i=0;i<Math.max(2,Math.floor(L/160));i++){ const x=-L/2+L*(i+0.5)/Math.max(2,Math.floor(L/160)); if(Math.abs(x)<40) continue; b.push([x-6,x+6,16.9,19,-24,-14,d]); }  // locaux techniques
+  if(!wave) for(let x=-L/2+10;x<L/2;x+=60) b.push([x-0.5,x+0.5,4.8,14,2.6,3.6,m]);           // poteaux de l'auvent
+  if(!wave) for(let i=0;i<Math.max(2,Math.floor(L/160));i++){ const x=-L/2+L*(i+0.5)/Math.max(2,Math.floor(L/160)); if(Math.abs(x)<40) continue; b.push([x-6,x+6,16.9,19,-24,-14,d]); }  // locaux techniques
   // Galerie centrale surélevée, lanterneau et ailettes pare-soleil
   const steel=C3('#26465a'), copper=C3('#df9946'), glass=C3('#43879e');
   const span=Math.min(32,L*.34);
-  b.push([-span-1,span+1,19.5,20.2,-44,5,m],
+  if(!wave) b.push([-span-1,span+1,19.5,20.2,-44,5,m],
     [-span,span,14.1,19.5,-41,1,glass],
     [-span-1,span+1,19,19.5,1,5,copper],
     [-span*.74,span*.74,20.2,20.6,-32,-7,sky],
     [-L/2,L/2,9.1,9.35,-.65,.32,steel],
     [-L/2,L/2,10,10.3,-41,-40.55,m]);
-  for(let x=-span;x<=span;x+=8)
+  if(!wave) for(let x=-span;x<=span;x+=8)
     b.push([x-.25,x+.25,14,19.6,1,2,m],[x-.25,x+.25,20.2,20.75,-34,-6,m]);
   for(let x=-L/2+12;x<L/2-5;x+=24)
     b.push([x-.32,x+.32,4.8,14,-.2,1.8,copper],[x-.22,x+.22,5,14,-41.3,-40.7,m]);
@@ -107,10 +139,20 @@ const M_TERMINAL=L=>()=>{ const c=C3('#e7e5e4'), g=C3('#2b4f73'), g2=C3('#3a6a96
   }
   function warmLight(){ return C3('#ffe6ae'); }
   // la nuit : façades vitrées éclairées de l'intérieur (quelques baies plus sombres)
-  const lit=[...lamps,[-span,span,17.1,18.9,1.02,1.08,warmLight()]], w=C3('#fff3c4'), w2=C3('#c7b98a');
+  const lit=[...lamps,...(wave?[]:[[-span,span,17.1,18.9,1.02,1.08,warmLight()]])], w=C3('#fff3c4'), w2=C3('#c7b98a');
   for(let x=-L/2,i=0;x<L/2;x+=24,i++) if(i%7!==3) lit.push([x,Math.min(L/2,x+24),5.45,12.65,-0.58,-0.5,(i*7)%5===0?w2:w],[x,Math.min(L/2,x+24),0.7,3.5,0.1,0.16,(i*3)%4===0?w2:w],[x,Math.min(L/2,x+24),5.3,13.1,-40.7,-40.62,(i*5)%4===0?w2:w]);
   for(let x=-L/2+60;x<L/2-30;x+=Math.max(90,L/8)) lit.push([x-13,x+13,8.9,8.95,-49.5,-41,C3('#fff8dc')]);
   return {b, lit}; };
+// hangar / terminal fret : grand volume à toit cintré (arc sur la profondeur), bandes de lanterneaux bleus, grandes portes côté pistes
+const M_HANGAR=L=>()=>{ const q=[], w=C3('#e5e7eb'), w2=C3('#cbd5e1'), dr=C3('#64748b'), dk=C3('#334155'), bl=C3('#3b82c4'), rf=C3('#f1f5f9'), H=12, A=5.5, D=40, seg=10, b=[];
+  b.push([-L/2,L/2,0,H,-D,0,w],[-L/2,L/2,0,0.6,-D-0.3,0.3,w2]);
+  const nd=Math.max(1,Math.floor(L/36)); for(let i=0;i<nd;i++){ const x0=-L/2+L*i/nd+2, x1=-L/2+L*(i+1)/nd-2; b.push([x0,x1,0.6,H-1.5,-0.2,0.25,dr]); for(let x=x0+3;x<x1;x+=3) b.push([x-0.08,x+0.08,0.6,H-1.5,0.25,0.35,dk]); }   // portes coulissantes
+  const y=t=>H+A*Math.sin(Math.PI*t);
+  for(let i=0;i<seg;i++){ const ta=i/seg, tb=(i+1)/seg, za=-D*ta, zb=-D*tb, ya=y(ta), yb=y(tb);
+    q.push(QD([-L/2-1,ya,za],[L/2+1,ya,za],[L/2+1,yb,zb],[-L/2-1,ya===yb?yb:yb,zb],rf,[0,1,0]));
+    for(const x of [-L/2,L/2]) q.push(QD([x,H,za],[x,H,zb],[x,yb,zb],[x,ya,za],w,[x<0?-1:1,0,0])); }   // pignons cintrés
+  for(let x=-L/2+8;x<L/2-6;x+=Math.max(14,L/8)) for(let i=2;i<seg-2;i++){ const ta=i/seg, tb=(i+1)/seg; q.push(QD([x,y(ta)+0.1,-D*ta],[x+4,y(ta)+0.1,-D*ta],[x+4,y(tb)+0.1,-D*tb],[x,y(tb)+0.1,-D*tb],bl,[0,1,0])); }   // lanterneaux
+  b.push({q}); return {b, lit:[[-L/2+2,L/2-2,H-1.4,H-1.1,0.36,0.4,C3('#fff3c4')]]}; };
 const M_BRIDGE=()=>{ const g=C3('#cbd5e1'), d=C3('#475569'), gl=C3('#334155'); const ribs=[]; for(let z=3;z<36;z+=4) ribs.push([-1.72,1.72,5,6.6,z,z+.16,d]); return {b:[...ribs,[-1.75,1.75,7.4,7.6,0,38,C3('#0f766e')],[-1.6,1.6,4,7.4,0,38,g],[-1.65,1.65,5.2,6.4,2,36,gl],[-2.3,2.3,4.2,7.8,38,41.5,g],[-0.6,0.6,0,4.2,33,34.2,d],[-0.6,0.6,0,4.2,14,15.2,d],[-2.8,2.8,0,7,-4,0,d]], lit:[[-1.68,1.68,5.3,6.3,2.2,35.8,C3('#fff3c4')]]}; };
 // mât d'éclairage de l'aire (projecteurs tournés vers les postes)
 const M_MAST=()=>{ const g=C3('#9ca3af'), d=C3('#374151'); return {b:[[-0.8,0.8,0,0.6,-0.8,0.8,d],[-0.32,0.32,0.6,27,-0.32,0.32,g],[-2.6,2.6,26.4,27,-0.35,0.35,g],[-2.5,-0.9,27,28.3,-0.5,0.5,d],[-0.8,0.8,27,28.3,-0.5,0.5,d],[0.9,2.5,27,28.3,-0.5,0.5,d]],
@@ -176,7 +218,7 @@ function airportProps(code,N){
   const terms=typeof apTerminals==='function'?apTerminals(code):[{n:'T1',a:a0,x:gx+s*72,L:span}];
   // N'Djili : même plan que l'aérogare du jeu (postes éloignés sans passerelle, aérogare, vols nationaux, pavillon présidentiel, tour, fret, MONUSCO)
   const ndj=code==='FIH'&&typeof ndjDir==='function', nA=x2=>a0+ndjDir()*(x2-NDJ_CX)/NDJ_K, lab=(txt,a,x,h)=>{ try{ const q=rwPt(r,a,x), pos=C.Cartesian3.fromDegrees(q.lon,q.lat,(h||24)+EL); N.ents.push(V.entities.add({position:pos, label:{text:txt, font:'700 13px system-ui', fillColor:C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, distanceDisplayCondition:new C.DistanceDisplayCondition(0,9000)}})); }catch(e){} };
-  if(ndj){ const tx=gx+s*72, bld=(x2,L,txt,lat)=>{ const count=N.ents.length; mk(rwPt(r,nA(x2),lat==null?tx:lat),hdgOut+180,apModel('term2-'+L,M_TERMINAL(L))); if(x2===500&&N.ents.length>count) N.ents[count]._term=code; lab(txt,nA(x2),(lat==null?tx:lat)+s*20); };
+  if(ndj){ const tx=gx+s*72, bld=(x2,L,txt,lat)=>{ const count=N.ents.length; mk(rwPt(r,nA(x2),lat==null?tx:lat),hdgOut+180,(x2===500||x2===1155)?apModel('termV-'+L,M_TERMINAL(L,true)):/Hangar|fret/.test(txt)?apModel('hangar-'+L,M_HANGAR(L)):apModel('term2-'+L,M_TERMINAL(L))); if(x2===500&&N.ents.length>count) N.ents[count]._term=code; lab(txt,nA(x2),(lat==null?tx:lat)+s*20); };
     bld(500,850,'Aérogare de N’Djili'); lab('Vols internationaux',nA(160),tx-s*10,30); lab('Vols nationaux',nA(480),tx-s*10,30);
     bld(1155,160,'Pavillon présidentiel'); bld(-1100,200,'MONUSCO (ONU)',gx+s*150); bld(1840,240,'Terminal fret',gx+s*150); bld(2030,110,'Hangar',gx+s*150); }
   for(const t of terms){ if(ndj&&t.n==='T1') continue; mk(rwPt(r,t.a,t.x),hdgOut+180,apModel('term2-'+t.L,M_TERMINAL(t.L))); try{ N.ents[N.ents.length-1]._term=code; }catch(e){}   // terminaux 1 à 4 (agrandissements du joueur)
@@ -199,7 +241,7 @@ function airportProps(code,N){
   // aire de stationnement : béton, lignes jaunes de guidage et barres d'arrêt
   try{ apronGround(code,N,EL); }catch(e){ console.warn(e); }
   // nom de l'aéroport sur le toit, face aux pistes
-  try{ const sg=rwPt(r,a0,gx+s*70), pos=C.Cartesian3.fromDegrees(sg.lon,sg.lat,15+EL); N.ents.push(V.entities.add({position:pos, orientation:C.Transforms.headingPitchRollQuaternion(pos,new C.HeadingPitchRoll(C.Math.toRadians(hdgOut+180-90),0,0)), model:{uri:signModel(A.city,code), distanceDisplayCondition:new C.DistanceDisplayCondition(0,12000)}})); }catch(e){ console.warn(e); }
+  try{ const sg=rwPt(r,a0,gx+s*70), pos=C.Cartesian3.fromDegrees(sg.lon,sg.lat,(ndj?21.5:15)+EL);   /* N'Djili : au-dessus de la toiture en vagues */ N.ents.push(V.entities.add({position:pos, orientation:C.Transforms.headingPitchRollQuaternion(pos,new C.HeadingPitchRoll(C.Math.toRadians(hdgOut+180-90),0,0)), model:{uri:signModel(A.city,code), distanceDisplayCondition:new C.DistanceDisplayCondition(0,12000)}})); }catch(e){ console.warn(e); }
   // tour de contrôle : au bout du terminal, un peu en retrait
   mk(ndj?rwPt(r,nA(1290),gx+s*110):rwPt(r,a0+span/2+120,gx+s*110),r.hdg,apModel('tower',M_TOWER),8);
   // avions d'autres compagnies garés aux premières portes
