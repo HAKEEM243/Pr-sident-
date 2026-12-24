@@ -473,7 +473,7 @@ function drawGlobeNetwork(){
   const codes=new Set([...S.hubs, ...S.routes.flatMap(r=>r.stops)]);
   for(const c of codes){ const a=AP(c), hub=S.hubs.includes(c);
     G.airports.push(V.entities.add({position:C.Cartesian3.fromDegrees(a.lon,a.lat,30), point:{pixelSize:hub?12:8, color:hub?C.Color.fromCssColorString('#ffd60a'):C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:2, distanceDisplayCondition:new C.DistanceDisplayCondition(20000,3e7)},
-      label:{text:a.city, font:`${hub?'700 15px':'600 12px'} system-ui`, fillColor:hub?C.Color.fromCssColorString('#ffe066'):C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, pixelOffset:new C.Cartesian2(10,-10), horizontalOrigin:C.HorizontalOrigin.LEFT, distanceDisplayCondition:new C.DistanceDisplayCondition(0,9e6)}}));
+      label:{text:a.city, font:`${hub?'700 15px':'600 12px'} system-ui`, fillColor:hub?C.Color.fromCssColorString('#ffe066'):C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, pixelOffset:new C.Cartesian2(10,-10), horizontalOrigin:C.HorizontalOrigin.LEFT, distanceDisplayCondition:new C.DistanceDisplayCondition(20000,9e6)}}));   /* comme son point : de loin seulement (avant, « Kinshasa » en jaune s'écrivait sur les pistes de N'Djili) */
   }
 }
 function drawGlobeRivals(){
@@ -802,7 +802,7 @@ function airportsTick(p){
     const big=a.cls>=3, mine=S.hubs.includes(c);
     const EL=(typeof gElev==='function'?gElev(c):0);
     N.ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(a.lon,a.lat,40+EL),
-      label:{text:`✈ ${c} · ${a.city}`, font:`${big?'700 14px':'600 12px'} system-ui`, fillColor:mine?C.Color.fromCssColorString('#ffe066'):C.Color.fromCssColorString('#e0f2fe'), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0,-6), distanceDisplayCondition:new C.DistanceDisplayCondition(0,big?400000:150000), disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
+      label:{text:`✈ ${c} · ${a.city}`, font:`${big?'700 14px':'600 12px'} system-ui`, fillColor:mine?C.Color.fromCssColorString('#ffe066'):C.Color.fromCssColorString('#e0f2fe'), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, verticalOrigin:C.VerticalOrigin.BOTTOM, pixelOffset:new C.Cartesian2(0,-6), distanceDisplayCondition:new C.DistanceDisplayCondition(2500,big?400000:150000), disableDepthTestDistance:Number.POSITIVE_INFINITY}}));   /* caché à moins de 2,5 km : sur l'aéroport, le nom « ✈ FIH · Kinshasa » ne s'écrit plus en travers des pistes (l'aérogare porte déjà son nom) */
     if(d>70) continue;
     const surf=[];
     if(d<(G.lite?12:35)&&(GQ.mode==='h'||c===near[0][1]||d<5)&&typeof airportProps==='function'){ try{ airportProps(c,N); }catch(e){ console.warn(e); } }
