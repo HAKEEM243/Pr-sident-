@@ -135,17 +135,27 @@ function fillTick(v){
   G.osmFill.set(c.key,{s:c.s,w:c.w,n:c.n,e:c.e,ok:false}); fillLoad(c,budget); return true;
 }
 async function fillLoad(c,budget){
-  G.osmFillBusy=true;
+  const state=G, entry=G.osmFill.get(c.key);
+  state.osmFillBusy=true;
+  const streets=typeof kinStreets==='function'?kinStreets(c):[];
   try{
     let els=null; try{ if(typeof kinReal==='function') els=await kinReal(c,budget); }catch(e){ console.warn(e); }   /* vraies maisons (Overture) ; sinon maisons générées à la densité réelle */
     if(!els){ let real=[]; try{ const js=await kinAnswer(`way["building"](${c.s.toFixed(4)},${c.w.toFixed(4)},${c.n.toFixed(4)},${c.e.toFixed(4)});out geom 5000;`); real=(js&&js.elements)||[]; }catch(e){}
       try{ els=await kinFill(c,budget,real); }catch(e){ console.warn(e); els=[]; } }
     try{ els=els.filter(el=>{ const g=el.geometry&&el.geometry[0]; return !g||!apNoBuild(g.lat,g.lon); }); }catch(e){}   // pas de maisons sur le terrain de l'aéroport
-    let gb=p=>0; if(els.length) try{ gb=await cellGround(c.s,c.w,c.n,c.e,300); }catch(e){}
-    if(!G||!G.viewer||!G.osmFill||!G.osmFill.has(c.key)) return;
+    const trees=typeof ocTrees==='function'?await ocTrees(c):[];
+    let gb=p=>0; if(els.length||trees.length) try{ gb=await cellGround(c.s,c.w,c.n,c.e,300); }catch(e){}
+    const lines=await streets;
+    if(G!==state||!G.viewer||G.osmFill.get(c.key)!==entry) return;
     let prim=null; try{ prim=els.length&&typeof osmBuildCell==='function'?osmBuildCell(els,gb,true):null; }catch(e){ console.warn(e); }
-    const st=G.osmFill.get(c.key); if(st){ st.prim=prim; st.ok=true; st.cnt=els.length; }
-  } finally { if(G) G.osmFillBusy=false; }
+    entry.ok=true; entry.cnt=els.length;
+    if(lines.length||trees.length){
+      if(!prim) prim=G.viewer.scene.primitives.add(new Cesium.PrimitiveCollection());
+      if(lines.length) prim.add(kinStreetMesh(lines));
+      if(trees.length) prim.add(ocGrove(trees,gb));
+    }
+    entry.prim=prim;
+  } finally { state.osmFillBusy=false; }
 }
 function rdReset(){ RD.cells.clear(); RD.roads=[]; RD.cars=[]; RD.paths=[]; RD.lamps=[]; RD.busy=false; RD.fail=0; }
 async function rdLoad(key,s,w,n,e,kinds,limit,major){
@@ -210,7 +220,7 @@ function rdFrame(){
   const C=Cesium, k=(typeof SPEEDS!=='undefined'&&S&&SPEEDS[S.speed]&&S.speed!=='realiste')?2:1;   // les voitures roulent en temps réel (un peu plus vite quand le jeu accélère)
   for(const c of RD.cars){
     if(!c.p){ c.e.show=false; continue; } c.e.show=true;
-    c.d+=c.dir*c.v*dt*k; if(c.d>c.p.len||c.d<0){ c.dir=-c.dir; c.d=clamp(c.d,0,c.p.len); }   // bout de la route : demi-tour
+    c.d+=c.dir*c.v*dt*k; if(c.d>c.p.len||c.d<0){ if(c.p.oneway){ c.p=null; c.e.show=false; continue; } c.dir=-c.dir; c.d=clamp(c.d,0,c.p.len); }   // bout de la route : demi-tour
     const P=c.p, cum=P.cum; let x=c.seg||1; while(x<cum.length-1&&cum[x]<c.d) x++; while(x>1&&cum[x-1]>c.d) x--; c.seg=x;
     const a=P.pts[x-1], b=P.pts[x], f=(c.d-cum[x-1])/Math.max(0.01,cum[x]-cum[x-1]);
     const lat=a.lat+(b.lat-a.lat)*f, lon=a.lon+(b.lon-a.lon)*f, hd=bearing(a,b)+(c.dir<0?180:0), off=(P.oneway?2:3.2)/111320;

@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261363';
+const GAME_VER='20261364';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(UI.awaitingResume) return;
@@ -84,6 +84,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['Kinshasa en 3D','Survolez la Gombe, la tour de Limete et les abords de N’Djili. Les rues, les toits et les arbres apparaissent en approchant du sol.'],
   ['🏘️ Les vraies maisons de Kinshasa en 3D','Kinshasa a maintenant ses vraies maisons : 1,27 million de bâtiments, chacun à sa vraie place, avec sa vraie taille et son orientation, de Masina à Kimbanseke, de Ngaliema à N’Djili (données Overture Maps : OpenStreetMap et Google Open Buildings). Avant, les petites maisons étaient inventées par le jeu à la bonne densité ; maintenant les rues, les parcelles et les quartiers ont leur vraie forme. Les maisons sont chargées quartier par quartier, seulement autour de ce que vous regardez, pour rester fluide sur téléphone. Sur ordinateur, les maisons autour de vous apparaissent aussi plus vite.'],
   ['🧹 3D plus propre','Sur l’aéroport, les textes ne se chevauchent plus : « Kinshasa » et « ✈ FIH · Kinshasa » ne s’écrivent plus en travers des pistes quand vous êtes sur place (ils restent visibles de loin), le nom de l’aérogare passe au-dessus de « Vols nationaux / internationaux », et les immatriculations des avions garés n’apparaissent que de près, sans traverser les bâtiments. Et l’aérogare et la 3D montrent toujours les mêmes avions : un avion déjà décollé en 3D ne reste plus en file d’attente dans l’aérogare, et un avion en longue escale rejoint sa porte en même temps dans les deux vues.'],
   ['🏛️ N’Djili refait en 3D','L’aérogare de N’Djili a une nouvelle allure en 3D : toiture blanche en vagues avec une verrière bleue au sommet de chaque voûte, bordure dorée, façade vitrée qui monte jusque sous les voûtes et poteaux en V dorés. Le pavillon présidentiel suit le même style. La tour de contrôle est maintenant ronde avec une vigie vitrée évasée, le terminal fret et le hangar sont de vrais bâtiments à toit cintré avec grandes portes. Les arbres autour de l’aéroport sont des manguiers et des palmiers, plus des sapins. Le plan reste celui de l’aérogare du jeu : la 3D, la carte et l’aérogare coïncident toujours.'],

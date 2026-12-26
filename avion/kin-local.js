@@ -29,18 +29,26 @@ async function kinAnswer(q){
   const hwOk=kind==='r'?new Set(KIN_HW.filter(h=>q.includes(h))):null;
   const tl=[]; for(let i=Math.floor(s/T);i<=Math.floor(n/T);i++) for(let j=Math.floor(w/T);j<=Math.floor(e/T);j++) if(ix.tiles[i+'_'+j]) tl.push([i,j]);
   const data=await Promise.all(tl.map(([i,j])=>kinTile(i,j)));
+  const scenes=kind==='b'?await Promise.all(tl.map(([i,j])=>ocTile(i,j))):[];
   const inBox=p=>p.lat>=s&&p.lat<=n&&p.lon>=w&&p.lon<=e, lists=[], seen=new Set();
   data.forEach((t,ti)=>{ if(!t) return; const ts=t.i*T, tw=t.j*T, L=[];
-    if(kind==='b') for(const [id,lv,h,ty,name,c] of t.b){ const g=kinDec(c,ts,tw); if(!g.length||!inBox(g[0])) continue; g.push(g[0]);
+    const scene=scenes[ti];
+    if(scene) for(const row of scene.b){
+      if(ocLarge(row)&&inBox(ocPoint(row[7],row[8]))) L.push(ocBuilding(row));
+    }
+    if(kind==='b') for(const [id,lv,h,ty,name,c] of t.b){ const g=kinDec(c,ts,tw); if(scene?.ids.has(id)||id===57890331||!g.length||!inBox(g[0])) continue; g.push(g[0]);
       const tags={building:ix.types[ty]||'yes'}; if(lv) tags['building:levels']=String(lv); if(h) tags.height=String(h); if(name) tags.name=name; L.push({type:'way',id,tags,geometry:g}); }
     if(kind==='r') for(const [hk,ow,c] of t.r){ const hw=KIN_HW[hk]; if(!hwOk.has(hw)) continue; const g=kinDec(c,ts,tw); if(!g.some(inBox)) continue; L.push({type:'way',id:0,tags:Object.assign({highway:hw},ow?{oneway:'yes'}:{}),geometry:g}); }
     if(kind==='p') for(const [k,id,name,c] of t.p){ if(seen.has(id)) continue; const g=kinDec(c,ts,tw); if(!g.some(inBox)) continue; seen.add(id); g.push(g[0]);
       const tags=k==='marketplace'?{amenity:k}:KIN_LEIS.has(k)?{leisure:k}:KIN_LAND.has(k)?{landuse:k}:{natural:k}; if(name) tags.name=name; L.push({type:'way',id,tags,geometry:g}); }
     if(kind==='o') for(const [k,la,lo,name,rel] of t.o){ const p={lat:ts+la/1e5,lon:tw+lo/1e5}; if(!inBox(p)) continue;
       const tags=k==='hotel'?{tourism:'hotel'}:{amenity:k}; if(name) tags.name=name; if(rel) tags.religion=rel; L.push({type:'node',id:0,lat:p.lat,lon:p.lon,tags}); }
+    // Même avec le budget mobile, conserver les tours aux hauteurs renseignées.
+    if(kind==='b') L.sort((a,b)=>kinPriority(b)-kinPriority(a));
     lists.push(L); });
   // les plus grands bâtiments d'abord dans chaque carré : on prend à tour de rôle dans chaque carré jusqu'à la limite
-  const out=[]; for(let r=0;out.length<lim;r++){ let any=false; for(const L of lists){ if(r<L.length){ any=true; out.push(L[r]); if(out.length>=lim) break; } } if(!any) break; }
+  const out=[];
+  for(let r=0;out.length<lim;r++){ let any=false; for(const L of lists){ if(r<L.length){ any=true; out.push(L[r]); if(out.length>=lim) break; } } if(!any) break; }
   return {version:0.6, generator:'Hakvision Empire (Kinshasa intégrée)', elements:out};
 }
 // interception des requêtes Overpass pour Kinshasa
@@ -75,10 +83,17 @@ async function kinReal(c,budget){
   const ix=await kinbIndex(); if(!ix) return null; const T=ix.cell, SB=ix.sub, la=(c.s+c.n)/2, lo=(c.w+c.e)/2, ti=Math.floor(la/T), tj=Math.floor(lo/T);
   if(!(ti+'_'+tj in ix.tiles)) return null; const buf=await kinbTile(ti,tj); if(!buf) return null;
   try{ if(typeof G!=='undefined'&&G&&G.viewer&&KINB.crV!==G.viewer){ KINB.crV=G.viewer; const cd=G.viewer.creditDisplay, cr=new Cesium.Credit('Bâtiments de Kinshasa : © OpenStreetMap (ODbL), Overture Maps, Google Open Buildings (CC BY 4.0)'); if(cd.addStaticCredit) cd.addStaticCredit(cr); else if(cd.addDefaultCredit) cd.addDefaultCredit(cr); } }catch(e){}   /* crédits demandés par les licences */
+  const scene=await ocTile(ti,tj);
   const dv=new DataView(buf), ri=Math.min(SB-1,Math.max(0,Math.floor((la-ti*T)/(T/SB)))), rj=Math.min(SB-1,Math.max(0,Math.floor((lo-tj*T)/(T/SB)))), su=ri*SB+rj;
   let off=64; for(let k=0;k<su;k++) off+=dv.getUint32(k*4,true)*8; const n=Math.min(budget,dv.getUint32(su*4,true)), out=[], K=111320, s0=ti*T, w0=tj*T;
-  for(let k=0;k<n;k++){ const o=off+k*8, lat=s0+dv.getUint16(o,true)/1e5, lon=w0+dv.getUint16(o+2,true)/1e5, hl=dv.getUint8(o+4)/4, hw=dv.getUint8(o+5)/4, an=dv.getUint8(o+6)/255*Math.PI, fl=dv.getUint8(o+7), lv=fl&15, kd=fl>>4;
-    if(KIN_NOFILL.some(z=>lat>z[0]&&lat<z[2]&&lon>z[1]&&lon<z[3])) continue;
+  if(scene) for(const row of scene.b){
+    if(ocLarge(row)) continue;
+    const p=ocPoint(row[7],row[8]);
+    if(p.lat>=c.s&&p.lat<c.n&&p.lon>=c.w&&p.lon<c.e) out.push(ocBuilding(row));
+    if(out.length>=budget) return out;
+  }
+  for(let k=0;k<n&&out.length<budget;k++){ const o=off+k*8, lat=s0+dv.getUint16(o,true)/1e5, lon=w0+dv.getUint16(o+2,true)/1e5, hl=dv.getUint8(o+4)/4, hw=dv.getUint8(o+5)/4, an=dv.getUint8(o+6)/255*Math.PI, fl=dv.getUint8(o+7), lv=fl&15, kd=fl>>4;
+    if((scene&&ocCovered(lat,lon))||KIN_NOFILL.some(z=>lat>z[0]&&lat<z[2]&&lon>z[1]&&lon<z[3])) continue;
     const cl=Math.cos(lat*Math.PI/180), ca=Math.cos(an), sa=Math.sin(an);
     const g=[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw],[-hl,-hw]].map(([x,y])=>({lat:lat+(x*sa+y*ca)/K, lon:lon+(x*ca-y*sa)/(K*cl)}));
     const tags={building:kd===1?'church':kd===2?'commercial':lv>=3?'apartments':'house','building:levels':String(lv)};
@@ -119,4 +134,107 @@ async function kinFill(c,budget,real){
       out.push({type:'way',id:9e12+a*1e10+b*1e6+(u+500)*1000+(v+500),tags,geometry:g}); }
   }
   return out;
+}
+
+
+// OpenCities • scène produite localement par buildScene. Unités de 0,5 m
+// est/nord depuis le centre. La scène est découpée comme les cases OSM du jeu.
+const OC_KIN={tiles:new Map(),keys:new Set(['-143_508', '-144_508', '-144_509', '-144_510', '-145_508', '-145_509', '-145_510', '-145_511', '-146_509', '-146_510', '-146_511', '-146_512', '-146_513', '-147_511', '-147_512', '-147_513', '-148_511', '-148_512'])};
+const ocPoint=(x,y)=>({lat:-4.345+y/222640,lon:15.355+x/(222640*Math.cos(4.345*Math.PI/180))});
+function ocCredit(){
+  if(typeof G==='undefined'||!G?.viewer||OC_KIN.viewer===G.viewer) return;
+  const display=G.viewer.creditDisplay||G.viewer.scene.frameState.creditDisplay;
+  display.addStaticCredit(new Cesium.Credit('Carte <a href="https://opencities.dev">OpenCities</a> · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>',true));
+  OC_KIN.viewer=G.viewer;
+}
+async function ocTile(i,j){
+  const key=i+'_'+j;
+  if(!OC_KIN.keys.has(key)) return null;
+  if(!OC_KIN.tiles.has(key)){
+    const request=fetch('kin/oc'+key+'.json').then(r=>r.ok?r.json():null).then(data=>{
+      if(!data) return null;
+      data.ids=new Set(data.b.map(row=>row[0]));
+      return data;
+    }).catch(()=>null);
+    OC_KIN.tiles.set(key,request);
+    if(OC_KIN.tiles.size>8) OC_KIN.tiles.delete(OC_KIN.tiles.keys().next().value);
+  }
+  const data=await OC_KIN.tiles.get(key);
+  if(data) ocCredit();
+  return data;
+}
+function ocLarge(row){ return row[1]>=22||row[6]>=350||row[4]; }
+function ocBuilding(row){
+  const [id,h,base,building,name,paint]=row, geometry=[];
+  for(let n=7;n<row.length;n+=2) geometry.push(ocPoint(row[n],row[n+1]));
+  geometry.push(geometry[0]);
+  return {type:'way',id,geometry,tags:{height:h/2,base:base/2,building,name,paint,oc:true}};
+}
+// Ne pas superposer les rectangles Overture aux contours des zones reconstruites.
+function ocCovered(lat,lon){
+  return [[-4.324,15.263,-4.294,15.322],[-4.335,15.285,-4.324,15.321],
+    [-4.384,15.34,-4.367,15.354],[-4.392,15.389,-4.378,15.43],
+    [-4.374,15.405,-4.361,15.429]].some(([s,w,n,e])=>lat>=s&&lat<n&&lon>=w&&lon<e);
+}
+
+// Les rues sont regroupées par case de maisons. Le relief et la perspective
+// déterminent la largeur apparente des chaussées, dont la largeur est en mètres.
+async function kinStreets(c){
+  if(c.s> -4.29||c.n< -4.404||c.w>15.475||c.e<15.24) return [];
+  if(!KIN.streets) KIN.streets=fetch('kin/streets.json').then(r=>{
+    if(!r.ok) throw Error('Rues indisponibles');
+    return r.json();
+  }).catch(()=>{ KIN.streets=null; return {}; });
+  const data=await KIN.streets;
+  return data[c.key.slice(1)]||[];
+}
+function kinStreetMesh(lines){
+  const C=Cesium, instances=[];
+  for(const line of lines){
+    const points=[];
+    for(let i=1;i<line.length;i+=2) points.push(line[i+1]/1e5,line[i]/1e5);
+    const dirt=line[0], color=C.Color.fromCssColorString(dirt?'#ab8665':'#626266');
+    instances.push(new C.GeometryInstance({
+      geometry:new C.CorridorGeometry({positions:C.Cartesian3.fromDegreesArray(points),
+        width:dirt?4.6:6.4,cornerType:C.CornerType.BEVELED}),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color)}
+    }));
+  }
+  return new C.GroundPrimitive({geometryInstances:instances,
+    appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),
+    classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
+}
+
+function kinPriority(el){
+  const t=el.tags, h=Number(t.height)||Number(t['building:levels'])*3.2;
+  return el.id===831449546?1000+h:h>=25?h:0;
+}
+
+// Arbres OpenCities et alignements décoratifs, regroupés par case de maisons.
+async function ocTrees(c){
+  const tile=await ocTile(Math.floor((c.s+c.n)/.06),Math.floor((c.w+c.e)/.06));
+  const result=[], limit=GQ.mini?24:GQ.mob?65:180;
+  if(tile) for(let i=0;i<tile.t.length&&result.length<limit;i+=3){
+    const p=ocPoint(tile.t[i],tile.t[i+1]);
+    if(p.lat<c.s||p.lat>=c.n||p.lon<c.w||p.lon>=c.e) continue;
+    const value=tile.t[i+2];
+    result.push({...p,h:(value%1000)/10,palm:Math.floor(value/1000)===3});
+  }
+  return result;
+}
+function ocGrove(points,gb){
+  const C=Cesium, instances=[], vertexFormat=C.PerInstanceColorAppearance.VERTEX_FORMAT;
+  for(const p of points){
+    const {lat,lon,h,palm}=p, frame=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon,lat,gb(p)));
+    const part=(geometry,z,paint)=>instances.push(new C.GeometryInstance({
+      geometry,modelMatrix:C.Matrix4.multiplyByTranslation(frame,new C.Cartesian3(0,0,z),new C.Matrix4()),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(paint))}
+    }));
+    const i=Math.abs(Math.round(lon*1e6))%4, radius=h*(.31+i*.038);
+    part(new C.CylinderGeometry({length:h*.78,topRadius:.14,bottomRadius:.28,slices:5,vertexFormat}),h*.35,'#684d36');
+    part(new C.EllipsoidGeometry({radii:new C.Cartesian3(radius,radius*.92,h*(palm ? .16 : .34)),
+      stackPartitions:5,slicePartitions:7,vertexFormat}),h*(palm ? .84 : .66),['#477139','#5e823c','#375f3c','#678944'][i]);
+  }
+  return new C.Primitive({geometryInstances:instances,allowPicking:false,
+    appearance:new C.PerInstanceColorAppearance({closed:true,translucent:false})});
 }

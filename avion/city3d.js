@@ -24,14 +24,23 @@ function loadMapLibre(){
    forme : s = carré/rectangle, c = cylindre, r = anneau (arène) ---------- */
 const LANDMARKS=[
   // Kinshasa
-  ['Tour de l’Échangeur (Limete)','Kinshasa',-4.3586,15.3330,[['s',22,0,40],['s',9,40,210]],'#e5e7eb'],
-  ['Palais du Peuple','Kinshasa',-4.3311,15.3089,[['s',60,0,28,0,0,38]],'#f1f5f9'],
-  ['Stade des Martyrs','Kinshasa',-4.3317,15.3008,[['r',140,0,42]],'#cbd5e1'],
-  ['Tour Sozacom','Kinshasa',-4.3054,15.3123,[['s',18,0,85,0,0,24]],'#94a3b8'],
-  ['Hôtel Fleuve Congo','Kinshasa',-4.2983,15.3044,[['s',20,0,100,0,0,30]],'#e2e8f0'],
-  ['Cathédrale Notre-Dame du Congo','Kinshasa',-4.3216,15.3058,[['s',22,0,22,0,0,40],['s',7,22,38,0,-30]],'#fef3c7'],
-  ['Gare centrale de Kinshasa','Kinshasa',-4.3036,15.3155,[['s',15,0,18,0,0,60]],'#fde68a'],
-  ['Mausolée Laurent-Désiré Kabila','Kinshasa',-4.3122,15.3049,[['c',16,0,14],['c',6,14,24]],'#f8fafc'],
+  ['Tour de l’Échangeur (Limete)','Kinshasa',-4.374346,15.345438,[
+    ['c',23,0,6],['c',15,6,12],
+    ...[-5,5].flatMap(x=>[-5,5].map(y=>['c',4.4,12,164,x,y])),
+    ['c',11,150,154],['c',16,154,158],['c',18,158,165],['c',19,165,166],
+    ['c',13,166,171],['c',5,171,180],['c',1.8,180,200],['c',0.65,200,210]
+  ],'#ded6c4'],
+  ['Palais du Peuple','Kinshasa',-4.332122,15.303147,[
+    ['s',97,0,5,0,0,63],['s',84,5,23,0,0,52],['s',94,23,26,0,0,60],
+    ['s',55,26,31,0,0,36],
+    ...Array.from({length:19},(_,i)=>['s',1.45,5,23,(i-9)*9,-56,2])
+  ],'#f1e4ce'],
+  ['Stade des Martyrs','Kinshasa',-4.330276,15.310364,[['r',112,0,38]],'#cbd5e1'],
+  ['Tour SOZACOM','Kinshasa',-4.30189,15.31408,[['s',34,0,19,0,0,16],['s',18,19,61,0,0,10],['s',9,61,74]],'#94a3b8'],
+  ['Hôtel Fleuve Congo','Kinshasa',-4.31262,15.27025,[['s',41,0,90,0,0,20]],'#e2e8f0'],
+  ['Cathédrale Notre-Dame du Congo','Kinshasa',-4.32384,15.294627,[['s',22,0,22,0,0,40],['s',7,22,38,0,-30]],'#fef3c7'],
+  ['Gare de l’Est','Kinshasa',-4.300496,15.318765,[['s',15,0,18,0,0,60]],'#fde68a'],
+  ['Mausolée Laurent-Désiré Kabila','Kinshasa',-4.303914,15.280317,[['c',16,0,14],['c',6,14,24]],'#f8fafc'],
   ['Tour Nabemba','Brazzaville',-4.2668,15.2834,[['c',18,0,106]],'#cbd5e1'],
   // Afrique
   ['Grande Pyramide de Khéops','Le Caire',29.9792,31.1342,[['s',115,0,30],['s',86,30,60],['s',58,60,90],['s',30,90,120],['s',8,120,139]],'#e9c88a'],
