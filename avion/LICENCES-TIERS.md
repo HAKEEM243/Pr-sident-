@@ -41,7 +41,7 @@ Distribution navigateur du [paquet officiel](https://www.npmjs.com/package/cesiu
 ## Kinshasa 3D
 
 Carte [OpenCities](https://opencities.dev), © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright).
-Les données locales dérivées dans `kin/oc*.json` et `kin/streets.json` sont distribuées sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
+Les données locales dérivées dans `kin/oc*.json`, `kin/avenues.json` et `kin/streets.json` sont distribuées sous [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 Les fichiers sont directement accessibles à ces chemins depuis le répertoire du jeu.
 Génération locale avec [OpenCities, révision 8896008](https://github.com/william-wei-zhu/opencities/tree/88960086d66e3fc8808c30afb77b97a939cc063a).
 Le catalogue en ligne ne fournit pas cette scène. Les hauteurs non renseignées et les arbres décoratifs sont des estimations.

@@ -34,11 +34,12 @@ function rdTick(){
   const cam=rdCam(), ground=typeof groundAt==='function'?groundAt(cam.lat,cam.lon):0, agl=cam.h-ground;
   try{ minimapUpdate(cam); }catch(e){}
   try{ riverWaterTick(cam); }catch(e){ console.warn(e); }
-  { const nt=rdNight(); for(const l of RD.lamps) l.show=nt; }
+  { const nt=rdNight(); RD.lamps=RD.lamps.filter(l=>!l.isDestroyed()); for(const l of RD.lamps) l.show=nt; }
   try{ cityRingTick(cam,agl); }catch(e){ console.warn(e); }
-  if(agl>9000||G.tiles){ for(const r of RD.roads) r.show=false; for(const c of RD.cars) c.e.show=false; return; }
-  for(const r of RD.roads) r.show=true;
   const v=rdView(cam);
+  const local=typeof kinTraffic==='function'&&kinTraffic(v,agl);
+  if(agl>9000||G.tiles||local){ for(const r of RD.roads) r.show=false; for(const c of RD.cars) c.e.show=false; return; }
+  for(const r of RD.roads) r.show=true;
   try{ rdCars(v,agl); }catch(e){ console.warn(e); }
   if(RD.busy||(RD.fail>=4&&Date.now()-(RD.failT||0)<45000)) return;   // serveurs en panne : on réessaie 45 s plus tard
   // 1) grandes routes (autoroutes, nationales) sur ~45 km autour : elles partent loin
@@ -137,27 +138,38 @@ function fillTick(v){
 async function fillLoad(c,budget){
   const state=G, entry=G.osmFill.get(c.key);
   state.osmFillBusy=true;
-  const streets=typeof kinStreets==='function'?kinStreets(c):[];
   try{
     let els=null; try{ if(typeof kinReal==='function') els=await kinReal(c,budget); }catch(e){ console.warn(e); }   /* vraies maisons (Overture) ; sinon maisons générées à la densité réelle */
     if(!els){ let real=[]; try{ const js=await kinAnswer(`way["building"](${c.s.toFixed(4)},${c.w.toFixed(4)},${c.n.toFixed(4)},${c.e.toFixed(4)});out geom 5000;`); real=(js&&js.elements)||[]; }catch(e){}
       try{ els=await kinFill(c,budget,real); }catch(e){ console.warn(e); els=[]; } }
     try{ els=els.filter(el=>{ const g=el.geometry&&el.geometry[0]; return !g||!apNoBuild(g.lat,g.lon); }); }catch(e){}   // pas de maisons sur le terrain de l'aéroport
+    if(typeof KIN_VOIRIE!=='undefined'&&KIN_VOIRIE.loading&&!KIN_VOIRIE.data)await KIN_VOIRIE.loading;
     const trees=typeof ocTrees==='function'?await ocTrees(c):[];
-    let gb=p=>0; if(els.length||trees.length) try{ gb=await cellGround(c.s,c.w,c.n,c.e,300); }catch(e){}
-    const lines=await streets;
+    let gb=p=>0; if(els.length||trees.length||typeof KIN_VOIRIE!=='undefined'&&KIN_VOIRIE.data) try{ gb=await cellGround(c.s,c.w,c.n,c.e,300); }catch(e){}
+
     if(G!==state||!G.viewer||G.osmFill.get(c.key)!==entry) return;
     let prim=null; try{ prim=els.length&&typeof osmBuildCell==='function'?osmBuildCell(els,gb,true):null; }catch(e){ console.warn(e); }
     entry.ok=true; entry.cnt=els.length;
-    if(lines.length||trees.length){
+    const furniture=typeof kinSidewalk==='function'?kinSidewalk(c,gb,trees):null;
+    if(trees.length||furniture){
       if(!prim) prim=G.viewer.scene.primitives.add(new Cesium.PrimitiveCollection());
-      if(lines.length) prim.add(kinStreetMesh(lines));
+      if(furniture)prim.add(furniture);
       if(trees.length) prim.add(ocGrove(trees,gb));
     }
     entry.prim=prim;
   } finally { state.osmFillBusy=false; }
 }
-function rdReset(){ RD.cells.clear(); RD.roads=[]; RD.cars=[]; RD.paths=[]; RD.lamps=[]; RD.busy=false; RD.fail=0; }
+function rdReset(){
+  if(typeof KIN_VOIRIE!=='undefined'){
+    const K=KIN_VOIRIE;
+    kinHide();
+    if(K.viewer&&!K.viewer.isDestroyed()){
+      if(K.layer) K.viewer.imageryLayers.remove(K.layer);
+      for(const m of [...K.cars,...K.walkers])K.viewer.entities.remove(m.e);
+    }
+    K.viewer=null;K.cars=[];K.walkers=[];K.layer=null;
+  }
+  RD.cells.clear(); RD.roads=[]; RD.cars=[]; RD.paths=[]; RD.lamps=[]; RD.busy=false; RD.fail=0; }
 async function rdLoad(key,s,w,n,e,kinds,limit,major){
   RD.cells.set(key,{prims:[],cars:[],major,s,w,n,e}); RD.busy=true;
   const q=`[out:json][timeout:25];way["highway"~"^(${kinds})$"](${s.toFixed(4)},${w.toFixed(4)},${n.toFixed(4)},${e.toFixed(4)});out geom ${limit};`;
@@ -215,8 +227,10 @@ function rdCars(v,agl){
     c.p=p; c.d=clamp(p.cum[bi]+(Math.random()-0.5)*rad*1400,0,p.len); c.dir=p.oneway||Math.random()<0.5?1:-1; c.v=p.v*(0.75+Math.random()*0.4); c.seg=1; c.gh=null; c.lat=p.pts[bi].lat; c.lon=p.pts[bi].lon; }
 }
 function rdFrame(){
-  if(!RD.cars.length||!rdOn()) return;
+  if(!rdOn()) return;
   const now=performance.now(), dt=Math.min(0.2,(now-(RD.last||now))/1000); RD.last=now;
+  if(typeof KIN_VOIRIE!=='undefined'&&KIN_VOIRIE.active){ kinAnimate(dt,now);return; }
+  if(!RD.cars.length)return;
   const C=Cesium, k=(typeof SPEEDS!=='undefined'&&S&&SPEEDS[S.speed]&&S.speed!=='realiste')?2:1;   // les voitures roulent en temps réel (un peu plus vite quand le jeu accélère)
   for(const c of RD.cars){
     if(!c.p){ c.e.show=false; continue; } c.e.show=true;

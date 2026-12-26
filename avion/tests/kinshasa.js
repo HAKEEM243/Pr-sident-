@@ -33,7 +33,24 @@ vm.runInContext(read('kin-local.js').toString(),sandbox);
   const c={key:'F-574,2041',s:-4.305,w:15.3075,n:-4.2975,e:15.315};
   const real=await sandbox.kinReal(c,100);
   assert(real.length&&real.length<=100&&real.every(e=>e.tags.oc));
-  assert((await sandbox.kinStreets(c)).length);
+  vm.runInContext(read('rues-kin.js').toString(),sandbox);
+  const local=JSON.parse(read('kin/streets.json'));
+  const axes=JSON.parse(read('kin/avenues.json'));
+  const network=sandbox.kinRouteIndex(axes,local);
+  const main=network.query(c.s,c.w,c.n,c.e).filter(p=>p.one&&p.lanes===4);
+  assert(main.length>=2);
+  assert(main.every(p=>p.width===13.4));
+  for(const p of network.paths){
+    assert(p.cum.every((d,i)=>Number.isFinite(d)&&(!i||d>p.cum[i-1])));
+    const mid=sandbox.kinOnPath(p,p.len/2);
+    assert(sandbox.kinClosest(p,mid).dist<.01);
+  }
+  for(const name of ['berline','bleue','minibus','taxi','marche-a','marche-b','marche-c']){
+    const b=read('kin/'+name+'.glb');
+    assert.equal(b.readUInt32LE(8),b.length);
+    const gltf=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));
+    if(name.startsWith('marche'))assert.equal(gltf.nodes.filter(n=>n.name.startsWith('Empty')).length,4);
+  }
   const lines=Object.values(JSON.parse(read('kin/streets.json'))).flat();
   assert(lines.every(l=>l.length>=5&&l.length%2===1&&l.every(Number.isFinite)));
   const glb=read('kin/limete.glb');

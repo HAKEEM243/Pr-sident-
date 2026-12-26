@@ -12,3 +12,9 @@ Depuis avion/, exécuter `node tools/opencities.mjs /chemin/opencities /chemin/e
 Si le périmètre change, mettre à jour ocCovered et OC_KIN.keys. Les lignes b contiennent l’identifiant OSM, le sommet et la base en demi-mètres, le type, le nom, la couleur, la surface en m² puis les paires est/nord en demi-mètres. Les triplets t contiennent est, nord et hauteur codée selon OpenCities. Les rues contiennent le type de surface puis les coordonnées en cent-millièmes de degré.
 
 Pour refaire le monument, lancer `blender -b --factory-startup --python tools/limete.py`. Vérifier les fichiers par `node tests/kinshasa.js`.
+
+## Voirie et circulation
+
+Lancer `node tools/avenues.mjs` après mise à jour des tracés OSM et `blender -b --factory-startup --python tools/vie.py` pour reconstruire les véhicules et piétons. Les modèles et couleurs sont des interprétations. La circulation est simulée. La géométrie des axes provient des tracés OSM locaux, avec des largeurs, voies, traversées, éclairages et trottoirs indicatifs.
+
+Le dessin est produit en pixels par mètre pour chaque tuile du globe. La circulation utilise les mêmes axes et les mêmes largeurs. Les piétons suivent un côté de rue, avec un pas lié à la distance parcourue. À grande altitude les modèles disparaissent. Les tests navigateur sont dans tests/voirie-kinshasa.js et tests/vol-3d.js.

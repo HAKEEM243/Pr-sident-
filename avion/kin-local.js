@@ -177,34 +177,6 @@ function ocCovered(lat,lon){
     [-4.374,15.405,-4.361,15.429]].some(([s,w,n,e])=>lat>=s&&lat<n&&lon>=w&&lon<e);
 }
 
-// Les rues sont regroupées par case de maisons. Le relief et la perspective
-// déterminent la largeur apparente des chaussées, dont la largeur est en mètres.
-async function kinStreets(c){
-  if(c.s> -4.29||c.n< -4.404||c.w>15.475||c.e<15.24) return [];
-  if(!KIN.streets) KIN.streets=fetch('kin/streets.json').then(r=>{
-    if(!r.ok) throw Error('Rues indisponibles');
-    return r.json();
-  }).catch(()=>{ KIN.streets=null; return {}; });
-  const data=await KIN.streets;
-  return data[c.key.slice(1)]||[];
-}
-function kinStreetMesh(lines){
-  const C=Cesium, instances=[];
-  for(const line of lines){
-    const points=[];
-    for(let i=1;i<line.length;i+=2) points.push(line[i+1]/1e5,line[i]/1e5);
-    const dirt=line[0], color=C.Color.fromCssColorString(dirt?'#ab8665':'#626266');
-    instances.push(new C.GeometryInstance({
-      geometry:new C.CorridorGeometry({positions:C.Cartesian3.fromDegreesArray(points),
-        width:dirt?4.6:6.4,cornerType:C.CornerType.BEVELED}),
-      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(color)}
-    }));
-  }
-  return new C.GroundPrimitive({geometryInstances:instances,
-    appearance:new C.PerInstanceColorAppearance({flat:true,translucent:false}),
-    classificationType:C.ClassificationType.TERRAIN,allowPicking:false});
-}
-
 function kinPriority(el){
   const t=el.tags, h=Number(t.height)||Number(t['building:levels'])*3.2;
   return el.id===831449546?1000+h:h>=25?h:0;
@@ -226,15 +198,68 @@ function ocGrove(points,gb){
   const C=Cesium, instances=[], vertexFormat=C.PerInstanceColorAppearance.VERTEX_FORMAT;
   for(const p of points){
     const {lat,lon,h,palm}=p, frame=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon,lat,gb(p)));
-    const part=(geometry,z,paint)=>instances.push(new C.GeometryInstance({
-      geometry,modelMatrix:C.Matrix4.multiplyByTranslation(frame,new C.Cartesian3(0,0,z),new C.Matrix4()),
+    const part=(geometry,z,paint,x=0,y=0)=>instances.push(new C.GeometryInstance({
+      geometry,modelMatrix:C.Matrix4.multiplyByTranslation(frame,new C.Cartesian3(x,y,z),new C.Matrix4()),
       attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(paint))}
     }));
-    const i=Math.abs(Math.round(lon*1e6))%4, radius=h*(.31+i*.038);
+    const i=Math.abs(Math.round(lon*1e6))%4, radius=h*(.27+i*.035);
     part(new C.CylinderGeometry({length:h*.78,topRadius:.14,bottomRadius:.28,slices:5,vertexFormat}),h*.35,'#684d36');
-    part(new C.EllipsoidGeometry({radii:new C.Cartesian3(radius,radius*.92,h*(palm ? .16 : .34)),
+    part(new C.EllipsoidGeometry({radii:new C.Cartesian3(radius,radius*.92,h*(palm ? .16 : .28)),
       stackPartitions:5,slicePartitions:7,vertexFormat}),h*(palm ? .84 : .66),['#477139','#5e823c','#375f3c','#678944'][i]);
+    if(!GQ.mob&&!palm)for(let k=0;k<5;k++){
+      const a=i+k*2.40;
+      part(new C.EllipsoidGeometry({radii:new C.Cartesian3(radius*.64,radius*.59,radius*.49),
+        stackPartitions:4,slicePartitions:6,vertexFormat}),h*(.52+.079*k),
+        ['#44632e','#536f39','#708947','#536d35','#647d39'][k],radius*.61*Math.cos(a),radius*.61*Math.sin(a));
+    }
   }
-  return new C.Primitive({geometryInstances:instances,allowPicking:false,
-    appearance:new C.PerInstanceColorAppearance({closed:true,translucent:false})});
+  return new C.Primitive({geometryInstances:instances,allowPicking:false,shadows:GQ.hq?C.ShadowMode.CAST_ONLY:C.ShadowMode.DISABLED,
+    appearance:GQ.mini?new C.PerInstanceColorAppearance({closed:true,translucent:false}):kinFoliage()});
+}
+// Variation du feuillage en coordonnées terrestres pour que le grain ne glisse
+// pas lorsque la caméra se déplace. Les troncs restent opaques.
+function kinFoliage(){
+  const C=Cesium;
+  return new C.PerInstanceColorAppearance({closed:true,translucent:false,vertexShaderSource:`
+    in vec3 position3DHigh;
+    in vec3 position3DLow;
+    in vec3 normal;
+    in vec4 color;
+    in float batchId;
+    out vec3 v_world;
+    out vec3 v_normal;
+    out vec3 v_paint;
+    out vec3 v_eye;
+    void main(){
+      vec4 p=czm_computePosition();
+      v_eye=-(czm_modelViewRelativeToEye*p).xyz;
+      v_world=position3DLow;
+      v_normal=czm_normal*normal;
+      v_paint=color.rgb;
+      gl_Position=czm_modelViewProjectionRelativeToEye*p;
+    }`,fragmentShaderSource:`
+    in vec3 v_world;
+    in vec3 v_normal;
+    in vec3 v_paint;
+    in vec3 v_eye;
+    float leafHash(vec3 p){
+      vec3 a=fract(p*vec3(.1031,.11369,.13787));
+      a+=dot(a,a.yzx+19.19);
+      return fract((a.x+a.y)*a.z);
+    }
+    void main(){
+      vec3 n=normalize(v_normal);
+      vec3 paint=v_paint;
+      float sun=clamp(dot(n,czm_lightDirectionEC),0.,1.);
+      if(paint.g>paint.r){
+        float detail=1.-smoothstep(70.,410.,length(v_eye));
+        float flecks=leafHash(floor(v_world*7.));
+        float clump=leafHash(floor(v_world*1.65));
+        float rim=abs(dot(n,normalize(v_eye)));
+        if(rim<detail*.48 && flecks+clump<.86) discard;
+        paint*=mix(.94,.56+.52*flecks+.46*clump,detail);
+        paint+=vec3(.085,.075,.016)*sun;
+      }
+      out_FragColor=vec4(paint*(.66+.38*sun)*clamp(czm_lightColor,.12,1.),1.);
+    }`});
 }
