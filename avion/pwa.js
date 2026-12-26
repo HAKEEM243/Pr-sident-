@@ -65,7 +65,7 @@ function maybeInstallHint(){
 }
 
 /* ---------- mises à jour et nouveautés ---------- */
-const GAME_VER='20261365';
+const GAME_VER='20261366';
 try{ if(/[?&]u=\d+/.test(location.search)) history.replaceState(null,'',location.pathname+location.hash); }catch(e){}   /* adresse propre après une mise à jour */
 async function checkUpdate(manual){
   if(UI.awaitingResume) return;
@@ -84,6 +84,7 @@ async function checkUpdate(manual){
   }catch(e){ if(manual) toast('Impossible de vérifier : pas de connexion ?','warn'); }
 }
 const WHATS_NEW=[
+  ['🛠️ Plus de cadre « Erreur dans le jeu » quand un serveur est en panne','Quand un serveur de cartes, de relief ou de 3D répond « 503 » (serveur momentanément indisponible), le jeu affichait un grand cadre rouge « Erreur dans le jeu ». Ce n’est pas un bug du jeu : la tuile est simplement redemandée plus tard. Le cadre n’apparaît plus pour ces pannes réseau ; il reste pour les vraies erreurs.'],
   ['La circulation à Kinshasa','À basse altitude, suivez les taxis, les minibus et les piétons. Les immeubles ont des galeries et des vitrines, les avenues des trottoirs et des lampadaires.'],
   ['Kinshasa en 3D','Survolez la Gombe, la tour de Limete et les abords de N’Djili. Les rues, les toits et les arbres apparaissent en approchant du sol.'],
   ['🏘️ Les vraies maisons de Kinshasa en 3D','Kinshasa a maintenant ses vraies maisons : 1,27 million de bâtiments, chacun à sa vraie place, avec sa vraie taille et son orientation, de Masina à Kimbanseke, de Ngaliema à N’Djili (données Overture Maps : OpenStreetMap et Google Open Buildings). Avant, les petites maisons étaient inventées par le jeu à la bonne densité ; maintenant les rues, les parcelles et les quartiers ont leur vraie forme. Les maisons sont chargées quartier par quartier, seulement autour de ce que vous regardez, pour rester fluide sur téléphone. Sur ordinateur, les maisons autour de vous apparaissent aussi plus vite.'],
