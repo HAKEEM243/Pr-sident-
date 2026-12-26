@@ -60,6 +60,30 @@ const KIN_NOFILL=[[-4.400,15.410,-4.368,15.480],[-4.336,15.312,-4.316,15.342]]; 
 function kinWater(la,lo){ if(typeof CONGO_RIVER==='undefined') return false; let inside=false;
   for(const poly of CONGO_RIVER) for(const r of poly){ for(let a=0,b=r.length-1;a<r.length;b=a++){ const [xa,ya]=r[a], [xb,yb]=r[b]; if((ya>la)!==(yb>la)&&lo<(xb-xa)*(la-ya)/(yb-ya)+xa) inside=!inside; } }
   return inside; }
+/* ---------- vraies maisons de Kinshasa (Overture Maps : OpenStreetMap + Google Open Buildings) ----------
+   avion/kinb/ : 1,27 million de bâtiments, chacun à sa vraie place, avec sa vraie taille et son orientation (rectangle orienté, 8 octets).
+   Un fichier par carré de 0,03° (comme kin/), découpé en 16 petites cases de 0,0075° = les cases de maisons de la 3D.
+   Dans chaque petite case, les bâtiments sont rangés du plus visible au moins visible : la 3D prend les N premiers selon l'appareil. */
+const KINB={idx:null,idxP:null,tiles:new Map()};
+function kinbIndex(){ if(KINB.idx) return Promise.resolve(KINB.idx); if(!KINB.idxP) KINB.idxP=fetch('kinb/index.json').then(r=>r.ok?r.json():null).then(j=>{ KINB.idx=j; return j; }).catch(()=>{ KINB.idxP=null; return null; }); return KINB.idxP; }
+function kinbTile(i,j){ const k=i+'_'+j; if(KINB.tiles.has(k)) return KINB.tiles.get(k);
+  const p=fetch('kinb/b'+k+'.bin').then(r=>r.ok?r.arrayBuffer():null).catch(()=>null);
+  KINB.tiles.set(k,p); const cap=(typeof GQ!=='undefined'&&GQ.mob)?6:16; while(KINB.tiles.size>cap) KINB.tiles.delete(KINB.tiles.keys().next().value);
+  return p; }
+// les maisons d'une case de 0,0075° : null si le jeu n'a pas ces données (on garde alors les maisons générées)
+async function kinReal(c,budget){
+  const ix=await kinbIndex(); if(!ix) return null; const T=ix.cell, SB=ix.sub, la=(c.s+c.n)/2, lo=(c.w+c.e)/2, ti=Math.floor(la/T), tj=Math.floor(lo/T);
+  if(!(ti+'_'+tj in ix.tiles)) return null; const buf=await kinbTile(ti,tj); if(!buf) return null;
+  try{ if(typeof G!=='undefined'&&G&&G.viewer&&KINB.crV!==G.viewer){ KINB.crV=G.viewer; const cd=G.viewer.creditDisplay, cr=new Cesium.Credit('Bâtiments de Kinshasa : © OpenStreetMap (ODbL), Overture Maps, Google Open Buildings (CC BY 4.0)'); if(cd.addStaticCredit) cd.addStaticCredit(cr); else if(cd.addDefaultCredit) cd.addDefaultCredit(cr); } }catch(e){}   /* crédits demandés par les licences */
+  const dv=new DataView(buf), ri=Math.min(SB-1,Math.max(0,Math.floor((la-ti*T)/(T/SB)))), rj=Math.min(SB-1,Math.max(0,Math.floor((lo-tj*T)/(T/SB)))), su=ri*SB+rj;
+  let off=64; for(let k=0;k<su;k++) off+=dv.getUint32(k*4,true)*8; const n=Math.min(budget,dv.getUint32(su*4,true)), out=[], K=111320, s0=ti*T, w0=tj*T;
+  for(let k=0;k<n;k++){ const o=off+k*8, lat=s0+dv.getUint16(o,true)/1e5, lon=w0+dv.getUint16(o+2,true)/1e5, hl=dv.getUint8(o+4)/4, hw=dv.getUint8(o+5)/4, an=dv.getUint8(o+6)/255*Math.PI, fl=dv.getUint8(o+7), lv=fl&15, kd=fl>>4;
+    if(KIN_NOFILL.some(z=>lat>z[0]&&lat<z[2]&&lon>z[1]&&lon<z[3])) continue;
+    const cl=Math.cos(lat*Math.PI/180), ca=Math.cos(an), sa=Math.sin(an);
+    const g=[[-hl,-hw],[hl,-hw],[hl,hw],[-hl,hw],[-hl,-hw]].map(([x,y])=>({lat:lat+(x*sa+y*ca)/K, lon:lon+(x*ca-y*sa)/(K*cl)}));
+    const tags={building:kd===1?'church':kd===2?'commercial':lv>=3?'apartments':'house','building:levels':String(lv)};
+    out.push({type:'way',id:8e12+ti*1e9+tj*1e6+su*1e4+k,tags,geometry:g}); }
+  return out; }
 async function kinFill(c,budget,real){
   const ix=await kinIndex(); if(!ix||!ix.d) return [];
   const T=ix.cell, D=ix.dcell||0.015, i=Math.floor((c.s+c.n)/2/T), j=Math.floor((c.w+c.e)/2/T);
