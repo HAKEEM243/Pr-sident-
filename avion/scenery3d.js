@@ -82,7 +82,7 @@ function airportScenery(code,N){
     if(z<0.32){ cyl(a0+x,sd,0.35,11,'#8b6b4a'); cyl(a0+x,sd,1.2,0.9,'#3f7d32',4.6,10.6); cyl(a0+x,sd,4.6,0.7,'#4a8c3a',1.6,11.5); }
     else { const R=3.2+z*2.2; cyl(a0+x,sd,0.55,4.2,'#6b4423'); cyl(a0+x,sd,R*0.55,2.2,gc,R,3.4); cyl(a0+x,sd,R,2.4,gc,R*0.85,5.6); cyl(a0+x,sd,R*0.85,2,gc,R*0.35,8); } }
   if(!inst.length) return;
-  const prim=V.scene.primitives.add(new C.Primitive({geometryInstances:inst, appearance:new C.PerInstanceColorAppearance({flat:false,closed:true,translucent:false}), asynchronous:true, shadows:GQ.hq?C.ShadowMode.ENABLED:C.ShadowMode.DISABLED}));
+  const prim=V.scene.primitives.add(new C.Primitive({geometryInstances:inst, appearance:new C.PerInstanceColorAppearance({flat:false,closed:true,translucent:false}), asynchronous:true, shadows:GQ.hq?C.ShadowMode.CAST_ONLY:C.ShadowMode.DISABLED}));
   N.rwy.push(prim);
 }
 if(typeof airportProps==='function'){ const _ap=airportProps; airportProps=function(code,N){ _ap(code,N); try{ if(!window.SE_SAFE) airportScenery(code,N); }catch(e){ console.warn(e); } }; }
@@ -131,9 +131,11 @@ void main(){
   vec3 emis = vec3(0.0);
   float d = length(v_positionEC);
   if (v_fac.z > 0.5) {
-    float fh = v_sty.x, h = v_fac.x, s = v_fac.y, dens = v_sty.y, seed = v_sty.z;
+    float fh = v_sty.x, h = v_fac.x, s = v_fac.y, dens = v_sty.y, seed = floor(v_sty.z + 0.5);
+    bool residence = dens < 0.0;
+    dens = abs(dens);
     float fl = floor(h / fh), fy = fract(h / fh), cx = floor(s / 2.8), fx = fract(s / 2.8);
-    float near = clamp(1.0 - (d - 700.0) / 2600.0, 0.0, 1.0);
+    float near = 1.0 - smoothstep(0.35,1.3,fwidth(s/2.8)+fwidth(h/fh));
     bool curtain = dens > 0.9;
     float wx0 = curtain ? 0.05 : 0.2, wy0 = curtain ? 0.12 : 0.3, wy1 = curtain ? 0.94 : 0.82;
     bool inWin = fy > wy0 && fy < wy1 && fx > wx0 && fx < 1.0 - wx0 && h > 0.9;
@@ -148,7 +150,53 @@ void main(){
       c = glass;
       if (v_night > 0.5 && r < dens * 0.62) emis = vec3(1.0, 0.80, 0.48) * (0.55 + 0.45 * hsh(vec2(fl * 3.1, cx))) * clamp(1.0 - (d - 4000.0) / 8000.0, 0.0, 1.0);
     }
-    color.rgb = mix(base, c, near);
+    // Immeubles de Kinshasa. Baies régulières, tableaux en retrait et
+    // volets de largeur variable. Les détails fins s'estompent avec la distance.
+    if (residence) {
+      vec2 uv = vec2(s / 3.45, h / fh);
+      vec2 cell = floor(uv);
+      vec2 q = fract(uv);
+      vec2 aa = clamp(fwidth(uv)*0.55,0.003,0.20);
+      float shop = 1.0-step(1.0,cell.y);
+      float wide = step(0.55,hsh(vec2(seed,1.0)));
+      float roll = hsh(cell+seed);
+      vec2 lower = mix(vec2(0.21-wide*0.095,0.275),vec2(0.085,0.055),shop);
+      vec2 upper = vec2(1.0-lower.x,0.865);
+      vec2 mask = smoothstep(lower-aa,lower+aa,q)*(1.0-smoothstep(upper-aa,upper+aa,q));
+      float opening = mask.x*mask.y;
+      float frame = 1.0-smoothstep(0.012,0.018+aa.x,abs(q.x-0.5));
+      float shutter = step(0.64,roll)*smoothstep(0.60,0.61+aa.y,q.y+roll*0.25);
+      vec3 glass = mix(vec3(0.066,0.095,0.112),vec3(0.22,0.295,0.35),q.y);
+      glass *= 0.65+0.38*roll;
+      glass = mix(glass,vec3(0.46,0.42,0.335),shutter);
+      glass = mix(glass,vec3(0.065),frame);
+      float topShade = smoothstep(0.01,0.21,upper.y-q.y);
+      glass *= 0.45+0.55*topShade;
+      float ledge = 1.0-smoothstep(0.026,0.035+aa.y,abs(q.y-lower.y+0.025));
+      float wear = 0.93+0.06*hsh(vec2(cell.x,seed));
+      vec3 plaster = base*wear*mix(0.62,1.0,smoothstep(0.03,0.23,1.0-q.y));
+      plaster = mix(plaster,base*1.14,ledge*mask.x);
+      float sign = shop*smoothstep(0.82,0.865,q.y)*step(q.y,0.982);
+      plaster = mix(plaster,mix(vec3(0.03,0.17,0.19),vec3(0.52,0.16,0.055),hsh(vec2(seed,2.0))),sign);
+      c = mix(plaster,glass,opening);
+      base *= 0.76;
+      emis = vec3(1.0,0.68,0.34)*opening*step(0.74,roll)*v_night*near;
+    }
+    // Tours kinoises : reflets du ciel, meneaux et brise-soleil par étage.
+    if (dens > 1.0) {
+      float fresnel = pow(1.0 - abs(dot(normalEC,normalize(positionToEyeEC))), 3.0);
+      vec3 sky = mix(vec3(0.085,0.19,0.25), vec3(0.36,0.56,0.65), fresnel);
+      vec3 pane = sky * (0.74 + 0.26*r) + 0.065*smoothstep(0.0,1.0,fy);
+      vec2 aa = clamp(fwidth(vec2(s/2.8,h/fh))*0.5,0.005,0.22);
+      vec2 edge = min(vec2(fx,fy),1.0-vec2(fx,fy));
+      vec2 panes = smoothstep(vec2(0.055,0.095)-aa,vec2(0.055,0.095)+aa,edge);
+      float frame = panes.x*panes.y;
+      if (dens > 1.5) frame *= step(0.12,fx)*step(fy,0.84);
+      c = mix(base*(0.62+0.38*step(0.09,fy)),pane,frame);
+      emis *= frame * step(r,0.38);
+      base = mix(base,sky,0.56);
+    }
+    color.rgb = mix(base, c, near) * mix(0.68,1.0,smoothstep(0.0,4.0,h));
     if (v_night > 0.5 && near < 1.0 && dens > 0.2) emis = max(emis, vec3(1.0, 0.82, 0.5) * 0.18 * dens * (1.0 - near));
   } else {
     color.rgb = mix(color.rgb, vec3(0.60, 0.60, 0.58), 0.55);   // toit-terrasse en béton
@@ -159,14 +207,106 @@ void main(){
   czm_material material = czm_getDefaultMaterial(materialInput);
   material.diffuse = color.rgb;
   material.alpha = 1.0;
-  material.emission = emis;
+  material.emission = emis + (v_sty.y<0.0 || v_sty.y>1.0 ? 0.065*color.rgb*(1.0-v_night) : vec3(0.0));
   out_FragColor = czm_phong(normalize(positionToEyeEC), material, czm_lightDirectionEC);
 }`;
 let _facadeApp=null;
 function facadeAppearance(){ const C=Cesium; return new C.PerInstanceColorAppearance({flat:false, closed:true, translucent:false, vertexShaderSource:FACADE_VS, fragmentShaderSource:FACADE_FS}); }
 const WALLS=['#f3ead8','#e9dcc0','#f1e4c8','#e2d3b5','#d9c7a3','#efe7da','#e6e1d7','#d6d9dc','#cfd8e0','#f2d9c4','#e8cfa8','#dcc9a8','#f5f0e6','#c9b79c','#e5d8c8'];
 const ROOF_TIN=['#8b4a2b','#9a5634','#7c8288','#5d6b78','#3f5f86','#a33b2b','#6b7280','#b45309'];
+// Les corniches suivent le contour de la tour, jusque dans les angles.
+// Les volumes opaques partagent la primitive des toitures de la case.
+// Galeries et protections solaires le long du mur le plus long.
+// L'orientation du polygone donne la normale extérieure de cette façade.
+function kinGallery(out,g,h,z,fh,id,vertexFormat){
+  const C=Cesium;
+  let length=0,a,b,area=0;
+  for(let i=1;i<g.length;i++){
+    const u=g[i-1],v=g[i],d=Math.hypot((u.lon-v.lon)*111000,(u.lat-v.lat)*110600);
+    if(d>length){length=d;a=u;b=v;}
+    area+=(u.lon-g[0].lon)*(v.lat-g[0].lat)-(v.lon-g[0].lon)*(u.lat-g[0].lat);
+  }
+  if(length<11||length>95)return;
+  const angle=Math.atan2((b.lat-a.lat)*110600,(b.lon-a.lon)*111000);
+  const position=C.Cartesian3.fromDegrees((a.lon+b.lon)/2,(a.lat+b.lat)/2,z);
+  const frame=C.Matrix4.multiply(C.Transforms.eastNorthUpToFixedFrame(position),
+    C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationZ(angle)),new C.Matrix4());
+  const side=area>0?-1:1,span=length*.89;
+  function beam(x,y,bottom,w,d,height,paint){
+    out.push(new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({
+      dimensions:new C.Cartesian3(w,d,height),vertexFormat}),
+      modelMatrix:C.Matrix4.multiplyByTranslation(frame,new C.Cartesian3(x,side*y,bottom+height/2),new C.Matrix4()),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(paint))}}));
+  }
+  beam(0,.82,fh-.3,span,1.78,.24,['#286567','#9b4c37','#d5a361','#708076'][id%4]);
+  if(GQ.mob||id%3===0)return;
+  const num=Math.max(2,Math.floor(span/5));
+  for(let j=0;j<=num;j++)beam((j/num-.5)*(span-.3),1.42,-.45,.24,.24,fh+.18,'#c7bca9');
+  for(let level=2;level*fh<h-.6;level++){
+    const floor=level*fh;
+    beam(0,.55,floor-.2,span,1.24,.21,'#eee2cb');
+    beam(0,1.12,floor,span,.1,.61,'#beb5a4');
+    beam(0,1.12,floor+.92,span,.085,.075,'#364448');
+    for(let x=-span/2;x<=span/2;x+=3.8)beam(x,1.12,floor+.6,.065,.065,.33,'#364448');
+  }
+}
+function kinTowerDetails(out,g,base,h,floor,id,vertexFormat){
+  const C=Cesium, r=_roofFrame(g);
+  if(!r||r.L>130||r.W>100) return;
+  const ring=g.slice(0,-1);
+  function slab(scale,z,depth,paint){
+    const pts=ring.flatMap(q=>[r.lon+(q.lon-r.lon)*scale,r.lat+(q.lat-r.lat)*scale]);
+    out.push(new C.GeometryInstance({
+      geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(pts)),
+        height:base+z,extrudedHeight:base+z+depth,vertexFormat}),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(paint))}
+    }));
+  }
+  slab(1.025,h-0.45,0.7,'#ede6d7');
+  if(GQ.mini) return;
+  slab(1.035,2*floor,0.55,'#d7c7af');
+  if(!GQ.mob){
+    const stride=id===29200152?2:4;
+    for(let z=(2+stride)*floor;z<h-1;z+=stride*floor) slab(1.018,z,0.32,'#eee8df');
+  }
+  if(r.fill>0.72){
+    slab(0.46,h+0.25,2.4,'#687980');
+    slab(0.49,h+2.65,0.32,'#d9d4c8');
+  }
+}
+// Toits en croupe. Une seule géométrie par teinte et par case, sans modèle
+// chargé par maison. La longueur du faîtage dépend des proportions du bâtiment.
+function kinHipRoof(batches,r,z,id){
+  const metal=['#935d45','#986044','#808080','#686c70','#526678','#9f4935','#788082','#a9704a'];
+  const C=Cesium, paint=metal[id%metal.length];
+  if(!batches.has(paint)) batches.set(paint,[]);
+  const dst=batches.get(paint), x=r.L/2+.24,y=r.W/2+.24;
+  const h=Math.min(3.1,.48*Math.min(x,y)), ridge=Math.max(.12,x-y*.72);
+  const frame=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(r.lon,r.lat,z));
+  const ca=Math.cos(r.ang),sa=Math.sin(r.ang);
+  const vertex=(a,b,c)=>C.Matrix4.multiplyByPoint(frame,new C.Cartesian3(a*ca-b*sa,a*sa+b*ca,c),new C.Cartesian3());
+  const points=[vertex(-x,-y,0),vertex(x,-y,0),vertex(x,y,0),vertex(-x,y,0),vertex(-ridge,0,h),vertex(ridge,0,h)];
+  for(const k of [0,1,5,0,5,4,1,2,5,2,3,4,2,4,5,3,0,4]){
+    const p=points[k]; dst.push(p.x,p.y,p.z);
+  }
+}
+function kinRoofs(batches){
+  const C=Cesium,instances=[];
+  for(const [paint,xyz] of batches){
+    const geometry=new C.Geometry({
+      attributes:{position:new C.GeometryAttribute({componentDatatype:C.ComponentDatatype.DOUBLE,
+        componentsPerAttribute:3,values:new Float64Array(xyz)})},
+      indices:C.IndexDatatype.createTypedArray(xyz.length/3,Array.from({length:xyz.length/3},(_,i)=>i)),
+      primitiveType:C.PrimitiveType.TRIANGLES,boundingSphere:C.BoundingSphere.fromVertices(xyz)
+    });
+    instances.push(new C.GeometryInstance({geometry:C.GeometryPipeline.computeNormal(geometry),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(paint))}}));
+  }
+  return new C.Primitive({geometryInstances:instances,asynchronous:false,allowPicking:false,shadows:GQ.hq?C.ShadowMode.CAST_ONLY:C.ShadowMode.DISABLED,
+    appearance:new C.PerInstanceColorAppearance({closed:true,translucent:false})});
+}
 function osmBuildCell(elements,gb,pinned){
+  const hips=new Map();
   const C=Cesium, V=G.viewer, inst=[], roofs=[], VF=C.PerInstanceColorAppearance.VERTEX_FORMAT, FL=C.ComponentDatatype.FLOAT;
   const attr=v=>new C.GeometryInstanceAttribute({componentDatatype:FL,componentsPerAttribute:3,value:v});
   for(const el of elements){
@@ -184,10 +324,30 @@ function osmBuildCell(elements,gb,pinned){
     if(h<=40){ const W=WALLS[(el.id*7)%WALLS.length]; col=C.Color.fromCssColorString(W); }   // murs peints (crème, beige, ocre, pastel…)
     const base=gb(g[0]), enc=C.EncodedCartesian3.fromCartesian(C.Cartesian3.fromDegrees(g[0].lon,g[0].lat,base-1));
     const indus=/hangar|industrial|warehouse|garage|shed|roof/.test(b), dens=indus?0.06:h>40?0.95:h>14?0.82:0.6;
-    try{ inst.push(new C.GeometryInstance({id:'b'+el.id, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(g.slice(0,-1).flatMap(v=>[v.lon,v.lat]))), height:base-6, extrudedHeight:base+h, vertexFormat:VF}),
-      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col), orgh:attr([enc.high.x,enc.high.y,enc.high.z]), orgl:attr([enc.low.x,enc.low.y,enc.low.z]), sty:attr([h>40?3.7:3.1, dens, (el.id%997)/7.3])}})); }catch(err){ continue; }
+    const tower=pinned&&el.id<1e10&&h>=30&&!indus&&g[0].lat< -4.29&&g[0].lat> -4.42&&g[0].lon>15.2&&g[0].lon<15.52;
+    const floor=tower||t.oc?h/(Number(t['building:levels'])||Math.max(1,Math.round(h/3.5))):h>40?3.7:3.1;
+    const style=tower?(el.id%2?1.2:1.6):t.oc&&!indus?-dens:dens;
+    if(t.paint) col=C.Color.fromCssColorString(t.paint);
+    else if(tower) col=C.Color.fromCssColorString(['#dbceba','#b8cbd0','#f1e8d8','#a7b3b8'][el.id%4]);
+    try{ inst.push(new C.GeometryInstance({id:'b'+el.id, geometry:new C.PolygonGeometry({polygonHierarchy:new C.PolygonHierarchy(C.Cartesian3.fromDegreesArray(g.slice(0,-1).flatMap(v=>[v.lon,v.lat]))), height:base+(t.base||-6), extrudedHeight:base+h, vertexFormat:VF}),
+      attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(col), orgh:attr([enc.high.x,enc.high.y,enc.high.z]), orgl:attr([enc.low.x,enc.low.y,enc.low.z]), sty:attr([floor, style, (el.id%997)/7.3])}})); }catch(err){ continue; }
+    if(tower) kinTowerDetails(roofs,g,base,h,floor,el.id,VF);
+    if(t.oc){
+      const r=_roofFrame(g);
+      if(h>=9&&h<30&&!indus&&!GQ.mini&&roofs.length<(GQ.mob?50:580))kinGallery(roofs,g,h,base,floor,el.id,VF);
+      if(r&&h<16&&r.fill>.75&&r.L*r.W<1800&&r.W<40) kinHipRoof(hips,r,base+h,el.id);
+      else if(r&&!tower&&!GQ.mini&&h>5&&r.fill>.55&&r.L*r.W>300){
+        const m=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(r.lon,r.lat,base+h+.85));
+        const rot=C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationZ(r.ang));
+        roofs.push(new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({
+          dimensions:new C.Cartesian3(Math.min(10,r.L*.34),Math.min(7,r.W*.32),1.8),vertexFormat:VF}),
+          modelMatrix:C.Matrix4.multiply(m,rot,new C.Matrix4()),
+          attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#998f80'))}}));
+      }
+      continue;
+    }
     // toit à 4 pans sur les maisons rectangulaires (tôle de couleur)
-    if(h<=9&&!GQ.mob&&g.length>=5&&g.length<=8) try{ const r=_roofFrame(g); if(r&&r.L*r.W<450&&r.fill>0.78){
+    if(h<=10&&(!GQ.mob||(pinned&&!GQ.mini&&el.id%3===0))&&g.length>=5&&g.length<=14) try{ const r=_roofFrame(g); if(r&&r.L*r.W<800&&r.fill>0.76){
       const rh=Math.min(2.6,0.32*Math.min(r.L,r.W)), ctr=C.Cartesian3.fromDegrees(r.lon,r.lat,base+h);
       let m=C.Transforms.eastNorthUpToFixedFrame(ctr); m=C.Matrix4.multiply(m,C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationZ(r.ang)),new C.Matrix4());
       m=C.Matrix4.multiply(m,C.Matrix4.fromScale(new C.Cartesian3(r.L+0.6,r.W+0.6,rh)),new C.Matrix4());
@@ -199,11 +359,12 @@ function osmBuildCell(elements,gb,pinned){
   const col=new C.PrimitiveCollection();
   // nom des bâtiments connus (hôtels, galeries, ministères…) au-dessus du toit
   if(!GQ.mini){ const lab=col.add(new C.LabelCollection()); let nL=0; const maxL=GQ.mob?12:40;
-    for(const el of elements){ const t=el.tags||{}, g=el.geometry; if(!t.name||!g||nL>=maxL) continue; const lv=parseFloat(t['building:levels'])||0; if(lv<4&&!/hotel|commercial|office|public|government|hospital|church|cathedral|retail|civic/.test(t.building||'')&&!t.amenity) continue;
+    for(const el of elements){ const t=el.tags||{}, g=el.geometry; if(!t.name||!g||nL>=maxL) continue; const lv=parseFloat(t['building:levels'])||0; if(lv<4&&!(t.height>=25)&&!/hotel|commercial|office|public|government|hospital|church|cathedral|retail|civic/.test(t.building||'')&&!t.amenity) continue;
       let la=0,lo=0; for(const q of g){ la+=q.lat; lo+=q.lon; } la/=g.length; lo/=g.length; const hh=parseFloat(t.height)||lv*3.2||14; nL++;
       lab.add({position:C.Cartesian3.fromDegrees(lo,la,gb(g[0])+hh+8), text:t.name.length>34?t.name.slice(0,32)+'…':t.name, font:'600 12px system-ui', fillColor:C.Color.fromCssColorString('#fde68a'), outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, distanceDisplayCondition:new C.DistanceDisplayCondition(0,2200), translucencyByDistance:new C.NearFarScalar(800,1,2200,0)}); } }
-  col.add(new C.Primitive({geometryInstances:inst, appearance:facadeAppearance(), asynchronous:true, shadows:C.ShadowMode.DISABLED}));
-  if(roofs.length) col.add(new C.Primitive({geometryInstances:roofs, appearance:new C.PerInstanceColorAppearance({flat:false,closed:true,translucent:false}), asynchronous:true}));
+  col.add(new C.Primitive({geometryInstances:inst, appearance:facadeAppearance(), asynchronous:true, shadows:pinned&&GQ.hq?C.ShadowMode.CAST_ONLY:C.ShadowMode.DISABLED}));
+  if(hips.size) col.add(kinRoofs(hips));
+  if(roofs.length) col.add(new C.Primitive({geometryInstances:roofs,shadows:pinned&&GQ.hq?C.ShadowMode.CAST_ONLY:C.ShadowMode.DISABLED, appearance:new C.PerInstanceColorAppearance({flat:false,closed:true,translucent:false}), asynchronous:true}));
   V.scene.primitives.add(col); return col;
 }
 // rectangle orienté d'une emprise (axe = plus long côté) : centre, longueur, largeur, angle, taux de remplissage
@@ -286,14 +447,19 @@ function landmarksTick(v){
     if(typeof terrElevSync==='function'&&TERRAIN.on&&LANDMARKS.some(M=>M[1]===city&&terrElevSync(M[2],M[3])==null)) continue;
     const inst=[], ents=[], VF=C.PerInstanceColorAppearance.VERTEX_FORMAT;
     for(const [name,c2,lat,lon,parts,color] of LANDMARKS){ if(c2!==city) continue;
+      // Cesium utilise directement les emprises locales. Garder les modèles simples pour MapLibre.
+      if(city==='Kinshasa'&&/SOZACOM|Fleuve Congo|Cathédrale|Gare de/.test(name)) continue;
       const z0=(typeof terrElevSync==='function'?terrElevSync(lat,lon):null)??(typeof groundAt==='function'?Math.max(0,groundAt(lat,lon)):0), base=C.Transforms.eastNorthUpToFixedFrame(C.Cartesian3.fromDegrees(lon,lat,z0)), col={color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString(color))};
       const at=(dx,dy,dz)=>C.Matrix4.multiplyByTranslation(base,new C.Cartesian3(dx,dy,dz),new C.Matrix4());
-      for(const [sh,w,b,t,dx=0,dy=0,l] of parts){ const H=t-b;
+      const limete=city==='Kinshasa'&&name.includes('Limete');
+      if(limete) ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(lon,lat,z0),
+        model:{uri:'kin/limete.glb',shadows:C.ShadowMode.CAST_ONLY}}));
+      else for(const [sh,w,b,t,dx=0,dy=0,l] of parts){ const H=t-b;
         if(sh==='s') inst.push(new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({dimensions:new C.Cartesian3(2*w,2*(l||w),H),vertexFormat:VF}),modelMatrix:at(dx,dy,b+H/2),attributes:col}));
         else if(sh==='c') inst.push(new C.GeometryInstance({geometry:new C.CylinderGeometry({length:H,topRadius:w,bottomRadius:w,slices:24,vertexFormat:VF}),modelMatrix:at(dx,dy,b+H/2),attributes:col}));
-        else if(sh==='r'){ const n=28; for(let q=0;q<n;q++){ const a=q/n*Math.PI*2, rx=w*1.05, ry=w*0.82; const m=C.Matrix4.multiply(at(dx+Math.cos(a)*rx,dy+Math.sin(a)*ry,b+H/2),C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationZ(a)),new C.Matrix4());
-            inst.push(new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({dimensions:new C.Cartesian3(w*0.32,2*Math.PI*rx/n*1.05,H),vertexFormat:VF}),modelMatrix:m,attributes:col})); }
-          inst.push(new C.GeometryInstance({geometry:new C.CylinderGeometry({length:0.4,topRadius:w*0.62,bottomRadius:w*0.62,slices:32,vertexFormat:VF}),modelMatrix:C.Matrix4.multiply(at(dx,dy,b+0.2),C.Matrix4.fromScale(new C.Cartesian3(1.15,0.8,1)),new C.Matrix4()),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#2f8f3a'))}})); }
+        else if(sh==='r'){ const n=28; for(let q=0;q<n;q++){ const a=q/n*Math.PI*2, rx=w*(city==='Kinshasa'?0.85:1.05), ry=w*(city==='Kinshasa'?1.14:0.82); const m=C.Matrix4.multiply(at(dx+Math.cos(a)*rx,dy+Math.sin(a)*ry,b+H/2),C.Matrix4.fromRotationTranslation(C.Matrix3.fromRotationZ(Math.atan2(rx*Math.sin(a),ry*Math.cos(a)))),new C.Matrix4());
+            inst.push(new C.GeometryInstance({geometry:C.BoxGeometry.fromDimensions({dimensions:new C.Cartesian3(w*0.32,2*Math.PI*Math.max(rx,ry)/n*1.05,H),vertexFormat:VF}),modelMatrix:m,attributes:col})); }
+          inst.push(new C.GeometryInstance({geometry:new C.CylinderGeometry({length:0.4,topRadius:w*0.62,bottomRadius:w*0.62,slices:32,vertexFormat:VF}),modelMatrix:C.Matrix4.multiply(at(dx,dy,b+0.2),C.Matrix4.fromScale(city==='Kinshasa'?new C.Cartesian3(0.8,1.15,1):new C.Cartesian3(1.15,0.8,1)),new C.Matrix4()),attributes:{color:C.ColorGeometryInstanceAttribute.fromColor(C.Color.fromCssColorString('#2f8f3a'))}})); }
       }
       const top=Math.max(...parts.map(p=>p[3]));
       ents.push(V.entities.add({position:C.Cartesian3.fromDegrees(lon,lat,z0+top+12), label:{text:'🏛️ '+name, font:'600 13px system-ui', fillColor:C.Color.WHITE, outlineColor:C.Color.BLACK, outlineWidth:3, style:C.LabelStyle.FILL_AND_OUTLINE, distanceDisplayCondition:new C.DistanceDisplayCondition(0,9000), disableDepthTestDistance:Number.POSITIVE_INFINITY}}));
