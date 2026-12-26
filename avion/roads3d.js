@@ -94,6 +94,7 @@ function riverPinTick(v,cam){
   for(const [k,st] of G.osmPin){ if(st&&st.ok&&gcDist(v,{lat:(st.s+st.n)/2,lon:(st.w+st.e)/2})>rad+3){ if(st.prim) G.viewer.scene.primitives.remove(st.prim); G.osmPin.delete(k); } }
   const cells=pinCells().filter(c=>gcDist(v,ctr(c))<rad).sort((a,b)=>gcDist(v,ctr(a))-gcDist(v,ctr(b)));
   const c=cells.find(x=>!G.osmPin.has(x.key)); if(!c) return fillTick(v);
+  if(gcDist(v,ctr(c))>4&&!(G.osmPin.size%3===0&&G.osmFill&&G.osmFill.size>12)&&fillTick(v)) return true;   /* les maisons autour de la vue passent avant les grands bâtiments lointains (sur PC : 18 km de cases), une case lointaine sur trois quand même */
   const k=GQ.mini?0.18:GQ.mob?0.24:1, lim=Math.max(40,Math.round(c.lim*k*(typeof cityK==='function'?cityK():1)));   // téléphone : ~350 bâtiments par case côté Kinshasa, ~130 côté Brazzaville
   G.osmPin.set(c.key,{s:c.s,w:c.w,n:c.n,e:c.e,ok:false}); pinLoad(c,lim); return true;
 }
@@ -136,8 +137,9 @@ function fillTick(v){
 async function fillLoad(c,budget){
   G.osmFillBusy=true;
   try{
-    let real=[]; try{ const js=await kinAnswer(`way["building"](${c.s.toFixed(4)},${c.w.toFixed(4)},${c.n.toFixed(4)},${c.e.toFixed(4)});out geom 5000;`); real=(js&&js.elements)||[]; }catch(e){}
-    let els=[]; try{ els=await kinFill(c,budget,real); }catch(e){ console.warn(e); }
+    let els=null; try{ if(typeof kinReal==='function') els=await kinReal(c,budget); }catch(e){ console.warn(e); }   /* vraies maisons (Overture) ; sinon maisons générées à la densité réelle */
+    if(!els){ let real=[]; try{ const js=await kinAnswer(`way["building"](${c.s.toFixed(4)},${c.w.toFixed(4)},${c.n.toFixed(4)},${c.e.toFixed(4)});out geom 5000;`); real=(js&&js.elements)||[]; }catch(e){}
+      try{ els=await kinFill(c,budget,real); }catch(e){ console.warn(e); els=[]; } }
     try{ els=els.filter(el=>{ const g=el.geometry&&el.geometry[0]; return !g||!apNoBuild(g.lat,g.lon); }); }catch(e){}   // pas de maisons sur le terrain de l'aéroport
     let gb=p=>0; if(els.length) try{ gb=await cellGround(c.s,c.w,c.n,c.e,300); }catch(e){}
     if(!G||!G.viewer||!G.osmFill||!G.osmFill.has(c.key)) return;
